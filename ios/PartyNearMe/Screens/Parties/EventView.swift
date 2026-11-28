@@ -169,7 +169,7 @@ struct EventView: View {
         VStack(spacing: 10) {
             if InsightsText.canCheckIn(event, myId: app.myId) {
                 Button { checkIn() } label: {
-                    Label("I'm here", systemImage: "mappin.and.ellipse")
+                    Label(t("I'm here"), systemImage: "mappin.and.ellipse")
                         .font(.body.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -178,7 +178,7 @@ struct EventView: View {
                 .buttonStyle(PressStyle())
                 .disabled(busy)
             } else if event.checkedInByMe && !isHost {
-                Label("You're checked in", systemImage: "checkmark.circle.fill")
+                Label(t("You're checked in"), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.appAccent)
                     .frame(maxWidth: .infinity, minHeight: 36)
@@ -230,7 +230,7 @@ struct EventView: View {
                 }
                 .buttonStyle(.plain)
                 NavigationLink(value: Route.insights(eventId: event.id)) {
-                    pill("Insights", systemImage: "chart.bar.fill")
+                    pill(t("Insights"), systemImage: "chart.bar.fill")
                 }
                 .buttonStyle(PressStyle())
             }
@@ -244,12 +244,12 @@ struct EventView: View {
             if let here = await app.location.current() {
                 do {
                     event = try await app.api.checkIn(id, lat: here.latitude, lng: here.longitude)
-                    app.show("You're checked in")
+                    app.show(t("You're checked in"))
                 } catch {
                     app.show(error.userMessage)
                 }
             } else {
-                app.show("Allow location so we can see you're at the party")
+                app.show(t("Allow location so we can see you're at the party"))
             }
             busy = false
         }

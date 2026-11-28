@@ -126,10 +126,10 @@ fun EventScreen(ui: Ui, id: String) {
         scope.launch {
             val here = ui.location.current()
             if (here == null) {
-                ui.toast("Allow location so we can see you're at the party")
+                ui.toast(t("Allow location so we can see you're at the party"))
             } else {
                 attempt { ui.api.checkIn(id, here) }
-                    .onSuccess { event = it; ui.toast("You're checked in") }
+                    .onSuccess { event = it; ui.toast(t("You're checked in")) }
                     .onFailure { ui.toast(it.userMessage) }
             }
             busy = false
@@ -256,10 +256,10 @@ fun EventScreen(ui: Ui, id: String) {
                         icon = Icons.Filled.ShoppingCart)
                 }
                 if (InsightsText.canCheckIn(e, ui.myId, Clock.System.now().toEpochMilliseconds())) {
-                    PrimaryButton("I'm here", { checkIn() }, Modifier.fillMaxWidth().padding(vertical = 4.dp), busy = busy,
+                    PrimaryButton(t("I'm here"), { checkIn() }, Modifier.fillMaxWidth().padding(vertical = 4.dp), busy = busy,
                         icon = Icons.Filled.Place)
                 } else if (e.checkedInByMe && !mine) {
-                    Pill("You're checked in", Modifier.padding(vertical = 4.dp), icon = Icons.Filled.Check, brand = true)
+                    Pill(t("You're checked in"), Modifier.padding(vertical = 4.dp), icon = Icons.Filled.Check, brand = true)
                 }
                 if (mine && e.status != "draft") {
                     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,7 +268,7 @@ fun EventScreen(ui: Ui, id: String) {
                             { ui.nav.open(Route.Guests(e.id, e.title)) },
                             icon = Icons.Filled.Person,
                         )
-                        SecondaryButton("Insights", { ui.nav.open(Route.Insights(e.id)) }, icon = PartyIcons.Insights)
+                        SecondaryButton(t("Insights"), { ui.nav.open(Route.Insights(e.id)) }, icon = PartyIcons.Insights)
                     }
                 }
                 if (mine && e.status == "published") InviteLinkCard(ui, e) { event = it }

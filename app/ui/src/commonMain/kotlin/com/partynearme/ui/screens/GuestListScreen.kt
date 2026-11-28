@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Guest
 import com.partynearme.core.model.GuestList
 import com.partynearme.core.model.Person
@@ -108,9 +109,9 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                 if (l.going.isNotEmpty()) {
                     item {
                         val here = l.going.count { it.checkedIn }
-                        SectionHeader("Going (${l.going.size}) · $here here", Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        SectionHeader(t("Going ({n}) · {here} here", "n" to l.going.size, "here" to here), Modifier.padding(top = 16.dp, bottom = 4.dp))
                         Text(
-                            "Tick people off as they arrive, for your insights.",
+                            t("Tick people off as they arrive, for your insights."),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 8.dp),
@@ -120,9 +121,9 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                         val person = guest.person
                         GuestRow(ui, person) {
                             if (guest.checkedIn) {
-                                PrimaryButton("Here", { setArrived(guest, false) }, compact = true, icon = Icons.Filled.Check)
+                                PrimaryButton(t("Here"), { setArrived(guest, false) }, compact = true, icon = Icons.Filled.Check)
                             } else {
-                                SecondaryButton("Arrived?", { setArrived(guest, true) })
+                                SecondaryButton(t("Arrived?"), { setArrived(guest, true) })
                             }
                             if (person.id != ui.myId) {
                                 IconButton(onClick = { answer(person, false) }, enabled = working == null) {
