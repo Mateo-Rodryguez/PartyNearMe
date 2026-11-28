@@ -195,7 +195,6 @@ for (const scheme of ['dark', 'light']) {
 	// The tab bar stays pinned to the bottom of the screen while the page scrolls (it
 	// once scrolled away with the page on iPhone).
 	const tabBarStaysPut = async (name) => {
-		await page.mouse.wheel(0, 600);
 		await page.evaluate(() => window.scrollBy(0, 600));
 		await page.waitForTimeout(300);
 		const where = await page.evaluate(() => {
