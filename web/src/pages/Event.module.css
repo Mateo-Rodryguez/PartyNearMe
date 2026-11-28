@@ -70,10 +70,17 @@
 	font-size: 13px;
 }
 .rsvp {
+	/* Always in reach while reading about the party, as in the apps. */
+	position: sticky;
+	bottom: var(--tab-bar, 0px);
+	z-index: 5;
 	display: grid;
 	grid-auto-flow: column;
 	grid-auto-columns: 1fr;
 	gap: 10px;
+	margin: 0 -16px;
+	padding: 20px 16px 12px;
+	background: linear-gradient(transparent, var(--background) 18px);
 }
 .host-actions {
 	display: grid;
