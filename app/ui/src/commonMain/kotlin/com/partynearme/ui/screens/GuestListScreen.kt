@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.model.Guest
 import com.partynearme.core.model.GuestList
 import com.partynearme.core.model.Person
 import com.partynearme.ui.Route
@@ -40,7 +42,7 @@ import com.partynearme.ui.attempt
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
-/** A private party's guest list: requests to approve or decline, then who's going. */
+/** A party's guest list: requests to approve or decline, then who's going, ticked off at the door. */
 @Composable
 fun GuestListScreen(ui: Ui, eventId: String, title: String) {
     val scope = rememberCoroutineScope()
@@ -59,13 +61,24 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                     list = list?.let { l ->
                         GuestList(
                             requested = l.requested.filter { it.id != person.id },
-                            going = if (approve) l.going + person else l.going.filter { it.id != person.id },
+                            going = if (approve) l.going + Guest.of(person) else l.going.filter { it.id != person.id },
                         )
                     }
                     if (approve) ui.toast("${person.name} is on the list")
                 }
                 .onFailure { ui.toast(it.userMessage) }
             working = null
+        }
+    }
+
+    fun setArrived(guest: Guest, arrived: Boolean) {
+        fun mark(on: Boolean) {
+            list = list?.let { l -> l.copy(going = l.going.map { if (it.id == guest.id) it.copy(checkedIn = on) else it }) }
+        }
+        mark(arrived)
+        scope.launch {
+            attempt { ui.api.setGuestCheckIn(eventId, guest.id, arrived) }
+                .onFailure { mark(!arrived); ui.toast(it.userMessage) }
         }
     }
 
@@ -78,7 +91,7 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
             l.requested.isEmpty() && l.going.isEmpty() -> EmptyState(
                 Icons.Filled.Person,
                 "No guests yet",
-                body = "People who ask to come to $title show up here for you to let in.",
+                body = "People going to $title show up here, to tick off as they arrive.",
             )
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                 if (l.requested.isNotEmpty()) {
@@ -93,9 +106,24 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                     }
                 }
                 if (l.going.isNotEmpty()) {
-                    item { SectionHeader("Going (${l.going.size})", Modifier.padding(top = 16.dp, bottom = 8.dp)) }
-                    items(l.going, key = { "g" + it.id }) { person ->
+                    item {
+                        val here = l.going.count { it.checkedIn }
+                        SectionHeader("Going (${l.going.size}) · $here here", Modifier.padding(top = 16.dp, bottom = 4.dp))
+                        Text(
+                            "Tick people off as they arrive, for your insights.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    items(l.going, key = { "g" + it.id }) { guest ->
+                        val person = guest.person
                         GuestRow(ui, person) {
+                            if (guest.checkedIn) {
+                                PrimaryButton("Here", { setArrived(guest, false) }, compact = true, icon = Icons.Filled.Check)
+                            } else {
+                                SecondaryButton("Arrived?", { setArrived(guest, true) })
+                            }
                             if (person.id != ui.myId) {
                                 IconButton(onClick = { answer(person, false) }, enabled = working == null) {
                                     Icon(Icons.Filled.Close, "Take off the list")

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.partynearme.core.api.ReportTarget
 import com.partynearme.core.model.Event
+import com.partynearme.core.model.InsightsText
 import com.partynearme.core.model.EventUpdate
 import com.partynearme.core.model.LatLng
 import com.partynearme.core.model.Post
@@ -71,6 +72,7 @@ import com.partynearme.ui.shareParty
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 @Composable
 fun EventScreen(ui: Ui, id: String) {
@@ -106,6 +108,21 @@ fun EventScreen(ui: Ui, id: String) {
             attempt { ui.api.rsvp(id, status) }
                 .onSuccess { event = it; ui.track("rsvp_changed", "status" to (status ?: "none")) }
                 .onFailure { ui.toast(it.userMessage) }
+            busy = false
+        }
+    }
+
+    fun checkIn() {
+        busy = true
+        scope.launch {
+            val here = ui.location.current()
+            if (here == null) {
+                ui.toast("Allow location so we can see you're at the party")
+            } else {
+                attempt { ui.api.checkIn(id, here) }
+                    .onSuccess { event = it; ui.toast("You're checked in") }
+                    .onFailure { ui.toast(it.userMessage) }
+            }
             busy = false
         }
     }
@@ -229,13 +246,21 @@ fun EventScreen(ui: Ui, id: String) {
                     PrimaryButton("Get tickets", { uriHandler.openUri(url) }, Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         icon = Icons.Filled.ShoppingCart)
                 }
-                if (mine && e.isPrivate) {
-                    SecondaryButton(
-                        if (e.requestedCount > 0) "Guest list · ${e.requestedCount} waiting" else "Guest list",
-                        { ui.nav.open(Route.Guests(e.id, e.title)) },
-                        Modifier.padding(vertical = 4.dp),
-                        icon = Icons.Filled.Person,
-                    )
+                if (InsightsText.canCheckIn(e, ui.myId, Clock.System.now().toEpochMilliseconds())) {
+                    PrimaryButton("I'm here", { checkIn() }, Modifier.fillMaxWidth().padding(vertical = 4.dp), busy = busy,
+                        icon = Icons.Filled.Place)
+                } else if (e.checkedInByMe && !mine) {
+                    Pill("You're checked in", Modifier.padding(vertical = 4.dp), icon = Icons.Filled.Check, brand = true)
+                }
+                if (mine && e.status != "draft") {
+                    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SecondaryButton(
+                            if (e.requestedCount > 0) "Guest list · ${e.requestedCount} waiting" else "Guest list",
+                            { ui.nav.open(Route.Guests(e.id, e.title)) },
+                            icon = Icons.Filled.Person,
+                        )
+                        SecondaryButton("Insights", { ui.nav.open(Route.Insights(e.id)) }, icon = PartyIcons.Insights)
+                    }
                 }
                 Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (e.status == "published") {
