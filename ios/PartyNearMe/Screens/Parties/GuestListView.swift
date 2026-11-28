@@ -10,6 +10,7 @@ struct GuestListView: View {
     @State private var guests: GuestList?
     @State private var error: String?
     @State private var removing: Person?
+    @State private var blocking: Person?
 
     init(eventId: String, title: String) {
         self.eventId = eventId
@@ -32,6 +33,9 @@ struct GuestListView: View {
                                 Button("Let in") { approve(person) }
                                     .buttonStyle(.borderedProminent)
                                     .tint(Color.appAccent)
+                            }
+                            .swipeActions {
+                                Button(t("Block"), role: .destructive) { blocking = person }
                             }
                         }
                     } header: {
@@ -56,6 +60,7 @@ struct GuestListView: View {
                         }
                         .swipeActions {
                             Button("Remove", role: .destructive) { removing = guest.person }
+                            Button(t("Block")) { blocking = guest.person }.tint(.gray)
                         }
                     }
                 } header: {
@@ -82,6 +87,13 @@ struct GuestListView: View {
             Button("Remove", role: .destructive) { remove(person) }
         } message: { _ in
             Text("They won't see where \(title) is any more.")
+        }
+        .confirmationDialog(t("Block {name}?", ["name": blocking?.name ?? ""]),
+                            isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }),
+                            titleVisibility: .visible, presenting: blocking) { person in
+            Button(t("Block"), role: .destructive) { block(person) }
+        } message: { _ in
+            Text(t("They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told."))
         }
     }
 
@@ -121,6 +133,24 @@ struct GuestListView: View {
         let before = guests
         withAnimation { guests?.going.removeAll { $0.id == person.id } }
         send(before) { try await app.api.removeGuest(eventId, userId: person.id) }
+    }
+
+    /// Blocking cuts every tie (docs/security.md): the server takes them off your parties and unfollows both ways.
+    private func block(_ person: Person) {
+        let before = guests
+        withAnimation {
+            guests?.requested.removeAll { $0.id == person.id }
+            guests?.going.removeAll { $0.id == person.id }
+        }
+        Task {
+            do {
+                try await app.api.setBlocked(person.id, blocked: true)
+                app.show(t("{name} is blocked", ["name": person.name]))
+            } catch {
+                guests = before
+                app.show(error.userMessage)
+            }
+        }
     }
 
     private func setArrived(_ guest: Guest, _ arrived: Bool) {

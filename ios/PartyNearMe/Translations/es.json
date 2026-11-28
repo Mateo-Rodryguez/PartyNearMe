@@ -501,5 +501,7 @@
 	"Counts only: insights never show who did what.": "Solo números: las estadísticas nunca muestran quién hizo qué.",
 	"count|Going": "Van",
 	"count|Interested": "Les interesa",
-	"count|Here": "Llegaron"
+	"count|Here": "Llegaron",
+	"They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.": "Sale de esta lista y no podrá ver tus fiestas, confirmar asistencia, seguirte ni escribirte. No se le avisa.",
+	"{name} is blocked": "{name} está bloqueado"
 }

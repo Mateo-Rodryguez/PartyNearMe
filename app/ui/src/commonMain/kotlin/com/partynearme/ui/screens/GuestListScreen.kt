@@ -16,11 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +52,7 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
     var list by remember { mutableStateOf<GuestList?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf<String?>(null) }
+    var blocking by remember { mutableStateOf<Person?>(null) }
     LaunchedEffect(eventId) {
         attempt { ui.api.guests(eventId) }.onSuccess { list = it }.onFailure { error = it.userMessage }
     }
@@ -66,6 +69,22 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                         )
                     }
                     if (approve) ui.toast("${person.name} is on the list")
+                }
+                .onFailure { ui.toast(it.userMessage) }
+            working = null
+        }
+    }
+
+    // Blocking cuts every tie (docs/security.md): the server takes them off your parties and unfollows both ways.
+    fun block(person: Person) {
+        working = person.id
+        scope.launch {
+            attempt { ui.api.block(person.id) }
+                .onSuccess {
+                    list = list?.let { l ->
+                        GuestList(requested = l.requested.filter { it.id != person.id }, going = l.going.filter { it.id != person.id })
+                    }
+                    ui.toast(t("{name} is blocked", "name" to person.name))
                 }
                 .onFailure { ui.toast(it.userMessage) }
             working = null
@@ -103,6 +122,7 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                             IconButton(onClick = { answer(person, false) }, enabled = working == null) {
                                 Icon(Icons.Filled.Close, "Decline")
                             }
+                            BlockButton(person, enabled = working == null) { blocking = person }
                         }
                     }
                 }
@@ -129,12 +149,33 @@ fun GuestListScreen(ui: Ui, eventId: String, title: String) {
                                 IconButton(onClick = { answer(person, false) }, enabled = working == null) {
                                     Icon(Icons.Filled.Close, "Take off the list")
                                 }
+                                BlockButton(person, enabled = working == null) { blocking = person }
                             }
                         }
                     }
                 }
             }
         }
+    }
+    blocking?.let { person ->
+        AlertDialog(
+            onDismissRequest = { blocking = null },
+            title = { Text(t("Block {name}?", "name" to person.name)) },
+            text = { Text(t("They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.")) },
+            confirmButton = {
+                TextButton(onClick = { blocking = null; block(person) }) {
+                    Text(t("Block"), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { blocking = null }) { Text(t("Not now")) } },
+        )
+    }
+}
+
+@Composable
+private fun BlockButton(person: Person, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(PartyIcons.Block, t("Block {name}", "name" to person.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
