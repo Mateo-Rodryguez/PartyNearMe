@@ -55,7 +55,19 @@ const routes = [
 	[/\/events\/nearby/, { events: [party, { ...party, id: '66666666-6666-4666-8666-666666666666', title: 'Warehouse Techno', cover_url: null, my_rsvp: 'going', friends_going: [] }], next_cursor: null }],
 	[/\/events\/[^/]+\/posts/, { posts: [post], next_cursor: null }],
 	[/\/events\/[^/]+\/rsvp/, { ...party, my_rsvp: 'going', going_count: 43 }],
-	[/\/events\/[^/]+\/guests$/, { requested: [ana], going: [me] }],
+	[/\/events\/[^/]+\/guests$/, { requested: [ana], going: [{ ...me, checked_in: false }] }],
+	[/\/events\/[^/]+\/insights$/, {
+		tier: 'free', pro_included: true, started: true,
+		summary: { seen_by: 180, opened_by: 64, saves: 9, shares: 5, link_opens: 31, invites_sent: 12, going: 42, interested: 15, requested: 1, checked_in: 31, show_up_rate: 0.738 },
+		pro: {
+			rsvp_timing: [{ bucket: 'over_3_weeks', going: 2 }, { bucket: '1_3_weeks', going: 9 }, { bucket: '2_7_days', going: 14 }, { bucket: '1_2_days', going: 8 }, { bucket: 'last_day', going: 9 }],
+			arrivals: [0, 1, 2, 3].map((i) => ({ at: new Date(Date.UTC(2026, 10, 28, 21, 30 * i)).toISOString(), count: [4, 12, 9, 6][i] })),
+			peak_arrival: new Date(Date.UTC(2026, 10, 28, 21, 30)).toISOString(),
+			sources: [{ source: 'invite', guests: 14 }, { source: 'for_you', guests: 12 }, { source: 'nearby', guests: 9 }, { source: 'other', guests: 7 }],
+			repeat_guests: 11,
+			previous: { events: [{ id: '66666666-6666-4666-8666-666666666666', title: 'Warehouse Techno', starts_at: soon, going: 30, checked_in: 22, opened_by: 50 }], avg_going: 30, avg_checked_in: 22, avg_opened_by: 50 }
+		}
+	}],
 	[/^\/events$/, { ...party, organiser: me }],
 	[/\/events\/[^/]+$/, party],
 	[/\/posts\/[^/]+\/comments/, { comments: [{ id: 'c1', post_id: post.id, author: me, body: 'See you there!', can_delete: true, created_at: soon }], next_cursor: null }],
@@ -110,7 +122,7 @@ const routes = [
 	[/\/me\/interests/, { ...me, created_at: soon, interest_ids: [1] }],
 	[/\/feedback$/, null],
 	[/\/interests/, [{ id: 1, slug: 'house', name: 'House' }, { id: 2, slug: 'techno', name: 'Techno' }]],
-	[/\/interactions|\/like|\/save|\/follow|\/approve|\/cover/, null]
+	[/\/interactions|\/like|\/save|\/follow|\/approve|\/cover|\/check-in$/, null]
 ];
 
 // A brand-new account has no username until setup saves one.
@@ -279,6 +291,9 @@ for (const scheme of ['dark', 'light']) {
 	await shot('guests', `/e/${party.id}/guests`, 'Asked to come');
 	await page.getByRole('button', { name: 'Approve' }).click();
 	await page.getByText('Going (2)').waitFor();
+	await page.getByRole('button', { name: 'Arrived?' }).first().click();
+	await page.getByRole('button', { name: 'Here' }).first().waitFor();
+	await shot('insights', `/e/${party.id}/insights`, 'How guests found it');
 	await shot('notifications', '/notifications', 'Amazing!');
 	await shot('settings', '/settings', 'Who can message you');
 	await page.getByText('Heart on your profile').scrollIntoViewIfNeeded();

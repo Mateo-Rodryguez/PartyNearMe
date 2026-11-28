@@ -94,3 +94,11 @@
 	grid-template-columns: repeat(3, 1fr);
 	gap: 3px;
 }
+.checkedIn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	color: var(--primary);
+	font-weight: 600;
+}
