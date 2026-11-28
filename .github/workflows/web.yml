@@ -38,6 +38,12 @@ jobs:
         run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Open every page in a browser
         run: node scripts/smoke.mjs screenshots
+      # iPhones (Safari, and Chrome on iPhone) draw pages with WebKit, which differs
+      # from Chromium in ways a friend opening a link would notice.
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+      - name: Open every page as on an iPhone
+        run: SMOKE_BROWSER=webkit node scripts/smoke.mjs screenshots/webkit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

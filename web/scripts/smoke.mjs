@@ -7,7 +7,9 @@ import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+// SMOKE_BROWSER=webkit runs the same walk-through in Safari's engine, as on iPhone.
+const engine = process.env.SMOKE_BROWSER ?? 'chromium';
 
 const build = new URL('../build/', import.meta.url).pathname;
 const out = process.argv[2] ?? 'screenshots';
@@ -116,12 +118,12 @@ const routes = [
 // A brand-new account has no username until setup saves one.
 let newAccount = false;
 
-const browser = await chromium.launch();
+const browser = await playwright[engine].launch();
 const errors = [];
 const events = [];
 for (const scheme of ['dark', 'light']) {
 	const context = await browser.newContext({
-		viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: scheme,
+		viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: engine !== 'firefox', hasTouch: true, colorScheme: scheme,
 		geolocation: { latitude: 51.5, longitude: -0.12 }, permissions: ['geolocation']
 	});
 	const calls = new Map();
@@ -190,6 +192,20 @@ for (const scheme of ['dark', 'light']) {
 		await page.waitForTimeout(300);
 		await page.screenshot({ path: `${out}/${name}-${scheme}.png` });
 	};
+	// The tab bar stays pinned to the bottom of the screen while the page scrolls (it
+	// once scrolled away with the page on iPhone).
+	const tabBarStaysPut = async (name) => {
+		await page.mouse.wheel(0, 600);
+		await page.evaluate(() => window.scrollBy(0, 600));
+		await page.waitForTimeout(300);
+		const where = await page.evaluate(() => {
+			const nav = document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect();
+			return { bottom: nav ? Math.round(nav.bottom) : null, height: innerHeight, scrollY: Math.round(scrollY), page: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth };
+		});
+		if (where.bottom !== where.height) errors.push(`${scheme} ${name}: tab bar not at the bottom of the screen ${JSON.stringify(where)}`);
+		await page.screenshot({ path: `${out}/${name}-scrolled-${scheme}.png` });
+		await page.evaluate(() => window.scrollTo(0, 0));
+	};
 	await shot('landing', '/', 'Meetbry');
 	await shot('signin', '/signin', 'Continue with Google');
 
@@ -225,6 +241,7 @@ for (const scheme of ['dark', 'light']) {
 	await Promise.all([page.waitForResponse(/\/like$/), page.getByRole('button', { name: 'Like' }).first().click()]);
 	await page.getByText('18 likes').waitFor();
 	await shot('nearby', '/nearby', 'Rooftop Sunset Session');
+	await tabBarStaysPut('nearby');
 	await shot('party', `/e/${party.id}`, 'House music on the roof');
 	await page.getByRole('button', { name: 'Going' }).click();
 	await page.getByText('43 people going').waitFor();
