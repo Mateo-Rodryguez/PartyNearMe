@@ -39,14 +39,19 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Notification
+import com.partynearme.ui.Brand
 import com.partynearme.ui.Route
+import com.partynearme.ui.Tab
 import com.partynearme.ui.Ui
 import com.partynearme.ui.attempt
 import com.partynearme.ui.timeAgo
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
-private val known = setOf("like", "comment", "tag", "follow", "rsvp", "request", "reminder")
+private val known = setOf("like", "comment", "tag", "follow", "rsvp", "request", "reminder", "feedback_shipped", "founding")
+
+/** Notes from us rather than from another person: shown with the app's mark instead of an avatar. */
+private val fromUs = setOf("feedback_shipped", "founding")
 
 /**
  * Likes, comments, follows, people going to your parties and reminders for the ones you're going to,
@@ -111,6 +116,8 @@ private fun NotificationRow(ui: Ui, n: Notification) {
             n.type == "comment" && postId != null -> ui.nav.open(Route.Comments(postId))
             n.type == "follow" && actor != null -> ui.nav.open(Route.User(actor.id))
             n.type == "request" && eventId != null -> ui.nav.open(Route.Guests(eventId, party))
+            n.type == "feedback_shipped" -> ui.nav.open(Route.Feedback)
+            n.type == "founding" -> ui.nav.select(Tab.Me)
             eventId != null -> ui.nav.open(Route.Event(eventId))
         }
     }
@@ -124,6 +131,16 @@ private fun NotificationRow(ui: Ui, n: Notification) {
             "tag" -> appendBold(t("{name} tagged you in a photo."), bold, name)
             "follow" -> appendBold(t("{name} started following you."), bold, name)
             "request" -> appendBold(t("{name} asked to come to {party}."), bold, name, partyName)
+            "feedback_shipped" -> {
+                withStyle(bold) { append(t("You asked, we built it.")) }
+                append(" ")
+                append(t("What you suggested is in Meetbry now: “{idea}”", "idea" to n.commentText.orEmpty()))
+            }
+            "founding" -> {
+                withStyle(bold) { append(t("You're a founding member.")) }
+                append(" ")
+                append(t("Thanks for helping shape Meetbry. Your badge is on your profile now."))
+            }
             "rsvp" -> appendBold(t("{name} is going to {party}."), bold, name, partyName)
             else -> appendBold(t("{party} is coming up soon. Get ready!"), bold, partyName)
         }
@@ -134,7 +151,11 @@ private fun NotificationRow(ui: Ui, n: Notification) {
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (actor != null) {
+        if (n.type in fromUs) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(Brand.gradient), contentAlignment = Alignment.Center) {
+                Text("✦", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            }
+        } else if (actor != null) {
             Avatar(actor.avatarUrl, actor.name, 48.dp, ring = n.unread)
         } else {
             Cover(n.eventCoverUrl, n.eventId ?: n.id, Modifier.size(48.dp).clip(CircleShape))

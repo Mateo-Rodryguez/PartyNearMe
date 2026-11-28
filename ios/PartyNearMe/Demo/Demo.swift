@@ -61,6 +61,7 @@ enum Demo {
         case "recommend": MainView(me: me, tab: .home, askRecommend: true)
         case "blocked": NavigationStack { BlockedView().routeDestinations() }
         case "moderation": NavigationStack { ModerationView().routeDestinations() }
+        case "moderation_feedback": NavigationStack { ModerationFeedbackView().routeDestinations() }
         default: SignInView()
         }
     }
@@ -136,6 +137,8 @@ enum Demo {
                             eventCoverUrl: "https://picsum.photos/seed/birthday/400/400", createdAt: ago(86400)),
             AppNotification(id: "n6", type: "reminder", eventId: "e1", eventTitle: "Rooftop Sunset Party",
                             eventCoverUrl: "https://picsum.photos/seed/rooftop/400/400", createdAt: ago(2 * 86400)),
+            AppNotification(id: "n7", type: "feedback_shipped", commentText: "Let me filter parties by music", createdAt: ago(3 * 86400)),
+            AppNotification(id: "n8", type: "founding", createdAt: ago(4 * 86400)),
         ]
     }
 
@@ -336,9 +339,11 @@ final class DemoAPI: PartyAPI {
                                  avatarUrl: nil, relationshipStatus: profile.relationshipStatus, parties: 14, followers: 1890,
                                  following: 312, isFollowing: false, isBlocked: false)
         }
-        return PublicProfile(id: id, username: "sam", displayName: "Sam Rivera", bio: "Rooftops, house music and the last train home",
-                             avatarUrl: Demo.sam.avatarUrl, relationshipStatus: "taken", parties: 27, followers: 12_500,
-                             following: 480, isFollowing: false, isBlocked: false)
+        var sam = PublicProfile(id: id, username: "sam", displayName: "Sam Rivera", bio: "Rooftops, house music and the last train home",
+                                avatarUrl: Demo.sam.avatarUrl, relationshipStatus: "taken", parties: 27, followers: 12_500,
+                                following: 480, isFollowing: false, isBlocked: false)
+        sam.foundingMember = true
+        return sam
     }
     func setFollowing(_ id: String, following: Bool) async throws {}
     func followers(_ id: String, cursor: String?) async throws -> PeoplePage {
@@ -450,6 +455,15 @@ final class DemoAPI: PartyAPI {
     func deleteAccount() async throws {}
     func moderationQueue() async throws -> [ReportedItem] { Demo.reports }
     func moderate(_ targetType: String, id: String, action: ModerationAction, note: String?) async throws {}
+    func moderationFeedback(status: String?) async throws -> [FeedbackItem] {
+        [FeedbackItem(id: "f1", kind: "idea", body: "Let me filter parties by music", status: "received", helpful: false,
+                      screen: "feedback", platform: "ios", appVersion: "1.0", createdAt: Demo.ago(2 * 3600),
+                      sender: FeedbackSender(id: Demo.sam.id, username: "sam", displayName: "Sam Rivera",
+                                             avatarUrl: Demo.sam.avatarUrl, foundingMember: false))]
+            .filter { status == nil || $0.status == status }
+    }
+    func updateFeedback(_ id: String, _ update: FeedbackUpdate) async throws {}
+    func setFounding(_ userId: String, on: Bool) async throws {}
 
     func invite(_ eventId: String, userIds: [String]) async throws -> InviteResult { InviteResult(sent: userIds.count, skipped: 0) }
     func searchUsers(_ query: String) async throws -> [ListedPerson] {
@@ -486,6 +500,16 @@ final class DemoAPI: PartyAPI {
     func unreadNotifications() async throws -> Int { 2 }
     func markNotificationsSeen() async throws {}
     func sendFeedback(_ feedback: Feedback) async throws {}
+    func myFeedback() async throws -> [MyFeedback] {
+        [
+            MyFeedback(id: "f1", kind: "idea", body: "Let me filter parties by music", status: "shipped", helpful: true,
+                       note: "Added this week, thank you!", createdAt: Demo.ago(9 * 86400)),
+            MyFeedback(id: "f2", kind: "problem", body: "The map was slow on my old phone", status: "planned", helpful: false,
+                       createdAt: Demo.ago(3 * 86400)),
+            MyFeedback(id: "f3", kind: "love", body: "Love the party chats", status: "received", helpful: false,
+                       createdAt: Demo.ago(3600)),
+        ]
+    }
 
     private func replace(_ event: Event) {
         if let index = events.firstIndex(where: { $0.id == event.id }) { events[index] = event }

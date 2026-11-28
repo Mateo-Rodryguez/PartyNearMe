@@ -1,6 +1,11 @@
 package com.partynearme.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,11 +44,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.partynearme.core.FeedbackKind
+import com.partynearme.core.model.MyFeedback
 import com.partynearme.core.PartyNearMe
 import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
 import com.partynearme.ui.Ui
 import com.partynearme.ui.attempt
+import com.partynearme.ui.timeAgo
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -51,6 +58,7 @@ import kotlinx.coroutines.launch
 /**
  * Settings > Send feedback: what people love, what got in their way, or what
  * they wish the app did. Goes to the feedback table, which only we can read.
+ * Below the form, people can follow what happened to what they sent.
  */
 @Composable
 fun FeedbackScreen(ui: Ui) {
@@ -58,6 +66,8 @@ fun FeedbackScreen(ui: Ui) {
     var kind by remember { mutableStateOf(FeedbackKind.Love) }
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var sent by remember { mutableStateOf<List<MyFeedback>>(emptyList()) }
+    LaunchedEffect(Unit) { attempt { ui.api.myFeedback() }.onSuccess { sent = it } }
     Column(Modifier.fillMaxSize().imePadding()) {
         BackBar(ui, t("Send feedback"))
         Column(
@@ -66,7 +76,7 @@ fun FeedbackScreen(ui: Ui) {
         ) {
             Text(
                 t(
-                    "We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it better.",
+                    "Every message is read by Mateo, the founder. The most helpful ones can get a thank-you from us. Tell us what you love, what got in your way, or what you wish Meetbry did.",
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -86,6 +96,16 @@ fun FeedbackScreen(ui: Ui) {
                 singleLine = false,
                 minLines = 5,
             )
+            if (sent.isNotEmpty()) {
+                Text(
+                    t("What you've sent").uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                sent.forEach { SentFeedback(it) }
+                Spacer(Modifier.height(8.dp))
+            }
         }
         PrimaryButton(
             t("Send"),
@@ -93,7 +113,7 @@ fun FeedbackScreen(ui: Ui) {
                 busy = true
                 scope.launch {
                     attempt { ui.app.sendFeedback(kind, text) }
-                        .onSuccess { ui.toast(t("Thanks! We read every one.")); ui.nav.back() }
+                        .onSuccess { ui.toast(t("Thanks! Mateo will read it.")); ui.nav.back() }
                         .onFailure { ui.toast(it.userMessage) }
                     busy = false
                 }
@@ -102,6 +122,42 @@ fun FeedbackScreen(ui: Ui) {
             enabled = text.isNotBlank() && !busy,
             busy = busy,
         )
+    }
+}
+
+/** One message the user sent, with what happened to it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SentFeedback(f: MyFeedback) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(f.body, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val label = feedbackStatusLabel(f.status)
+            when (f.status) {
+                "shipped" -> Pill(label, brand = true)
+                "planned" -> Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+                else -> Pill(label)
+            }
+            if (f.helpful) {
+                Text("✦ " + t("Really helpful"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 4.dp))
+            }
+            Text(timeAgo(f.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 4.dp))
+        }
+        if (f.status == "shipped") Text(feedbackStatusHint("shipped"), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        f.note?.let {
+            Text(t("“{note}” · Mateo", "note" to it), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

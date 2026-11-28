@@ -63,6 +63,7 @@ struct NotificationsView: View {
 }
 
 private struct NotificationRow: View {
+    @Environment(AppModel.self) private var app
     let notification: AppNotification
 
     var body: some View {
@@ -82,13 +83,19 @@ private struct NotificationRow: View {
         case "comment": return n.postId.map { .comments(postId: $0) }
         case "follow": return n.actor.map { .user($0.id) }
         case "request": return n.eventId.map { .guests(eventId: $0, title: n.eventTitle ?? t("Your party")) }
+        case "feedback_shipped": return .feedback
+        case "founding": return .user(app.myId)
         default: return n.eventId.map { .event($0) }
         }
     }
 
     private var row: some View {
         HStack(spacing: 12) {
-            if let actor = notification.actor {
+            if AppNotification.fromUs.contains(notification.type) {
+                Circle().fill(Brand.gradient).frame(width: 48, height: 48)
+                    .overlay(Image(systemName: "sparkle").font(.title3.weight(.bold)).foregroundStyle(.white))
+                    .accessibilityHidden(true)
+            } else if let actor = notification.actor {
                 Avatar(url: actor.avatarUrl, name: actor.name, size: 48, ring: notification.unread)
             } else {
                 PartyCover(url: notification.eventCoverUrl, title: notification.eventTitle ?? notification.id, showsTitle: false)
@@ -122,6 +129,13 @@ private struct NotificationRow: View {
             var a = AttributedString(s)
             a.inlinePresentationIntent = .stronglyEmphasized
             return a
+        }
+        switch n.type {
+        case "feedback_shipped":
+            return bold(t("You asked, we built it.")) + AttributedString(" " + t("What you suggested is in Meetbry now: “{idea}”", ["idea": n.commentText ?? ""]))
+        case "founding":
+            return bold(t("You're a founding member.")) + AttributedString(" " + t("Thanks for helping shape Meetbry. Your badge is on your profile now."))
+        default: break
         }
         let parts: [String: AttributedString] = [
             "name": bold(n.actor?.name ?? t("Someone")),

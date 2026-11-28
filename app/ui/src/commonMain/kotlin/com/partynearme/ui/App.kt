@@ -85,6 +85,7 @@ import com.partynearme.ui.screens.InboxScreen
 import com.partynearme.ui.screens.InboxState
 import com.partynearme.ui.screens.InviteScreen
 import com.partynearme.ui.screens.MeScreen
+import com.partynearme.ui.screens.ModerationFeedbackScreen
 import com.partynearme.ui.screens.ModerationScreen
 import com.partynearme.ui.screens.NearbyScreen
 import com.partynearme.ui.screens.NearbyState
@@ -268,6 +269,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                 is Route.Comments -> CommentsScreen(ui, route.postId)
                 is Route.NewPost -> NewPostScreen(ui, PartyRef(route.eventId, route.eventTitle)) { feed.paged.refresh() }
                 Route.Moderation -> ModerationScreen(ui)
+                Route.ModerationFeedback -> ModerationFeedbackScreen(ui)
                 Route.Notifications -> NotificationsScreen(ui)
                 is Route.Settings -> SettingsScreen(ui, route.relationshipPicker)
                 is Route.Search -> SearchScreen(ui, route.query)

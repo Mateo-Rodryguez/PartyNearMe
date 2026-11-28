@@ -226,7 +226,9 @@ private object FakeApi {
         notification("comment", alex, 12.minutes, true, post = "p4", thumb = "mine1", text = "Saving this for Saturday"),
         notification("rsvp", alex, 25.minutes, true, event = "e1", title = "Rooftop Sunset Party", cover = "rooftop"),
         notification("reminder", null, 2.hours, true, event = "e1", title = "Rooftop Sunset Party", cover = "rooftop"),
+        notification("feedback_shipped", null, 5.hours, true, text = "Let me filter parties by music"),
         notification("follow", alex, 1.days, false),
+        notification("founding", null, 1.days, false),
         notification("like", alex, 2.days, false, post = "p6", thumb = "mine3"),
         notification("follow", sam, 6.days, false),
     ).joinToString(",")
@@ -264,7 +266,7 @@ private object FakeApi {
             "followers":214,"following":180,"is_following":false}"""
         path.startsWith("/users/") -> HttpStatusCode.OK to """{"id":"$SAM","username":"sam","display_name":"Sam Rivera",
             "bio":"DJ and party host in London","avatar_url":"$SAM_AVATAR","relationship_status":"taken","parties":142,
-            "followers":1890,"following":312,"is_following":true}"""
+            "followers":1890,"following":312,"is_following":true,"founding_member":true}"""
         path == "/events/for-you" -> HttpStatusCode.OK to """{"events":[${forYou.joinToString(",")}],
             "serve_id":"00000000-0000-0000-0000-000000000000"}"""
         path == "/events/nearby" -> HttpStatusCode.OK to """{"events":[${events.joinToString(",")}],"next_cursor":null}"""
@@ -295,6 +297,18 @@ private object FakeApi {
             "first_reported_at":"${ago(1.hours)}","preview":{"title":"Alex Chen","body":null,"image_url":null,
             "status":null,"user_id":"$ALEX"}}]}"""
         path == "/moderation/actions" -> HttpStatusCode.NoContent to ""
+        path == "/feedback/mine" -> HttpStatusCode.OK to """{"items":[
+           {"id":"f1","kind":"idea","body":"Let me filter parties by music","status":"shipped","helpful":true,
+            "note":"Added this week, thank you!","created_at":"${ago(9.days)}"},
+           {"id":"f2","kind":"problem","body":"The map was slow on my old phone","status":"planned","helpful":false,
+            "note":null,"created_at":"${ago(3.days)}"},
+           {"id":"f3","kind":"love","body":"Love the party chats","status":"received","helpful":false,
+            "note":null,"created_at":"${ago(1.hours)}"}]}"""
+        path == "/moderation/feedback" -> HttpStatusCode.OK to """{"items":[
+           {"id":"f1","kind":"idea","body":"Let me filter parties by music","status":"received","helpful":false,"note":null,
+            "screen":"feedback","platform":"android","app_version":"1.0","created_at":"${ago(2.hours)}",
+            "sender":{"id":"$SAM","username":"sam","display_name":"Sam Rivera","avatar_url":"$SAM_AVATAR","founding_member":false}}]}"""
+        path.startsWith("/moderation/feedback/") || path.endsWith("/founding") -> HttpStatusCode.NoContent to ""
         else -> HttpStatusCode.NotFound to """{"error":"request_failed","message":"Not in the demo"}"""
     }
 }

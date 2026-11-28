@@ -92,6 +92,12 @@ protocol PartyAPI: AnyObject {
     func moderationQueue() async throws -> [ReportedItem]
     /// Acts on a reported thing and closes its reports. Moderators only.
     func moderate(_ targetType: String, id: String, action: ModerationAction, note: String?) async throws
+    /// Send feedback messages, newest first, optionally one status only. Moderators only.
+    func moderationFeedback(status: String?) async throws -> [FeedbackItem]
+    /// Changes what the sender sees about their message; shipped tells them once. Moderators only.
+    func updateFeedback(_ id: String, _ update: FeedbackUpdate) async throws
+    /// Gives or takes away the founding member badge. Moderators only.
+    func setFounding(_ userId: String, on: Bool) async throws
 
     // Chat
     func inbox(cursor: String?) async throws -> ConversationPage
@@ -114,6 +120,8 @@ protocol PartyAPI: AnyObject {
 
     /// Something the user told us (docs/analytics.md). Private: nobody can read it back through the API.
     func sendFeedback(_ feedback: Feedback) async throws
+    /// What the user wrote in Send feedback, newest first, and what happened to each.
+    func myFeedback() async throws -> [MyFeedback]
 }
 
 /// The PartyNearMe API. Every call is signed in; a 401 triggers one token refresh and a retry.
@@ -394,6 +402,19 @@ final class APIClient: PartyAPI {
                            body: ModerationBody(targetType: targetType, targetId: id, action: action.rawValue, note: note))
     }
 
+    func moderationFeedback(status: String?) async throws -> [FeedbackItem] {
+        let page: FeedbackItemPage = try await call("GET", "/moderation/feedback", query: [.init(name: "status", value: status)])
+        return page.items
+    }
+
+    func updateFeedback(_ id: String, _ update: FeedbackUpdate) async throws {
+        try await callUnit("PATCH", "/moderation/feedback/\(id.pathEscaped)", body: update)
+    }
+
+    func setFounding(_ userId: String, on: Bool) async throws {
+        try await callUnit(on ? "PUT" : "DELETE", "/moderation/users/\(userId.pathEscaped)/founding")
+    }
+
     // MARK: Chat
 
     func inbox(cursor: String?) async throws -> ConversationPage {
@@ -437,6 +458,11 @@ final class APIClient: PartyAPI {
     // MARK: Feedback
 
     func sendFeedback(_ feedback: Feedback) async throws { try await callUnit("POST", "/feedback", body: feedback) }
+
+    func myFeedback() async throws -> [MyFeedback] {
+        let page: MyFeedbackPage = try await call("GET", "/feedback/mine")
+        return page.items
+    }
 
     // MARK: Plumbing
 

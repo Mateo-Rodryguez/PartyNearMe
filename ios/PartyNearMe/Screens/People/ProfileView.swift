@@ -17,6 +17,7 @@ struct ProfileView: View {
     @State private var avatarItem: PhotosPickerItem?
     @State private var confirmBlock = false
     @State private var reporting: (ReportTarget, String)?
+    @State private var moderator = false
 
     private var isMe: Bool { userId == app.myId }
     private var title: String { profile?.username.map { "@\($0)" } ?? t("Profile") }
@@ -71,6 +72,10 @@ struct ProfileView: View {
             } else {
                 Menu {
                     Button(t("Report"), systemImage: "exclamationmark.bubble") { reporting = (.user, userId) }
+                    if moderator, let profile {
+                        let on = profile.foundingMember != true
+                        Button(on ? t("Give founding badge") : t("Take away founding badge"), systemImage: "sparkle") { setFounding(on) }
+                    }
                     if profile?.isBlocked == true {
                         Button(t("Unblock"), systemImage: "hand.raised.slash") { setBlocked(false) }
                     } else {
@@ -91,6 +96,7 @@ struct ProfileView: View {
                 Text(profile.displayName ?? profile.username ?? t("Someone")).headingStyle(.headline2)
                 RelationshipHeart(status: profile.relationshipStatus, size: 20)
             }
+            if profile.foundingMember == true { FoundingBadge() }
             HStack(spacing: 0) {
                 stat(profile.parties ?? 0, t("Parties"), route: nil)
                 Divider().frame(height: 28)
@@ -202,6 +208,7 @@ struct ProfileView: View {
         do {
             profile = try await app.api.user(userId)
             if isMe { me = try await app.api.me() }
+            else if let own = try? await app.api.me() { moderator = own.isModerator == true }
         } catch {
             if profile == nil { self.error = error.userMessage }
         }
@@ -216,6 +223,20 @@ struct ProfileView: View {
         Task {
             do { try await app.api.setFollowing(userId, following: now) } catch {
                 profile = before
+                app.show(error.userMessage)
+            }
+        }
+    }
+
+    /// Moderators only: the badge for people who helped shape Meetbry early on.
+    private func setFounding(_ on: Bool) {
+        Task {
+            do {
+                try await app.api.setFounding(userId, on: on)
+                profile?.foundingMember = on
+                app.show(on ? t("Founding badge given. They get a thank-you notification.")
+                            : t("Founding badge taken away"))
+            } catch {
                 app.show(error.userMessage)
             }
         }

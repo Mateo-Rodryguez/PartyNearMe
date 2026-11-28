@@ -32,6 +32,10 @@ import com.partynearme.core.model.Post
 import com.partynearme.core.model.PostPage
 import com.partynearme.core.model.PublicProfile
 import com.partynearme.core.model.RelationshipStatus
+import com.partynearme.core.model.FeedbackItem
+import com.partynearme.core.model.FeedbackItemPage
+import com.partynearme.core.model.MyFeedback
+import com.partynearme.core.model.MyFeedbackPage
 import com.partynearme.core.model.ReportedItem
 import com.partynearme.core.model.ShareLinkState
 import com.partynearme.core.model.UploadId
@@ -263,6 +267,21 @@ class ApiClient(
     suspend fun moderate(targetType: String, targetId: String, action: ModerationAction, note: String? = null) =
         callUnit(HttpMethod.Post, "/moderation/actions") { json(ModerationBody(targetType, targetId, action.wire, note)) }
 
+    /** Send feedback messages, newest first, optionally one status only. Moderators only. */
+    suspend fun moderationFeedback(status: String? = null, before: String? = null): List<FeedbackItem> =
+        call<FeedbackItemPage>(HttpMethod.Get, "/moderation/feedback") { parameter("status", status); parameter("before", before) }.items
+
+    /**
+     * Changes what the sender sees about their message: any of status, helpful,
+     * note (JsonNull clears it) and give_founding. Shipped tells them once. Moderators only.
+     */
+    suspend fun updateFeedback(feedbackId: String, fields: JsonObject) =
+        callUnit(HttpMethod.Patch, "/moderation/feedback/${feedbackId.path()}") { json(fields) }
+
+    /** Gives or takes away the founding member badge. Moderators only. */
+    suspend fun setFounding(userId: String, on: Boolean) =
+        callUnit(if (on) HttpMethod.Put else HttpMethod.Delete, "/moderation/users/${userId.path()}/founding")
+
     /** Deletes the signed-in account and everything it owns. */
     suspend fun deleteAccount() = callUnit(HttpMethod.Delete, "/me")
 
@@ -309,6 +328,9 @@ class ApiClient(
     ) = callUnit(HttpMethod.Post, "/feedback") {
         json(FeedbackBody(kind, score, body, screen?.take(40), platform, appVersion?.take(20)))
     }
+
+    /** What the user wrote in Send feedback, newest first, and what happened to each. */
+    suspend fun myFeedback(): List<MyFeedback> = call<MyFeedbackPage>(HttpMethod.Get, "/feedback/mine").items
 
     // Plumbing
 
