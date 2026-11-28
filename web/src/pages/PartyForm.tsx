@@ -12,6 +12,7 @@ import { toast } from '#lib/toast.js';
 import { Icon } from '#lib/ui/Icon.js';
 import { MapPicker } from '#lib/ui/MapPicker.js';
 import s from './PartyForm.module.css';
+import { t, tn } from '#lib/i18n/index.js';
 
 const DURATIONS = [2, 4, 6, 8, 12];
 // Without a location the map opens on the whole of Europe, to search from.
@@ -87,20 +88,20 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 			const blob = await shrink(file);
 			setCover({ blob, url: URL.createObjectURL(blob) });
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't read that photo");
+			toast.show(e instanceof Error ? e.message : t("Couldn't read that photo"));
 		}
 	}
 
 	async function submit(e: FormEvent) {
 		e.preventDefault();
 		setError(null);
-		if (!title.trim()) return setError('Give the party a name.');
-		if (Number.isNaN(start.getTime())) return setError('Pick a date and time.');
-		if (!editing && start.getTime() < Date.now() - 3600_000) return setError("Pick a time that hasn't passed.");
-		if (tickets && !tickets.startsWith('https://')) return setError('The ticket link starts with https://');
-		if (spotUnpicked) return setError('Search for the place or move the map to put the pin on the party.');
+		if (!title.trim()) return setError(t('Give the party a name.'));
+		if (Number.isNaN(start.getTime())) return setError(t('Pick a date and time.'));
+		if (!editing && start.getTime() < Date.now() - 3600_000) return setError(t("Pick a time that hasn't passed."));
+		if (tickets && !tickets.startsWith('https://')) return setError(t('The ticket link starts with https://'));
+		if (spotUnpicked) return setError(t('Search for the place or move the map to put the pin on the party.'));
 		const where = spot ?? (await currentLocation());
-		if (!where) return setError('Turn on location or pick the spot on the map, so people can find your party.');
+		if (!where) return setError(t('Turn on location or pick the spot on the map, so people can find your party.'));
 		setBusy(true);
 		const fields = {
 			title: title.trim(),
@@ -129,13 +130,13 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 				try {
 					await api.setCover(saved.id, await api.uploadPhoto(cover.blob));
 				} catch {
-					toast.show("Saved, but the cover didn't upload. Try again from the party's page.");
+					toast.show(t("Saved, but the cover didn't upload. Try again from the party's page."));
 				}
 			}
-			toast.show(editing ? 'Changes saved' : 'Your party is live');
+			toast.show(editing ? t('Changes saved') : t('Your party is live'));
 			await navigate(`/e/${saved.id}`, { replace: true });
 		} catch (e) {
-			setError(e instanceof Error ? e.message : 'Something went wrong');
+			setError(e instanceof Error ? e.message : t('Something went wrong'));
 		} finally {
 			setBusy(false);
 		}
@@ -144,43 +145,43 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 	const whereLabel =
 		spotName ??
 		(spotUnpicked
-			? 'Pick the spot on the map'
+			? t('Pick the spot on the map')
 			: editing
-				? (editing.venue_name ?? "The party's spot")
+				? (editing.venue_name ?? t("The party's spot"))
 				: spot
-					? 'Where you are now'
-					: 'Finding where you are…');
+					? t('Where you are now')
+					: t('Finding where you are…'));
 
 	return (
 		<form className={s.form} onSubmit={submit}>
 			<button
 				type="button"
 				className={s.cover}
-				style={{ background: coverUrl ? `center / cover url(${coverUrl})` : coverFor(title.trim() || 'New party') }}
+				style={{ background: coverUrl ? `center / cover url(${coverUrl})` : coverFor(title.trim() || t('New party')) }}
 				onClick={() => coverInput.current?.click()}
 			>
 				<span className={s['cover-label']}>
-					<Icon name="photo" size={18} /> {coverUrl ? 'Change cover' : 'Add a cover photo'}
+					<Icon name="photo" size={18} /> {coverUrl ? t('Change cover') : t('Add a cover photo')}
 				</span>
 				<span className={s['cover-text']}>
 					<span className="overline">{Number.isNaN(start.getTime()) ? '' : dayLabel(start.toISOString())}</span>
-					<strong>{title.trim() || 'Your party'}</strong>
+					<strong>{title.trim() || t('Your party')}</strong>
 				</span>
 			</button>
 			<input ref={coverInput} type="file" accept="image/*" hidden onChange={(e) => pickCover(e.currentTarget.files)} />
 
 			<label className={s.group}>
-				<span className="overline">What's the party?</span>
+				<span className="overline">{t("What's the party?")}</span>
 				<input className="field" maxLength={120} required value={title} onChange={(e) => setTitle(e.target.value)} />
 			</label>
 			<label className={s.group}>
-				<span className="overline">Venue (optional)</span>
+				<span className="overline">{t('Venue (optional)')}</span>
 				<input className="field" maxLength={120} value={venue} onChange={(e) => setVenue(e.target.value)} />
 			</label>
 
 			{interests.length > 0 && (
 				<div className={s.group}>
-					<span className="overline">What kind of party?</span>
+					<span className="overline">{t('What kind of party?')}</span>
 					<div className={s.chips}>
 						{interests.map((interest) => (
 							<button
@@ -198,29 +199,29 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 			)}
 
 			<div className={s.group}>
-				<span className="overline">When</span>
+				<span className="overline">{t('When')}</span>
 				<div className={s.two}>
 					<label>
-						<span className="visually-hidden">Date</span>
+						<span className="visually-hidden">{t('Date')}</span>
 						<input className="field" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
 					</label>
 					<label>
-						<span className="visually-hidden">Starts</span>
+						<span className="visually-hidden">{t('Starts')}</span>
 						<input className="field" type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
 					</label>
 				</div>
-				<p className="muted">Lasts about {hours} hours</p>
+				<p className="muted">{tn('Lasts about {n} hour', 'Lasts about {n} hours', hours)}</p>
 				<div className={s.durations}>
 					{DURATIONS.map((h) => (
 						<button key={h} type="button" className="chip" aria-pressed={hours === h} onClick={() => setHours(h)}>
-							{h}h
+							{t('{n}h', { n: h })}
 						</button>
 					))}
 				</div>
 			</div>
 
 			<div className={s.group}>
-				<span className="overline">Where</span>
+				<span className="overline">{t('Where')}</span>
 				{pickingSpot && spot ? (
 					<>
 						<MapPicker
@@ -234,7 +235,7 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 							}}
 						/>
 						<button type="button" className="btn" onClick={() => setPickingSpot(false)}>
-							Done
+							{t('Done')}
 						</button>
 					</>
 				) : (
@@ -242,19 +243,19 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 						<Icon name="place" />
 						<span>
 							<strong>{whereLabel}</strong>
-							<span className="muted">Tap to search or pick the spot on the map</span>
+							<span className="muted">{t('Tap to search or pick the spot on the map')}</span>
 						</span>
 					</button>
 				)}
 			</div>
 
 			<div className={s.group}>
-				<span className="overline">Details</span>
+				<span className="overline">{t('Details')}</span>
 				<textarea
 					className="field"
 					rows={4}
 					maxLength={2000}
-					placeholder="Dress code, tickets, what to bring (optional)"
+					placeholder={t('Dress code, tickets, what to bring (optional)')}
 					value={description}
 					onChange={(e) => setDescription(e.target.value)}
 				/>
@@ -262,7 +263,7 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 					className="field"
 					type="url"
 					maxLength={500}
-					placeholder="Ticket link (optional)"
+					placeholder={t('Ticket link (optional)')}
 					value={tickets}
 					onChange={(e) => setTickets(e.target.value)}
 				/>
@@ -271,8 +272,8 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 			<label className={s.toggle}>
 				<input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
 				<span>
-					<strong>Private party</strong>
-					<span className="muted">Not on Parties near you. You approve who comes, and only they see the venue.</span>
+					<strong>{t('Private party')}</strong>
+					<span className="muted">{t('Not on Parties near you. You approve who comes, and only they see the venue.')}</span>
 				</span>
 			</label>
 
@@ -282,7 +283,7 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 				</p>
 			)}
 			<button className="btn primary block" disabled={busy}>
-				{editing ? 'Save changes' : 'Publish party'}
+				{editing ? t('Save changes') : t('Publish party')}
 			</button>
 		</form>
 	);

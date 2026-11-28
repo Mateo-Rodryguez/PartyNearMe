@@ -17,21 +17,26 @@ import { Sheet } from '#lib/ui/Sheet.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Settings.module.css';
+import { browserLanguage, LANGUAGES, languageChoice, setLanguage, t, type LanguageChoice } from '#lib/i18n/index.js';
 
 // Same order and wording as the apps; only here do people see what each heart means.
-const hearts = [
-	{ id: null, label: "Don't show", look: 'Nothing next to your name' },
-	{ id: 'taken', label: HEART_MEANING.taken, look: 'Full red heart' },
-	{ id: 'talking', label: HEART_MEANING.talking, look: 'Half-filled heart' },
-	{ id: 'single', label: HEART_MEANING.single, look: 'Outlined heart' }
-] as const;
-const themes: { id: Theme; label: string }[] = [
-	{ id: 'system', label: 'Same as device' },
-	{ id: 'night', label: 'Night' },
-	{ id: 'day', label: 'Day' }
+const hearts = () =>
+	[
+		{ id: null, label: t("Don't show"), look: t('Nothing next to your name') },
+		{ id: 'taken', label: HEART_MEANING.taken(), look: t('Full red heart') },
+		{ id: 'talking', label: HEART_MEANING.talking(), look: t('Half-filled heart') },
+		{ id: 'single', label: HEART_MEANING.single(), look: t('Outlined heart') }
+	] as const;
+const themes = (): { id: Theme; label: string }[] => [
+	{ id: 'system', label: t('Same as device') },
+	{ id: 'night', label: t('Night') },
+	{ id: 'day', label: t('Day') }
 ];
 
-/** Profile, look, privacy, your stuff, and the account. */
+/** The browser's language as its own name, e.g. "Español". */
+const deviceLanguageName = () => LANGUAGES.find((l) => l.code === browserLanguage().language)?.name ?? 'English';
+
+/** Profile, look, language, privacy, your stuff, and the account. */
 export default function Settings() {
 	useStore(prefs);
 	const navigate = useNavigate();
@@ -69,9 +74,9 @@ export default function Settings() {
 			const saved = await api.updateMe({ display_name: displayName.trim(), username: username.trim().replace(/^@/, ''), bio: bio.trim() });
 			setMe(saved);
 			own.set(saved);
-			toast.show('Saved');
+			toast.show(t('Saved'));
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't save that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't save that"));
 		} finally {
 			setSaving(false);
 		}
@@ -81,7 +86,7 @@ export default function Settings() {
 		try {
 			setMe(await api.updateMe({ relationship_status: status }));
 		} catch {
-			toast.show("Couldn't save that");
+			toast.show(t("Couldn't save that"));
 		}
 	}
 
@@ -91,7 +96,7 @@ export default function Settings() {
 		try {
 			setMe(await api.setInterests(ids));
 		} catch {
-			toast.show("Couldn't save that");
+			toast.show(t("Couldn't save that"));
 		}
 	}
 
@@ -100,9 +105,9 @@ export default function Settings() {
 		if (!file) return;
 		try {
 			await api.setAvatar(await api.uploadPhoto(await shrink(file)));
-			toast.show('New picture shows once we check it');
+			toast.show(t('New picture shows once we check it'));
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't upload that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't upload that"));
 		}
 	}
 
@@ -110,7 +115,7 @@ export default function Settings() {
 		try {
 			setSettings(await api.updateSettings({ messages_from: value }));
 		} catch {
-			toast.show("Couldn't save that");
+			toast.show(t("Couldn't save that"));
 		}
 	}
 
@@ -119,7 +124,7 @@ export default function Settings() {
 			await api.block(person.id, false);
 			setBlocked((list) => list.filter((b) => b.id !== person.id));
 		} catch {
-			toast.show("Couldn't unblock");
+			toast.show(t("Couldn't unblock"));
 		}
 	}
 
@@ -141,7 +146,7 @@ export default function Settings() {
 			session.set(null);
 			await navigate('/', { replace: true });
 		} catch (err) {
-			toast.show(err instanceof Error ? err.message : "Couldn't delete the account");
+			toast.show(err instanceof Error ? err.message : t("Couldn't delete the account"));
 		} finally {
 			setDeleteBusy(false);
 		}
@@ -149,49 +154,49 @@ export default function Settings() {
 
 	return (
 		<>
-			<title>Settings · Meetbry</title>
-			<PageHeader title="Settings" back />
+			<title>{`${t('Settings')} · Meetbry`}</title>
+			<PageHeader title={t('Settings')} back />
 			{!me ? (
 				<Spinner />
 			) : (
 				<div className={s.page}>
 					<section>
-						<h2>Profile</h2>
+						<h2>{t('Profile')}</h2>
 						<div className={s['avatar-row']}>
 							<Avatar person={me} size={64} />
 							<button className="btn" onClick={() => avatarInput.current?.click()}>
-								Change picture
+								{t('Change picture')}
 							</button>
 							{me.avatar_url && (
 								<button className="btn outline" onClick={() => api.removeAvatar().then(() => setMe((m) => m && { ...m, avatar_url: null }))}>
-									Remove
+									{t('Remove')}
 								</button>
 							)}
 							<input ref={avatarInput} type="file" accept="image/*" hidden onChange={(e) => changeAvatar(e.currentTarget.files)} />
 						</div>
 						<form onSubmit={saveProfile}>
 							<label>
-								<span className="overline">Name</span>
+								<span className="overline">{t('Name')}</span>
 								<input className="field" maxLength={50} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
 							</label>
 							<label>
-								<span className="overline">Username</span>
+								<span className="overline">{t('Username')}</span>
 								<input className="field" maxLength={30} autoCapitalize="off" value={username} onChange={(e) => setUsername(e.target.value)} />
 							</label>
 							<label>
-								<span className="overline">Bio</span>
+								<span className="overline">{t('Bio')}</span>
 								<textarea className="field" maxLength={300} rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
 							</label>
 							<button className="btn primary" disabled={saving}>
-								Save profile
+								{t('Save profile')}
 							</button>
 						</form>
 					</section>
 
 					<section>
-						<h2>Heart on your profile</h2>
-						<div className={s.hearts} role="radiogroup" aria-label="Relationship status">
-							{hearts.map((h) => (
+						<h2>{t('Heart on your profile')}</h2>
+						<div className={s.hearts} role="radiogroup" aria-label={t('Relationship status')}>
+							{hearts().map((h) => (
 								<button
 									key={h.label}
 									className={s['heart-row']}
@@ -211,8 +216,8 @@ export default function Settings() {
 
 					{interests.length > 0 && (
 						<section>
-							<h2>What you're into</h2>
-							<p className="muted">Helps us show you parties you'll like.</p>
+							<h2>{t("What you're into")}</h2>
+							<p className="muted">{t("Helps us show you parties you'll like.")}</p>
 							<div className={s.chips}>
 								{interests.map((interest) => (
 									<button
@@ -229,27 +234,27 @@ export default function Settings() {
 					)}
 
 					<section>
-						<h2>Look</h2>
-						<div className={s.chips} role="radiogroup" aria-label="Theme">
-							{themes.map((t) => (
-								<button key={t.id} className="chip" role="radio" aria-checked={prefs.theme === t.id} onClick={() => prefs.setTheme(t.id)}>
-									{t.label}
+						<h2>{t('Look')}</h2>
+						<div className={s.chips} role="radiogroup" aria-label={t('Theme')}>
+							{themes().map((theme) => (
+								<button key={theme.id} className="chip" role="radio" aria-checked={prefs.theme === theme.id} onClick={() => prefs.setTheme(theme.id)}>
+									{theme.label}
 								</button>
 							))}
 						</div>
-						<h3 className="overline">Distances in</h3>
-						<div className={s.chips} role="radiogroup" aria-label="Distances in">
+						<h3 className="overline">{t('Distances in')}</h3>
+						<div className={s.chips} role="radiogroup" aria-label={t('Distances in')}>
 							<button className="chip" role="radio" aria-checked={!prefs.display.miles} onClick={() => prefs.setDisplay({ miles: false })}>
-								Kilometres
+								{t('Kilometres')}
 							</button>
 							<button className="chip" role="radio" aria-checked={prefs.display.miles} onClick={() => prefs.setDisplay({ miles: true })}>
-								Miles
+								{t('Miles')}
 							</button>
 						</div>
 						<label className={s.toggle}>
 							<span>
-								<strong>Hide like counts</strong>
-								<span className="muted">On other people's posts</span>
+								<strong>{t('Hide like counts')}</strong>
+								<span className="muted">{t("On other people's posts")}</span>
 							</span>
 							<input
 								type="checkbox"
@@ -260,12 +265,28 @@ export default function Settings() {
 						</label>
 					</section>
 
+					<section>
+						<h2>{t('Language')}</h2>
+						<label>
+							<span className="visually-hidden">{t('Language')}</span>
+							<select className="field" value={languageChoice()} onChange={(e) => setLanguage(e.target.value as LanguageChoice)}>
+								<option value="system">{t('Same as device ({language})', { language: deviceLanguageName() })}</option>
+								{LANGUAGES.map((l) => (
+									<option key={l.code} value={l.code} lang={l.code}>
+										{l.name}
+									</option>
+								))}
+							</select>
+						</label>
+						<p className="muted">{t("Posts, comments and messages stay in the language they're written in.")}</p>
+					</section>
+
 					{settings && (
 						<section>
-							<h2>Who can message you</h2>
-							<div className={s.chips} role="radiogroup" aria-label="Who can message you">
+							<h2>{t('Who can message you')}</h2>
+							<div className={s.chips} role="radiogroup" aria-label={t('Who can message you')}>
 								<button className="chip" role="radio" aria-checked={settings.messages_from === 'everyone'} onClick={() => setMessagesFrom('everyone')}>
-									Everyone
+									{t('Everyone')}
 								</button>
 								<button
 									className="chip"
@@ -273,7 +294,7 @@ export default function Settings() {
 									aria-checked={settings.messages_from === 'following'}
 									onClick={() => setMessagesFrom('following')}
 								>
-									People I follow
+									{t('People I follow')}
 								</button>
 							</div>
 						</section>
@@ -281,11 +302,11 @@ export default function Settings() {
 
 					{config.posthogKey && (
 						<section>
-							<h2>Privacy</h2>
+							<h2>{t('Privacy')}</h2>
 							<label className={s.toggle}>
 								<span>
-									<strong>Share usage stats</strong>
-									<span className="muted">Which pages and features get used, never what you post or say</span>
+									<strong>{t('Share usage stats')}</strong>
+									<span className="muted">{t('Which pages and features get used, never what you post or say')}</span>
 								</span>
 								<input
 									type="checkbox"
@@ -301,19 +322,19 @@ export default function Settings() {
 					)}
 
 					<section>
-						<h2>Your stuff</h2>
+						<h2>{t('Your stuff')}</h2>
 						<Link className={s.row} to="/saved">
-							Saved posts and parties
+							{t('Saved posts and parties')}
 						</Link>
 						{blocked.length > 0 && (
 							<>
-								<h3 className="overline">Blocked</h3>
+								<h3 className="overline">{t('Blocked')}</h3>
 								{blocked.map((person) => (
 									<div key={person.id} className={`${s.row} ${s.person}`}>
 										<Avatar person={person} size={32} />
 										<span>{nameOf(person)}</span>
 										<button className="btn outline" onClick={() => unblock(person)}>
-											Unblock
+											{t('Unblock')}
 										</button>
 									</div>
 								))}
@@ -323,58 +344,58 @@ export default function Settings() {
 
 					{me.is_moderator && (
 						<section>
-							<h2>Moderation</h2>
+							<h2>{t('Moderation')}</h2>
 							<Link className={s.row} to="/moderation">
-								Reports to review
+								{t('Reports to review')}
 							</Link>
 						</section>
 					)}
 
 					<section>
-						<h2>Help us improve</h2>
+						<h2>{t('Help us improve')}</h2>
 						<Link className={s.row} to="/feedback">
-							Send feedback
+							{t('Send feedback')}
 						</Link>
 					</section>
 
 					<section>
-						<h2>About</h2>
+						<h2>{t('About')}</h2>
 						<a className={s.row} href="/privacy">
-							Privacy policy
+							{t('Privacy policy')}
 						</a>
 						<a className={s.row} href="/terms">
-							Terms
+							{t('Terms')}
 						</a>
 					</section>
 
 					<section className={s.account}>
-						<p className="muted">Signed in as {session.current?.email ?? nameOf(me)}</p>
+						<p className="muted">{t('Signed in as {account}', { account: session.current?.email ?? nameOf(me) })}</p>
 						<button className="btn block" onClick={signOut}>
-							Sign out
+							{t('Sign out')}
 						</button>
 						<button className="btn block danger outline" onClick={() => setDeleting(true)}>
-							Delete account
+							{t('Delete account')}
 						</button>
 					</section>
 				</div>
 			)}
 
-			<Sheet open={deleting} onClose={() => setDeleting(false)} title="Delete your account?">
+			<Sheet open={deleting} onClose={() => setDeleting(false)} title={t('Delete your account?')}>
 				<form className={s.delete} onSubmit={deleteAccount}>
-					<p className="muted">Your profile, photos, parties and messages are deleted for good. This can't be undone.</p>
+					<p className="muted">{t("Your profile, photos, parties and messages are deleted for good. This can't be undone.")}</p>
 					<label>
-						<span className="overline">Why are you leaving? (optional)</span>
+						<span className="overline">{t('Why are you leaving? (optional)')}</span>
 						<textarea className="field" rows={3} maxLength={2000} value={leavingReason} onChange={(e) => setLeavingReason(e.target.value)} />
 					</label>
 					<label>
-						<span className="overline">Type DELETE to confirm</span>
+						<span className="overline">{t('Type DELETE to confirm')}</span>
 						<input className="field" autoCapitalize="characters" autoComplete="off" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
 					</label>
 					<button className="btn block danger" disabled={confirmText.trim() !== 'DELETE' || deleteBusy}>
-						{deleteBusy ? 'Deleting…' : 'Delete for good'}
+						{deleteBusy ? t('Deleting…') : t('Delete for good')}
 					</button>
 					<button type="button" className="btn block outline" onClick={() => setDeleting(false)}>
-						Keep my account
+						{t('Keep my account')}
 					</button>
 				</form>
 			</Sheet>

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Person, Placement, Post } from '#lib/api/types.js';
-import { count, nameOf, timeAgo } from '#lib/format.js';
+import { nameOf, timeAgo } from '#lib/format.js';
 import { interactions } from '#lib/interactions.js';
 import { prefs } from '#lib/prefs.js';
 import { session } from '#lib/session.js';
@@ -17,6 +17,7 @@ import { Photo } from './Photo.js';
 import { ReportSheet } from './ReportSheet.js';
 import { Sheet } from './Sheet.js';
 import s from './PostCard.module.css';
+import { t, tj, tn } from '#lib/i18n/index.js';
 
 /**
  * One post: author, swipeable photos, likes, saves and the menu. Changes show at
@@ -87,7 +88,7 @@ export function PostCard({
 			await api.like(before.id, on);
 		} catch {
 			onChange(before);
-			toast.show("Couldn't save that. Try again.");
+			toast.show(t("Couldn't save that. Try again."));
 		}
 	}
 
@@ -97,10 +98,10 @@ export function PostCard({
 		onChange({ ...before, saved_by_me: on });
 		try {
 			await api.savePost(before.id, on);
-			toast.show(on ? 'Saved' : 'Removed from saved');
+			toast.show(on ? t('Saved') : t('Removed from saved'));
 		} catch {
 			onChange({ ...latest.current, saved_by_me: !on });
-			toast.show("Couldn't save that. Try again.");
+			toast.show(t("Couldn't save that. Try again."));
 		}
 	}
 
@@ -111,17 +112,17 @@ export function PostCard({
 	}
 
 	async function sharePost() {
-		const result = await share(`${nameOf(post.author)} on Meetbry`, postLink(post.id), { postId: post.id });
+		const result = await share(t('{name} on Meetbry', { name: nameOf(post.author) }), postLink(post.id), { postId: post.id });
 		if (result) analytics.capture('link_shared', { kind: 'post' });
-		if (result === 'copied') toast.show('Link copied');
+		if (result === 'copied') toast.show(t('Link copied'));
 	}
 
 	async function act(what: 'delete' | 'untag' | 'block') {
 		setMenu(false);
 		const ask = {
-			delete: 'Delete this post? This cannot be undone.',
-			untag: 'Take yourself off this post?',
-			block: `Block ${nameOf(post.author)}? You won't see each other's posts or parties, and they can't message you.`
+			delete: t('Delete this post? This cannot be undone.'),
+			untag: t('Take yourself off this post?'),
+			block: t("Block {name}? You won't see each other's posts or parties, and they can't message you.", { name: nameOf(post.author) })
 		}[what];
 		if (!confirm(ask)) return;
 		try {
@@ -132,10 +133,10 @@ export function PostCard({
 				return;
 			}
 			if (what === 'block') await api.block(post.author.id, true);
-			toast.show(what === 'delete' ? 'Post deleted' : 'Blocked');
+			toast.show(what === 'delete' ? t('Post deleted') : t('Blocked'));
 			onGone?.();
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't do that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't do that"));
 		}
 	}
 
@@ -145,7 +146,7 @@ export function PostCard({
 			onChange(await api.updateCaption(post.id, caption.trim()));
 			setEditing(false);
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't save that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't save that"));
 		}
 	}
 
@@ -155,7 +156,7 @@ export function PostCard({
 			onChange(await api.setTags(post.id, people.map((p) => p.id)));
 			setTagging(false);
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't save that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't save that"));
 		} finally {
 			setSavingTags(false);
 		}
@@ -168,7 +169,7 @@ export function PostCard({
 
 	return (
 		<>
-			<article className={s.post} ref={card} aria-label={`Post by ${nameOf(post.author)}`}>
+			<article className={s.post} ref={card} aria-label={t('Post by {name}', { name: nameOf(post.author) })}>
 				<header>
 					<Link to={`/u/${post.author.id}`} className={s.who}>
 						<Avatar person={post.author} size={36} />
@@ -178,14 +179,14 @@ export function PostCard({
 						</span>
 					</Link>
 					{post.event_id && (
-						<Link className={s['party-link']} to={`/e/${post.event_id}`} aria-label="Open the party">
+						<Link className={s['party-link']} to={`/e/${post.event_id}`} aria-label={t('Open the party')}>
 							<Icon name="event" size={20} />
 						</Link>
 					)}
 					<time className="muted" dateTime={post.created_at}>
 						{timeAgo(post.created_at)}
 					</time>
-					<button className={`${s.icon} ${s.small}`} aria-label="More options" onClick={() => setMenu(true)}>
+					<button className={`${s.icon} ${s.small}`} aria-label={t('More options')} onClick={() => setMenu(true)}>
 						<Icon name="more" size={20} />
 					</button>
 				</header>
@@ -195,7 +196,7 @@ export function PostCard({
 						<div className={s.strip} ref={strip} onScroll={onScroll}>
 							{post.media.map((media, i) => (
 								<div className={s.slide} key={media.position}>
-									<Photo media={media} eager={eager && i === 0} alt={post.caption ? `Photo: ${post.caption}` : `Photo by ${nameOf(post.author)}`} />
+									<Photo media={media} eager={eager && i === 0} alt={post.caption ? t('Photo: {caption}', { caption: post.caption }) : t('Photo by {name}', { name: nameOf(post.author) })} />
 								</div>
 							))}
 						</div>
@@ -215,23 +216,23 @@ export function PostCard({
 				)}
 
 				<div className={s.actions}>
-					<button className={`${s.icon} ${post.liked_by_me ? s.liked : ''}`} aria-pressed={post.liked_by_me} aria-label="Like" onClick={() => toggleLike()}>
+					<button className={`${s.icon} ${post.liked_by_me ? s.liked : ''}`} aria-pressed={post.liked_by_me} aria-label={t('Like')} onClick={() => toggleLike()}>
 						<Icon name={post.liked_by_me ? 'heart' : 'heartOutline'} />
 					</button>
-					<Link className={s.icon} to={`/p/${post.id}#comments`} aria-label="Comments">
+					<Link className={s.icon} to={`/p/${post.id}#comments`} aria-label={t('Comments')}>
 						<Icon name="comment" />
 					</Link>
-					<button className={s.icon} aria-label="Share" onClick={sharePost}>
+					<button className={s.icon} aria-label={t('Share')} onClick={sharePost}>
 						<Icon name="share" />
 					</button>
 					<span className={s.spacer} />
-					<button className={s.icon} aria-pressed={post.saved_by_me} aria-label="Save" onClick={toggleSave}>
+					<button className={s.icon} aria-pressed={post.saved_by_me} aria-label={t('Save')} onClick={toggleSave}>
 						<Icon name={post.saved_by_me ? 'bookmark' : 'bookmarkOutline'} />
 					</button>
 				</div>
 
 				<div className={s.text}>
-					{post.like_count > 0 && (own || !prefs.display.hideLikeCounts) && <strong>{count(post.like_count, 'like')}</strong>}
+					{post.like_count > 0 && (own || !prefs.display.hideLikeCounts) && <strong>{tn('{n} like', '{n} likes', post.like_count)}</strong>}
 					{post.caption && (
 						<p>
 							<Link to={`/u/${post.author.id}`}>
@@ -242,36 +243,37 @@ export function PostCard({
 					)}
 					{post.tags.length > 0 && (
 						<p className="muted">
-							With{' '}
-							{post.tags.map((tag, i) => (
-								<span key={tag.id}>
-									{i > 0 ? ', ' : ''}
-									<Link to={`/u/${tag.id}`}>{nameOf(tag)}</Link>
-								</span>
-							))}
+							{tj('With {people}', {
+								people: post.tags.map((tag, i) => (
+									<span key={tag.id}>
+										{i > 0 ? ', ' : ''}
+										<Link to={`/u/${tag.id}`}>{nameOf(tag)}</Link>
+									</span>
+								))
+							})}
 						</p>
 					)}
 					{!detail && post.comment_count > 0 && (
 						<Link className="muted" to={`/p/${post.id}#comments`}>
-							View {count(post.comment_count, 'comment')}
+							{tn('View {n} comment', 'View all {n} comments', post.comment_count)}
 						</Link>
 					)}
 					{editing && (
 						<form className={s.edit} onSubmit={saveCaption}>
-							<textarea className="field" rows={3} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} aria-label="Caption" />
+							<textarea className="field" rows={3} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} aria-label={t('Caption')} />
 							<div className={s.row}>
 								<button type="button" className="btn" onClick={() => setEditing(false)}>
-									Cancel
+									{t('Cancel')}
 								</button>
-								<button className="btn primary">Save</button>
+								<button className="btn primary">{t('Save')}</button>
 							</div>
 						</form>
 					)}
-					{post.status !== 'visible' && <p className="muted">Only you can see this while we check it.</p>}
+					{post.status !== 'visible' && <p className="muted">{t('Only you can see this while we check it.')}</p>}
 				</div>
 			</article>
 
-			<Sheet open={menu} onClose={() => setMenu(false)} title="Post">
+			<Sheet open={menu} onClose={() => setMenu(false)} title={t('Post')}>
 				<div className={s.menu}>
 					{own ? (
 						<>
@@ -283,7 +285,7 @@ export function PostCard({
 									setEditing(true);
 								}}
 							>
-								Edit caption
+								{t('Edit caption')}
 							</button>
 							<button
 								className="btn block"
@@ -292,10 +294,10 @@ export function PostCard({
 									setTagging(true);
 								}}
 							>
-								Tag people
+								{t('Tag people')}
 							</button>
 							<button className="btn block danger" onClick={() => act('delete')}>
-								Delete post
+								{t('Delete post')}
 							</button>
 						</>
 					) : (
@@ -307,27 +309,27 @@ export function PostCard({
 									setReporting(true);
 								}}
 							>
-								Report post
+								{t('Report post')}
 							</button>
 							{taggedMe && (
 								<button className="btn block" onClick={() => act('untag')}>
-									Remove me from this post
+									{t('Remove me from this post')}
 								</button>
 							)}
 							<button className="btn block danger" onClick={() => act('block')}>
-								Block {nameOf(post.author)}
+								{t('Block {name}', { name: nameOf(post.author) })}
 							</button>
 						</>
 					)}
 					<button className="btn block outline" onClick={() => setMenu(false)}>
-						Cancel
+						{t('Cancel')}
 					</button>
 				</div>
 			</Sheet>
 			<ReportSheet open={reporting} onClose={() => setReporting(false)} target="post" targetId={post.id} />
 			{own && (
-				<Sheet open={tagging} onClose={() => setTagging(false)} title="Tag people">
-					<PeoplePicker button="Save" initial={post.tags} busy={savingTags} onDone={saveTags} />
+				<Sheet open={tagging} onClose={() => setTagging(false)} title={t('Tag people')}>
+					<PeoplePicker button={t('Save')} initial={post.tags} busy={savingTags} onDone={saveTags} />
 				</Sheet>
 			)}
 		</>

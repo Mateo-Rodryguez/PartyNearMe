@@ -5,12 +5,13 @@ import type { FeedbackKind } from '#lib/api/types.js';
 import { toast } from '#lib/toast.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Feedback.module.css';
+import { t } from '#lib/i18n/index.js';
 
 type Kind = Extract<FeedbackKind, 'love' | 'problem' | 'idea'>;
-const kinds: { id: Kind; label: string; hint: string }[] = [
-	{ id: 'love', label: 'I love something', hint: 'What do you love?' },
-	{ id: 'problem', label: "Something's wrong", hint: 'What happened, and what were you trying to do?' },
-	{ id: 'idea', label: 'I have an idea', hint: 'What should Meetbry do?' }
+const kinds = (): { id: Kind; label: string; hint: string }[] => [
+	{ id: 'love', label: t('I love something'), hint: t('What do you love?') },
+	{ id: 'problem', label: t("Something's wrong"), hint: t('What happened, and what were you trying to do?') },
+	{ id: 'idea', label: t('I have an idea'), hint: t('What should Meetbry do?') }
 ];
 
 /**
@@ -28,10 +29,10 @@ export default function Feedback() {
 		setBusy(true);
 		try {
 			await api.sendFeedback(kind, { body: text, screen: 'feedback' });
-			toast.show('Thanks! We read every one.');
+			toast.show(t('Thanks! We read every one.'));
 			await navigate(-1);
 		} catch (err) {
-			toast.show(err instanceof Error ? err.message : "Couldn't send that");
+			toast.show(err instanceof Error ? err.message : t("Couldn't send that"));
 		} finally {
 			setBusy(false);
 		}
@@ -39,15 +40,14 @@ export default function Feedback() {
 
 	return (
 		<>
-			<title>Send feedback · Meetbry</title>
-			<PageHeader title="Send feedback" back />
+			<title>{`${t('Send feedback')} · Meetbry`}</title>
+			<PageHeader title={t('Send feedback')} back />
 			<form className={s.page} onSubmit={send}>
 				<p className="muted">
-					We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it
-					better.
+					{t("We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it better.")}
 				</p>
-				<div className={s.chips} role="radiogroup" aria-label="Kind of feedback">
-					{kinds.map((k) => (
+				<div className={s.chips} role="radiogroup" aria-label={t('Kind of feedback')}>
+					{kinds().map((k) => (
 						<button key={k.id} type="button" className="chip" role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}>
 							{k.label}
 						</button>
@@ -57,13 +57,13 @@ export default function Feedback() {
 					className="field"
 					rows={6}
 					maxLength={2000}
-					aria-label="Your feedback"
-					placeholder={kinds.find((k) => k.id === kind)?.hint}
+					aria-label={t('Your feedback')}
+					placeholder={kinds().find((k) => k.id === kind)?.hint}
 					value={text}
 					onChange={(e) => setText(e.target.value)}
 				/>
 				<button className="btn primary block" disabled={!text.trim() || busy}>
-					{busy ? 'Sending…' : 'Send'}
+					{busy ? t('Sending…') : t('Send')}
 				</button>
 			</form>
 		</>

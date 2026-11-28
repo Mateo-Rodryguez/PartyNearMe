@@ -17,6 +17,7 @@ import { RecommendCard } from '#lib/ui/RecommendCard.js';
 import { Skeleton } from '#lib/ui/Skeleton.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Feed.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** The last feed for this account, shown at once while the free server wakes up, as on the phones. */
 const cacheKey = () => `pnm.feed.${session.userId}`;
@@ -76,10 +77,10 @@ export default function Feed() {
 				title="Meetbry"
 				actions={
 					<>
-						<Link className={`${s.bell} ${s.search}`} to="/search" aria-label="Search people">
+						<Link className={`${s.bell} ${s.search}`} to="/search" aria-label={t('Search people')}>
 							<Icon name="search" />
 						</Link>
-						<Link className={s.bell} to="/notifications" aria-label={unread.notifications ? `Notifications, ${unread.notifications} new` : 'Notifications'}>
+						<Link className={s.bell} to="/notifications" aria-label={unread.notifications ? t('Notifications, {n} new', { n: unread.notifications }) : t('Notifications')}>
 							<Icon name="bell" />
 							{unread.notifications > 0 && <span className={s.badge}>{unread.notifications > 9 ? '9+' : unread.notifications}</span>}
 						</Link>
@@ -89,7 +90,7 @@ export default function Feed() {
 
 			{slow && (
 				<p className={`${s.waking} muted`} role="status">
-					Waking the server up, this can take a moment…
+					{t('Waking the server up, this can take a moment…')}
 				</p>
 			)}
 
@@ -113,11 +114,11 @@ export default function Feed() {
 			{!feed.loadedOnce && !feed.items.length ? (
 				<Skeleton kind="post" count={2} />
 			) : feed.loadedOnce && !feed.items.length && !feed.error ? (
-				<Empty title="Nothing here yet">
-					Follow people and say you're going to parties, and their photos show up here.
+				<Empty title={t('Nothing here yet')}>
+					{t("Follow people and say you're going to parties, and their photos show up here.")}
 					<p>
 						<Link className="btn primary" to="/nearby">
-							Find parties
+							{t('Find parties')}
 						</Link>
 					</p>
 				</Empty>

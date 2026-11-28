@@ -3,6 +3,7 @@ import type { LatLng } from '#lib/location.js';
 import { searchPlaces, type Place } from '#lib/places.js';
 import { Icon } from './Icon.js';
 import s from './MapPicker.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /**
  * A map with a pin fixed in the middle, Uber-style: move the map to put the
@@ -121,8 +122,8 @@ export function MapPicker({
 							type="search"
 							enterKeyHint="search"
 							autoComplete="off"
-							placeholder="Search a place or address"
-							aria-label="Search a place or address"
+							placeholder={t('Search a place or address')}
+							aria-label={t('Search a place or address')}
 							value={query}
 							onChange={(e) => search(e.target.value)}
 							onKeyDown={(e) => {
@@ -134,7 +135,7 @@ export function MapPicker({
 						/>
 					</div>
 					{results.length ? (
-						<ul className={s.results} role="listbox" aria-label="Places">
+						<ul className={s.results} role="listbox" aria-label={t('Places')}>
 							{results.map((place) => (
 								<li key={place.id}>
 									<button type="button" role="option" aria-selected="false" onClick={() => pick(place)}>
@@ -148,20 +149,20 @@ export function MapPicker({
 							))}
 						</ul>
 					) : searchFailed ? (
-						<p className={`muted ${s.note}`}>Search isn't working right now. You can still move the map.</p>
+						<p className={`muted ${s.note}`}>{t("Search isn't working right now. You can still move the map.")}</p>
 					) : (
 						!searching &&
 						!chosen &&
-						query.trim().length >= 3 && <p className={`muted ${s.note}`}>No places found. Try a street or a town.</p>
+						query.trim().length >= 3 && <p className={`muted ${s.note}`}>{t('No places found. Try a street or a town.')}</p>
 					)}
 				</>
 			)}
 			<div className={s.wrap}>
 				{failed ? (
-					<p className="muted">The map couldn't load. The party uses where you are now.</p>
+					<p className="muted">{t("The map couldn't load. The party uses where you are now.")}</p>
 				) : (
 					<>
-						<div className={s.map} ref={container} role="application" aria-label="Map: move it to put the pin on the party" />
+						<div className={s.map} ref={container} role="application" aria-label={t('Map: move it to put the pin on the party')} />
 						<svg className={s.pin} width="40" height="48" viewBox="0 0 40 48" aria-hidden="true">
 							<defs>
 								<linearGradient id="pin" x1="0" y1="0" x2="1" y2="1">

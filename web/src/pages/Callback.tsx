@@ -5,6 +5,7 @@ import { finishBrowserSignIn } from '#lib/api/auth.js';
 import { session } from '#lib/session.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import s from './Callback.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** Google sends the browser back here with a code to swap for a session. */
 export default function Callback() {
@@ -36,7 +37,7 @@ export default function Callback() {
 				navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/feed', { replace: true });
 			},
 			(e: unknown) => {
-				const message = e instanceof Error ? e.message : 'Sign-in failed';
+				const message = e instanceof Error ? e.message : t('Sign-in failed');
 				setError(message);
 				// Closing the provider's page comes back without a code: that's a change of mind, not a failure.
 				if (/access_denied|cancel/i.test(location.href)) analytics.capture('auth_cancelled', { method });
@@ -47,17 +48,17 @@ export default function Callback() {
 
 	return (
 		<main className={s.main}>
-			<title>Signing in · Meetbry</title>
+			<title>{`${t('Signing in')} · Meetbry`}</title>
 			{error ? (
 				<>
-					<h1>That didn't work</h1>
+					<h1>{t("That didn't work")}</h1>
 					<p className="error">{error}</p>
 					<Link className="btn primary" to="/signin">
-						Back to sign in
+						{t('Back to sign in')}
 					</Link>
 				</>
 			) : (
-				<Spinner label="Signing you in" />
+				<Spinner label={t('Signing you in')} />
 			)}
 		</main>
 	);
