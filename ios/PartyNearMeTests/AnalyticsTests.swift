@@ -189,8 +189,9 @@ final class AnalyticsTests: XCTestCase {
     }
 
     func testEveryActionMatchesAndroid() {
-        // The same 28 actions as Android's Analytics.ACTIONS (docs/analytics.md).
-        XCTAssertEqual(Analytics.actions.count, 28)
+        // The same 31 actions as Android's Analytics.ACTIONS (docs/analytics.md).
+        XCTAssertEqual(Analytics.actions.count, 31)
+        XCTAssertEqual(Analytics.actions["PUT /events/:id/check-in"], "checked_in")
         XCTAssertEqual(Analytics.actions["POST /events/:id/guests/:id/approve"], "guest_approved")
         XCTAssertEqual(Analytics.actions["PATCH /me/settings"], "account_setting_changed")
     }
