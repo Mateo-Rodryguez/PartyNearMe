@@ -43,6 +43,12 @@ export const event = z.object({
   /** Requests waiting for the host's answer; 0 for everyone but the host. */
   requested_count: z.number().int(),
   ticket_url: z.string().nullable(),
+  /**
+   * The party's share link token (meetbry.com/i/<token>), null when the host
+   * turned the link off. Only the host gets a private party's token, so they
+   * decide who spreads it.
+   */
+  share_token: z.string().nullable(),
   saved_by_me: z.boolean(),
   /** Up to three people the viewer follows who are going, most recent first. */
   friends_going: z.array(person),
@@ -147,6 +153,7 @@ const detailsHidden = (tx: Tx, me: string) => tx`
 export const eventSelect = (tx: Tx, me: string, base: string | undefined) => tx`
   e.id, e.title, e.description, e.starts_at, e.ends_at, e.interest_id, e.status, e.created_at,
   e.is_private, e.ticket_url, ${detailsHidden(tx, me)} as details_hidden,
+  case when e.organiser_id = ${me} or not e.is_private then e.share_token end as share_token,
   case when ${detailsHidden(tx, me)} then null else e.venue_name end as venue_name,
   ${pictureUrl(tx, base, "e.cover_variants", "1080")} as cover_url,
   -- Rounded to about a kilometre while hidden: the area, not the door.

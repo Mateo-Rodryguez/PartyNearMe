@@ -109,6 +109,8 @@ export interface Event {
 	details_hidden?: boolean;
 	requested_count?: number;
 	ticket_url?: string | null;
+	/** The share link token (meetbry.com/i/<token>); a private party's only reaches its host. Null when turned off. */
+	share_token?: string | null;
 	saved_by_me?: boolean;
 	friends_going?: Person[];
 	friends_going_count?: number;
@@ -321,3 +323,20 @@ export interface ReportedItem {
 }
 
 export type ModerationAction = 'remove' | 'restore' | 'dismiss' | 'remove_picture' | 'delete_account';
+
+/** What a share link shows anyone, signed in or not: a flyer, never the guests or the exact place. */
+export interface InviteFlyer {
+	title: string;
+	description: string | null;
+	starts_at: string;
+	ends_at: string | null;
+	status: 'published' | 'cancelled';
+	is_private: boolean;
+	cover_url: string | null;
+	interest_id: number | null;
+	ticket_url: string | null;
+	host: { name: string; avatar_url: string | null };
+	/** Rounded to about a kilometre. */
+	area: { lat: number; lng: number };
+	going_count: number;
+}
