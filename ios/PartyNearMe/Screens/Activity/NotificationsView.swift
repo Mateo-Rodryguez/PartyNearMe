@@ -13,11 +13,11 @@ struct NotificationsView: View {
                 let fresh = items.filter(\.unread), earlier = items.filter { !$0.unread }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if !fresh.isEmpty {
-                        header("New")
+                        header(t("New"))
                         ForEach(fresh) { NotificationRow(notification: $0) }
                     }
                     if !earlier.isEmpty {
-                        header("Earlier")
+                        header(t("Earlier"))
                         ForEach(earlier) { NotificationRow(notification: $0) }
                     }
                 }
@@ -31,15 +31,15 @@ struct NotificationsView: View {
                 ListSkeleton(size: 44)
             } else if items?.isEmpty == true {
                 ContentUnavailableView {
-                    Label("Nothing yet", systemImage: "bell")
+                    Label(t("Nothing yet"), systemImage: "bell")
                 } description: {
-                    Text("When people like or comment on your photos, follow you or say they're going to your parties, you'll see it here.")
+                    Text(t("When people like or comment on your photos, follow you or say they're going to your parties, you'll see it here."))
                 }
             }
         }
         .refreshable { await load() }
         .background(AppBackground())
-        .navigationTitle("Notifications")
+        .navigationTitle(t("Notifications"))
         .navigationBarTitleDisplayMode(.inline)
         .task { if items == nil { await load() } }
     }
@@ -82,7 +82,7 @@ private struct NotificationRow: View {
         case "like", "tag": return n.postId.map { .post($0) }
         case "comment": return n.postId.map { .comments(postId: $0) }
         case "follow": return n.actor.map { .user($0.id) }
-        case "request": return n.eventId.map { .guests(eventId: $0, title: n.eventTitle ?? "Your party") }
+        case "request": return n.eventId.map { .guests(eventId: $0, title: n.eventTitle ?? t("Your party")) }
         case "feedback_shipped": return .feedback
         case "founding": return .user(app.myId)
         default: return n.eventId.map { .event($0) }
@@ -130,20 +130,40 @@ private struct NotificationRow: View {
             a.inlinePresentationIntent = .stronglyEmphasized
             return a
         }
-        let who = bold(n.actor?.name ?? "Someone")
-        let party = bold(n.eventTitle ?? "your party")
         switch n.type {
-        case "like": return who + AttributedString(" liked your photo.")
-        case "comment": return who + AttributedString(" commented: \(n.commentText ?? "")")
-        case "tag": return who + AttributedString(" tagged you in a photo.")
-        case "follow": return who + AttributedString(" started following you.")
-        case "request": return who + AttributedString(" asked to come to ") + party + AttributedString(".")
-        case "rsvp": return who + AttributedString(" is going to ") + party + AttributedString(".")
         case "feedback_shipped":
-            return bold("You asked, we built it.") + AttributedString(" What you suggested is in Meetbry now: \u{201C}\(n.commentText ?? "")\u{201D}")
+            return bold(t("You asked, we built it.")) + AttributedString(" " + t("What you suggested is in Meetbry now: “{idea}”", ["idea": n.commentText ?? ""]))
         case "founding":
-            return bold("You're a founding member.") + AttributedString(" Thanks for helping shape Meetbry. Your badge is on your profile now.")
-        default: return party + AttributedString(" is coming up soon. Get ready!")
+            return bold(t("You're a founding member.")) + AttributedString(" " + t("Thanks for helping shape Meetbry. Your badge is on your profile now."))
+        default: break
         }
+        let parts: [String: AttributedString] = [
+            "name": bold(n.actor?.name ?? t("Someone")),
+            "party": bold(n.eventTitle ?? t("your party")),
+            "comment": AttributedString(n.commentText ?? ""),
+        ]
+        let text = switch n.type {
+        case "like": t("{name} liked your photo.")
+        case "comment": t("{name} commented: {comment}")
+        case "tag": t("{name} tagged you in a photo.")
+        case "follow": t("{name} started following you.")
+        case "request": t("{name} asked to come to {party}.")
+        case "rsvp": t("{name} is going to {party}.")
+        default: t("{party} is coming up soon. Get ready!")
+        }
+        return filled(text, parts)
+    }
+
+    /// Puts [parts] where the translated text has their {placeholders}, so each language orders the words its own way.
+    static func filled(_ text: String, _ parts: [String: AttributedString]) -> AttributedString {
+        var out = AttributedString()
+        var rest = Substring(text)
+        while let open = rest.firstIndex(of: "{"), let close = rest[open...].firstIndex(of: "}") {
+            out += AttributedString(String(rest[..<open]))
+            let name = String(rest[rest.index(after: open)..<close])
+            out += parts[name] ?? AttributedString(String(rest[open...close]))
+            rest = rest[rest.index(after: close)...]
+        }
+        return out + AttributedString(String(rest))
     }
 }

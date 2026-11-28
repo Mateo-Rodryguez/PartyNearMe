@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Post
 import com.partynearme.ui.Route
 import com.partynearme.ui.Ui
@@ -32,7 +33,7 @@ fun PostScreen(ui: Ui, id: String) {
         ui.app.interactions.open(id)
     }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        BackBar(ui, "Post")
+        BackBar(ui, t("Post"))
         val current = post
         when {
             current != null -> PostCard(
@@ -49,7 +50,7 @@ fun PostScreen(ui: Ui, id: String) {
                 onDelete = {
                     scope.launch {
                         attempt { ui.api.deletePost(id) }
-                            .onSuccess { ui.toast("Post deleted"); ui.nav.back() }
+                            .onSuccess { ui.toast(t("Post deleted")); ui.nav.back() }
                             .onFailure { ui.toast(it.userMessage) }
                     }
                 },
@@ -78,7 +79,7 @@ fun PostScreen(ui: Ui, id: String) {
                     post = current.copy(tags = current.tags.filter { it.id != ui.myId })
                     scope.launch {
                         attempt { ui.api.untagMe(id) }
-                            .onSuccess { ui.toast("You're no longer tagged") }
+                            .onSuccess { ui.toast(t("You're no longer tagged")) }
                             .onFailure { post = current; ui.toast(it.userMessage) }
                     }
                 },

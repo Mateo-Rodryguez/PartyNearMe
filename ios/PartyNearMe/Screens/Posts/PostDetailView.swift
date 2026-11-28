@@ -21,7 +21,7 @@ struct PostDetailView: View {
             }
         }
         .background(AppBackground())
-        .navigationTitle("Post")
+        .navigationTitle(t("Post"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard post == nil else { return }

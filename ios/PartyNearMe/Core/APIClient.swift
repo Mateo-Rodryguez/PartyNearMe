@@ -151,7 +151,7 @@ final class APIClient: PartyAPI {
     // MARK: Push
 
     func registerDevice(token: String, platform: String) async throws {
-        try await callUnit("PUT", "/devices/\(token.pathEscaped)", body: DeviceBody(platform: platform))
+        try await callUnit("PUT", "/devices/\(token.pathEscaped)", body: DeviceBody(platform: platform, locale: I18n.locale.identifier(.bcp47)))
     }
 
     func unregisterDevice(token: String) async throws {
@@ -210,7 +210,7 @@ final class APIClient: PartyAPI {
     func uploadPhoto(_ jpeg: Data) async throws -> String {
         let ticket: UploadTicket = try await call("POST", "/uploads",
                                                   body: UploadRequest(contentType: "image/jpeg", sizeBytes: jpeg.count))
-        guard let url = URL(string: ticket.uploadUrl) else { throw APIError(status: 0, message: "The photo didn't upload. Try again.") }
+        guard let url = URL(string: ticket.uploadUrl) else { throw APIError(status: 0, message: t("The photo didn't upload. Try again.")) }
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         for (name, value) in ticket.headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -224,7 +224,7 @@ final class APIClient: PartyAPI {
         }
         guard (200..<300).contains(status) else {
             onResult("PUT", "/photo-upload", status)
-            throw APIError(status: status, message: "The photo didn't upload. Try again.")
+            throw APIError(status: status, message: t("The photo didn't upload. Try again."))
         }
         return ticket.uploadId
     }
@@ -485,6 +485,8 @@ final class APIClient: PartyAPI {
             var request = URLRequest(url: url)
             request.httpMethod = method
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            // Server text (errors) comes back in the language the app shows.
+            request.setValue(I18n.locale.identifier(.bcp47), forHTTPHeaderField: "Accept-Language")
             if let body {
                 request.httpBody = body
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -509,14 +511,14 @@ final class APIClient: PartyAPI {
     }
 
     nonisolated static func errorMessage(status: Int, data: Data) -> String {
-        if status >= 500 { return "Something went wrong on our side. Try again in a moment." }
+        if status >= 500 { return t("Something went wrong on our side. Try again in a moment.") }
         let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         if let message = object?["message"] as? String { return message }
-        return "Request failed (\(status))"
+        return t("Request failed ({status})", ["status": status])
     }
 
     private struct InterestIds: Encodable { let interestIds: [Int] }
-    private struct DeviceBody: Encodable { let platform: String }
+    private struct DeviceBody: Encodable { let platform: String; let locale: String }
     private struct InteractionBatch: Encodable { let events: [Interaction] }
     private struct CaptionBody: Encodable { let caption: String }
     private struct TagsBody: Encodable { let userIds: [String] }

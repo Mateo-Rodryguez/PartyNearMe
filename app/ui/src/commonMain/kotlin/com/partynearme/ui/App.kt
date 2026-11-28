@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,11 +45,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.partynearme.core.PartyNearMe
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.OwnProfile
 import com.partynearme.core.prefs.LocalPrefs
 import com.partynearme.core.prefs.ThemeMode
@@ -77,8 +78,8 @@ import com.partynearme.ui.screens.EditEventScreen
 import com.partynearme.ui.screens.EmptyState
 import com.partynearme.ui.screens.EventScreen
 import com.partynearme.ui.screens.FeedScreen
-import com.partynearme.ui.screens.FeedbackScreen
 import com.partynearme.ui.screens.FeedState
+import com.partynearme.ui.screens.FeedbackScreen
 import com.partynearme.ui.screens.GuestListScreen
 import com.partynearme.ui.screens.InboxScreen
 import com.partynearme.ui.screens.InboxState
@@ -92,8 +93,8 @@ import com.partynearme.ui.screens.NewEventScreen
 import com.partynearme.ui.screens.NewPostScreen
 import com.partynearme.ui.screens.NotificationsScreen
 import com.partynearme.ui.screens.OnboardingScreen
-import com.partynearme.ui.screens.PeopleScreen
 import com.partynearme.ui.screens.PartyRef
+import com.partynearme.ui.screens.PeopleScreen
 import com.partynearme.ui.screens.PostScreen
 import com.partynearme.ui.screens.ProfileSetupScreen
 import com.partynearme.ui.screens.SavedScreen
@@ -184,7 +185,7 @@ private fun SignedIn(app: PartyNearMe, platform: Platform, nav: Navigator, userI
     val profile = me
     when {
         profile == null && error != null -> Centered {
-            EmptyState(Icons.Filled.Refresh, "Can't connect right now", body = error, action = "Try again") { attemptNo++ }
+            EmptyState(Icons.Filled.Refresh, t("Can't connect right now"), body = error, action = t("Try again")) { attemptNo++ }
         }
         profile == null -> Centered {
             Wordmark()
@@ -298,24 +299,24 @@ private fun TabBar(nav: Navigator, unread: Int) {
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabItem(nav, Tab.Feed, Icons.Filled.Home, Icons.Outlined.Home, "Home")
-            TabItem(nav, Tab.Nearby, Icons.Filled.Place, Icons.Outlined.Place, "Nearby")
+            TabItem(nav, Tab.Feed, Icons.Filled.Home, Icons.Outlined.Home, t("Home"))
+            TabItem(nav, Tab.Nearby, Icons.Filled.Place, Icons.Outlined.Place, t("Nearby"))
             Box(
                 Modifier.weight(1f).fillMaxHeight().clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Tab,
-                    onClickLabel = "New post",
+                    onClickLabel = t("New post"),
                 ) { nav.select(Tab.Post) },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
                     Modifier.size(width = 48.dp, height = 34.dp).clip(RoundedCornerShape(12.dp)).background(Brand.gradient),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Add, "New post", tint = Color.White) }
+                ) { Icon(Icons.Filled.Add, t("New post"), tint = Color.White) }
             }
-            TabItem(nav, Tab.Chat, Icons.Filled.Email, Icons.Outlined.Email, "Messages", badge = unread)
-            TabItem(nav, Tab.Me, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle, "Profile")
+            TabItem(nav, Tab.Chat, Icons.Filled.Email, Icons.Outlined.Email, t("Messages"), badge = unread)
+            TabItem(nav, Tab.Me, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle, t("Profile"))
         }
     }
 }

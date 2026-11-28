@@ -24,8 +24,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -49,7 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -58,9 +57,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.Event
 import com.partynearme.core.model.EventUpdate
 import com.partynearme.core.model.Interest
@@ -74,6 +76,10 @@ import com.partynearme.ui.attempt
 import com.partynearme.ui.clockTime
 import com.partynearme.ui.dayLabel
 import com.partynearme.ui.userMessage
+import kotlin.math.abs
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -81,10 +87,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.abs
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Instant
 
 private val DURATIONS = listOf(2, 4, 6, 8, 12)
 
@@ -97,7 +99,7 @@ fun EditEventScreen(ui: Ui, id: String) {
     val e = event
     if (e == null) {
         Column {
-            BackBar(ui, "Edit party")
+            BackBar(ui, t("Edit party"))
             if (error != null) Message(error!!, null) else Box(Modifier.fillMaxWidth().padding(48.dp)) {
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             }
@@ -171,9 +173,9 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                         start = LocalDateTime(date, start.toLocalDateTime(zone).time).toInstant(zone)
                     }
                     pickDate = false
-                }) { Text("OK") }
+                }) { Text(t("OK")) }
             },
-            dismissButton = { TextButton(onClick = { pickDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(t("Cancel")) } },
         ) { DatePicker(state) }
     }
     if (pickTime) {
@@ -185,9 +187,9 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                 TextButton(onClick = {
                     start = LocalDateTime(current.date, LocalTime(state.hour, state.minute)).toInstant(zone)
                     pickTime = false
-                }) { Text("OK") }
+                }) { Text(t("OK")) }
             },
-            dismissButton = { TextButton(onClick = { pickTime = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { pickTime = false }) { Text(t("Cancel")) } },
             text = { TimePicker(state) },
         )
     }
@@ -218,9 +220,9 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                 if (kind == null && e.interestId != null) attempt { ui.api.clearEventKind(e.id) }
                 cover?.let { photo ->
                     attempt { ui.api.setCover(e.id, ui.api.uploadPhoto(photo.contentType, photo.bytes)) }
-                        .onFailure { ui.toast("Saved, but the cover didn't upload. Try again from the party's menu.") }
+                        .onFailure { ui.toast(t("Saved, but the cover didn't upload. Try again from the party's menu.")) }
                 }
-                ui.toast("Changes saved")
+                ui.toast(t("Changes saved"))
                 onDone()
                 ui.nav.back()
             }.onFailure { error = it.userMessage }
@@ -234,7 +236,7 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
         scope.launch {
             val here = spot ?: ui.location.current()
             if (here == null) {
-                error = "Turn on location so people can find your party."
+                error = t("Turn on location so people can find your party.")
             } else {
                 attempt {
                     ui.api.createEvent(
@@ -257,9 +259,9 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                     // The party is live either way; a cover that fails to upload can be added later.
                     cover?.let { photo ->
                         attempt { ui.api.setCover(created.id, ui.api.uploadPhoto(photo.contentType, photo.bytes)) }
-                            .onFailure { ui.toast("Your party is live, but the cover didn't upload. Try again from its page.") }
+                            .onFailure { ui.toast(t("Your party is live, but the cover didn't upload. Try again from its page.")) }
                     }
-                    ui.toast("Your party is live")
+                    ui.toast(t("Your party is live"))
                     onDone()
                     ui.nav.back()
                 }.onFailure { error = it.userMessage }
@@ -270,83 +272,83 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            BackBar(ui, if (editing == null) "New party" else "Edit party")
+            BackBar(ui, if (editing == null) t("New party") else t("Edit party"))
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // A live preview of the card people will see, which doubles as the cover picker.
                 Box(
                     Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(24.dp))
-                        .background(Brand.coverFor(title.trim().ifEmpty { "New party" }))
+                        .background(Brand.coverFor(title.trim().ifEmpty { t("New party") }))
                         .clickable(onClick = pickCover),
                 ) {
                     val shown: Any? = cover?.bytes ?: editing?.coverUrl
                     shown?.let {
-                        AsyncImage(it, contentDescription = "Cover photo", contentScale = ContentScale.Crop,
+                        AsyncImage(it, contentDescription = t("Cover photo"), contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize())
                     }
                     Box(Modifier.fillMaxSize().background(Brand.scrim))
                     val hasCover = shown != null
                     Pill(
-                        if (hasCover) "Change cover" else "Add a cover photo",
+                        if (hasCover) t("Change cover") else t("Add a cover photo"),
                         Modifier.align(Alignment.TopEnd).padding(12.dp),
                         icon = if (hasCover) Icons.Filled.Edit else Icons.Filled.Add,
                         dark = true,
                     )
                     Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                         Text(dayLabel(start.toString()).uppercase(), style = Overline, color = Color.White.copy(alpha = 0.85f))
-                        Text(title.trim().ifEmpty { "Your party" }, style = MaterialTheme.typography.headlineSmall,
+                        Text(title.trim().ifEmpty { t("Your party") }, style = MaterialTheme.typography.headlineSmall,
                             color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                PartyField(title, { title = it.take(120) }, "What's the party?",
+                PartyField(title, { title = it.take(120) }, t("What's the party?"),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next))
-                PartyField(venue, { venue = it.take(120) }, "Venue (optional)",
+                PartyField(venue, { venue = it.take(120) }, t("Venue (optional)"),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done))
 
                 if (kinds.isNotEmpty()) {
-                    FormLabel("What kind of party?")
+                    FormLabel(t("What kind of party?"))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(kinds, key = { it.id }) { k -> ChoiceChip(k.name, kind == k.id, { kind = if (kind == k.id) null else k.id }) }
                     }
                 }
 
-                FormLabel("When")
+                FormLabel(t("When"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PickerTile(Icons.Filled.DateRange, "Date", dayLabel(start.toString()), Modifier.weight(1f)) { pickDate = true }
-                    PickerTile(Icons.Filled.PlayArrow, "Starts", clockTime(start.toString()), Modifier.weight(1f)) { pickTime = true }
+                    PickerTile(Icons.Filled.DateRange, t("Date"), dayLabel(start.toString()), Modifier.weight(1f)) { pickDate = true }
+                    PickerTile(Icons.Filled.PlayArrow, t("Starts"), clockTime(start.toString()), Modifier.weight(1f)) { pickTime = true }
                 }
-                Text("Lasts about $hours hours", style = MaterialTheme.typography.bodyMedium,
+                Text(tn("Lasts about {n} hour", "Lasts about {n} hours", hours), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Equal shares of the row, so "12h" fits on one line on narrower screens such as an iPhone's.
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DURATIONS.forEach { h -> ChoiceChip("${h}h", h == hours, { hours = h }, Modifier.weight(1f)) }
+                    DURATIONS.forEach { h -> ChoiceChip(t("{n}h", "n" to h), h == hours, { hours = h }, Modifier.weight(1f)) }
                 }
 
-                FormLabel("Where")
+                FormLabel(t("Where"))
                 InfoRow(
                     Icons.Filled.Place,
                     when {
-                        spot == null -> "Where you are now"
-                        editing != null && spot == LatLng(editing.lat, editing.lng) -> editing.venueName ?: "The party's spot"
-                        else -> spotName ?: "The spot you picked"
+                        spot == null -> t("Where you are now")
+                        editing != null && spot == LatLng(editing.lat, editing.lng) -> editing.venueName ?: t("The party's spot")
+                        else -> spotName ?: t("The spot you picked")
                     },
-                    detail = if (spot == null) "Tap to search or pick a different spot" else "Tap to change it",
+                    detail = if (spot == null) t("Tap to search or pick a different spot") else t("Tap to change it"),
                     onClick = { picking = true },
                     trailing = {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     },
                 )
 
-                FormLabel("Details")
-                PartyField(description, { description = it.take(2000) }, "Dress code, tickets, what to bring (optional)",
+                FormLabel(t("Details"))
+                PartyField(description, { description = it.take(2000) }, t("Dress code, tickets, what to bring (optional)"),
                     singleLine = false, minLines = 3)
-                PartyField(tickets, { tickets = it.trim().take(500) }, "Ticket link (optional)",
+                PartyField(tickets, { tickets = it.trim().take(500) }, t("Ticket link (optional)"),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    supportingText = if (tickets.isNotEmpty() && !tickets.startsWith("https://")) "Starts with https://" else null,
+                    supportingText = if (tickets.isNotEmpty() && !tickets.startsWith("https://")) t("Starts with https://") else null,
                     isError = tickets.isNotEmpty() && !tickets.startsWith("https://"))
                 InfoRow(
                     Icons.Filled.Lock,
-                    "Private party",
-                    detail = "Not on Nearby. You approve who comes, and only they see the venue.",
+                    t("Private party"),
+                    detail = t("Not on Nearby. You approve who comes, and only they see the venue."),
                     onClick = { isPrivate = !isPrivate },
                     trailing = { Switch(isPrivate, { isPrivate = it }) },
                 )
@@ -360,7 +362,7 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                 .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp),
         ) {
             PrimaryButton(
-                if (editing == null) "Publish party" else "Save changes",
+                if (editing == null) t("Publish party") else t("Save changes"),
                 { if (editing == null) publish() else save(editing) },
                 Modifier.fillMaxWidth(),
                 enabled = (title.isNotBlank() && (tickets.isEmpty() || tickets.startsWith("https://"))) || busy,

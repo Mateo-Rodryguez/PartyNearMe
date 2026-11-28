@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.Event
 import com.partynearme.core.model.Interest
 import com.partynearme.core.model.LatLng
@@ -67,7 +69,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** The time filter above the Nearby list. */
-enum class PartyTime(val label: String) { AnyTime("Any time"), Tonight("Tonight"), Weekend("This weekend") }
+enum class PartyTime {
+    AnyTime, Tonight, Weekend;
+
+    val label: String get() = when (this) {
+        AnyTime -> t("Any time")
+        Tonight -> t("Tonight")
+        Weekend -> t("This weekend")
+    }
+}
 
 class NearbyState(private val ui: Ui, private val scope: CoroutineScope) {
     var noLocation by mutableStateOf(false)
@@ -177,7 +187,7 @@ fun NearbyScreen(ui: Ui, state: NearbyState) {
 
     Box(Modifier.fillMaxSize()) {
         Column {
-            TitleBar("Near you")
+            TitleBar(t("Near you"))
             Filters(state)
             PullToRefreshBox(
                 isRefreshing = paged.loading && paged.loadedOnce && paged.items.isEmpty(),
@@ -188,25 +198,27 @@ fun NearbyScreen(ui: Ui, state: NearbyState) {
                     !paged.loadedOnce -> PartiesSkeleton()
                     state.noLocation -> EmptyState(
                         Icons.Filled.LocationOn,
-                        "Where are you?",
-                        body = "Turn on location so we can show the parties around you.",
-                        action = "Try again",
+                        t("Where are you?"),
+                        body = t("Turn on location so we can show the parties around you."),
+                        action = t("Try again"),
                         onAction = { paged.refresh() },
                     )
                     paged.items.isEmpty() && paged.error != null -> Message(paged.error!!) { paged.refresh() }
                     paged.items.isEmpty() && state.filtered -> EmptyState(
                         Icons.Filled.Star,
-                        "Nothing matches",
-                        body = "No parties like that within ${radiusLabel(ui.prefs.current.radiusKm, LocalAppPrefs.current.miles)} yet.",
-                        action = "Show all parties",
+                        t("Nothing matches"),
+                        body = t("No parties like that within {radius} yet.", "radius" to radiusLabel(ui.prefs.current.radiusKm, LocalAppPrefs.current.miles)),
+                        action = t("Show all parties"),
                         onAction = { state.filter(PartyTime.AnyTime, null) },
                     )
                     paged.items.isEmpty() -> EmptyState(
                         Icons.Filled.Star,
-                        "No parties nearby yet",
-                        body = "Nothing in the next two weeks within ${radiusLabel(ui.prefs.current.radiusKm, LocalAppPrefs.current.miles)}. " +
-                            "Start one and get your friends along.",
-                        action = "Start a party",
+                        t("No parties nearby yet"),
+                        body = t(
+                            "Nothing in the next two weeks within {radius}. Start one and get your friends along.",
+                            "radius" to radiusLabel(ui.prefs.current.radiusKm, LocalAppPrefs.current.miles),
+                        ),
+                        action = t("Start a party"),
                         onAction = { ui.nav.open(Route.NewEvent()) },
                     )
                     state.forYou -> LazyColumn(
@@ -244,7 +256,7 @@ fun NearbyScreen(ui: Ui, state: NearbyState) {
             }
         }
         PrimaryButton(
-            "New party",
+            t("New party"),
             onClick = { ui.nav.open(Route.NewEvent()) },
             icon = Icons.Filled.Add,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).shadow(12.dp, CircleShape),
@@ -259,10 +271,10 @@ private fun Filters(state: NearbyState) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "for-you") { ChoiceChip("For you", state.forYou, { state.sort(forYou = true) }) }
-        item(key = "soonest") { ChoiceChip("Soonest", !state.forYou, { state.sort(forYou = false) }) }
+        item(key = "for-you") { ChoiceChip(t("For you"), state.forYou, { state.sort(forYou = true) }) }
+        item(key = "soonest") { ChoiceChip(t("Soonest"), !state.forYou, { state.sort(forYou = false) }) }
         item { Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant)) }
-        items(PartyTime.entries) { t -> ChoiceChip(t.label, state.time == t, { state.filter(time = t) }) }
+        items(PartyTime.entries) { time -> ChoiceChip(time.label, state.time == time, { state.filter(time = time) }) }
         if (state.kinds.isNotEmpty()) {
             item { Box(Modifier.width(1.dp).height(24.dp).background(MaterialTheme.colorScheme.outlineVariant)) }
             items(state.kinds, key = { "kind-${it.id}" }) { k ->
@@ -288,9 +300,9 @@ fun EventCard(event: Event, showDay: Boolean = false, onClick: () -> Unit) {
             }
             Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when {
-                    event.status == "cancelled" -> Pill("Cancelled", dark = true)
-                    event.myRsvp == "going" -> Pill("You're going", brand = true, icon = Icons.Filled.Check)
-                    event.myRsvp == "interested" -> Pill("Interested", dark = true, icon = Icons.Filled.Star)
+                    event.status == "cancelled" -> Pill(t("Cancelled"), dark = true)
+                    event.myRsvp == "going" -> Pill(t("You're going"), brand = true, icon = Icons.Filled.Check)
+                    event.myRsvp == "interested" -> Pill(t("Interested"), dark = true, icon = Icons.Filled.Star)
                 }
                 Text(event.title, style = MaterialTheme.typography.headlineSmall, color = Color.White, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
@@ -313,9 +325,9 @@ fun EventCard(event: Event, showDay: Boolean = false, onClick: () -> Unit) {
             FriendsGoing(event)
             Text(
                 buildString {
-                    append("${event.goingCount} going")
-                    if (event.interestedCount > 0) append(" · ${event.interestedCount} interested")
-                    append(" · Hosted by ${event.organiser.name}")
+                    append(tn("{n} going", "{n} going", event.goingCount))
+                    if (event.interestedCount > 0) append(" · " + tn("{n} interested", "{n} interested", event.interestedCount))
+                    append(" · " + t("Hosted by {name}", "name" to event.organiser.name))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -351,9 +363,11 @@ fun FriendsGoing(event: Event, modifier: Modifier = Modifier) {
 }
 
 fun friendsGoingText(first: String, count: Int): String = when (count) {
-    1 -> "$first is going"
-    2 -> "$first and 1 other you follow are going"
-    else -> "$first and ${count - 1} others you follow are going"
+    1 -> t("{name} is going", "name" to first)
+    else -> tn(
+        "{name} and {n} other you follow are going", "{name} and {n} others you follow are going", count - 1,
+        "name" to first,
+    )
 }
 
 /** The month and day on a small white tile, like a calendar page. */

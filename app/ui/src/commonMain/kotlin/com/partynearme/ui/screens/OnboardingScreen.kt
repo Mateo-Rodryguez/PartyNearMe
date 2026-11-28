@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.partynearme.core.PartyNearMe
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Interest
 import com.partynearme.ui.Brand
 import com.partynearme.ui.Platform
@@ -95,8 +96,8 @@ private fun InterestsStep(app: PartyNearMe, onNext: (picked: Int) -> Unit) {
     LaunchedEffect(Unit) { attempt { app.api.interests() }.onSuccess { all = it } }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("What are you into?", style = MaterialTheme.typography.headlineMedium)
-            Text("Pick a few. Your feed and Nearby show more of it, and you can change it in settings.",
+            Text(t("What are you into?"), style = MaterialTheme.typography.headlineMedium)
+            Text(t("Pick a few. Your feed and Nearby show more of it, and you can change it in settings."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(
                 Modifier.padding(top = 8.dp),
@@ -112,7 +113,7 @@ private fun InterestsStep(app: PartyNearMe, onNext: (picked: Int) -> Unit) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
         PrimaryButton(
-            if (picked.isEmpty()) "Skip" else "Continue",
+            if (picked.isEmpty()) t("Skip") else t("Continue"),
             {
                 if (picked.isEmpty()) {
                     onNext(0)
@@ -143,16 +144,15 @@ private fun LocationStep(platform: Platform, onDone: (allowed: Boolean) -> Unit)
         Box(Modifier.size(96.dp).clip(CircleShape).background(Brand.gradient), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.LocationOn, null, Modifier.size(48.dp), tint = Color.White)
         }
-        Text("Find parties near you", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp))
+        Text(t("Find parties near you"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp))
         Text(
-            "Meetbry uses your location only while you use it, to show what's on nearby. " +
-                "It never keeps a history of where you go.",
+            t("Meetbry uses your location only while you use it, to show what's on nearby. It never keeps a history of where you go."),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
         Spacer(Modifier.weight(1f))
         PrimaryButton(
-            "Allow location",
+            t("Allow location"),
             {
                 asking = true
                 scope.launch {
@@ -164,6 +164,6 @@ private fun LocationStep(platform: Platform, onDone: (allowed: Boolean) -> Unit)
             Modifier.fillMaxWidth(),
             busy = asking,
         )
-        TextButton(onClick = { onDone(false) }, enabled = !asking, modifier = Modifier.padding(top = 4.dp)) { Text("Not now") }
+        TextButton(onClick = { onDone(false) }, enabled = !asking, modifier = Modifier.padding(top = 4.dp)) { Text(t("Not now")) }
     }
 }

@@ -53,18 +53,18 @@ struct NewPostView: View {
                 } else {
                     photoStrip
                 }
-                PartyField("Caption", text: $caption, prompt: "Write a caption…")
+                PartyField(t("Caption"), text: $caption, prompt: t("Write a caption…"))
                     .textInputAutocapitalization(.sentences)
                     .onChange(of: caption) { _, new in if new.count > 2200 { caption = String(new.prefix(2200)) } }
                 partyPicker
                 tagRow
-                PartyField("Place (optional)", text: $place, prompt: "e.g. Fabric, London")
+                PartyField(t("Place (optional)"), text: $place, prompt: "e.g. Fabric, London")
                     .textInputAutocapitalization(.words)
                     .onChange(of: place) { _, new in if new.count > 120 { place = String(new.prefix(120)) } }
                 Toggle(isOn: $addLocation) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Show it to people nearby").font(.subheadline.weight(.semibold))
-                        Text("Adds where you are to the post").font(.caption).foregroundStyle(Color.appSecondaryText)
+                        Text(t("Show it to people nearby")).font(.subheadline.weight(.semibold))
+                        Text(t("Adds where you are to the post")).font(.caption).foregroundStyle(Color.appSecondaryText)
                     }
                 }
                 .tint(Color.appAccent)
@@ -77,17 +77,17 @@ struct NewPostView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(AppBackground())
         .safeAreaInset(edge: .bottom) { shareBar }
-        .navigationTitle(preset == nil ? "New post" : "Post to the party")
+        .navigationTitle(preset == nil ? t("New post") : t("Post to the party"))
         .navigationBarTitleDisplayMode(.inline)
         .task { if preset == nil { await loadParties() } }
         .onChange(of: picked) { _, items in Task { await load(items) } }
         .sheet(isPresented: $pickingTags) {
             NavigationStack {
-                PeoplePicker(title: "Tag people", button: "Done", initial: tagged) { people in
+                PeoplePicker(title: t("Tag people"), button: t("Done"), initial: tagged) { people in
                     tagged = people
                     return true
                 }
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { pickingTags = false } } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { pickingTags = false } } }
             }
         }
         .fullScreenCover(isPresented: $showCamera) {
@@ -108,10 +108,10 @@ struct NewPostView: View {
                 .background(Capsule().fill(Color.appRaised))
         } else if !parties.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("At a party?").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
+                Text(t("At a party?")).font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ChoiceChip(title: "None", selected: party == nil) { party = nil }
+                        ChoiceChip(title: t("None"), selected: party == nil) { party = nil }
                         ForEach(parties) { p in
                             ChoiceChip(title: p.title, selected: party?.id == p.id) { party = p }
                         }
@@ -129,7 +129,7 @@ struct NewPostView: View {
                     .foregroundStyle(Color.appAccent)
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tag people").font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
+                    Text(t("Tag people")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
                     if !tagged.isEmpty {
                         Text(Formatting.tagged(tagged.map(\.name)))
                             .font(.caption)
@@ -168,11 +168,11 @@ struct NewPostView: View {
                 .fill(Brand.gradient)
                 .frame(width: 64, height: 64)
                 .overlay { Image(systemName: "plus").font(.title.weight(.semibold)).foregroundStyle(.white) }
-            Text("Share your night").headingStyle(.headline2)
-            Text("Add up to \(Self.maxPhotos) photos.").secondaryStyle()
+            Text(t("Share your night")).headingStyle(.headline2)
+            Text(tn("Add up to {n} photo.", "Add up to {n} photos.", Self.maxPhotos)).secondaryStyle()
             HStack(spacing: 10) {
                 PhotosPicker(selection: $picked, maxSelectionCount: Self.maxPhotos, matching: .images) {
-                    Label(loadingPhotos ? "Loading…" : "Choose photos", systemImage: "photo.on.rectangle")
+                    Label(loadingPhotos ? t("Loading…") : t("Choose photos"), systemImage: "photo.on.rectangle")
                         .font(.body.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 20)
@@ -180,7 +180,7 @@ struct NewPostView: View {
                         .background(Capsule().fill(Brand.gradient))
                 }
                 if CameraPicker.isAvailable {
-                    SecondaryButton("Camera", systemImage: "camera", fullWidth: false) { showCamera = true }
+                    SecondaryButton(t("Camera"), systemImage: "camera", fullWidth: false) { showCamera = true }
                 }
             }
             .padding(.top, 6)
@@ -211,16 +211,16 @@ struct NewPostView: View {
                                         .background(.black.opacity(0.6), in: Circle())
                                 }
                                 .padding(6)
-                                .accessibilityLabel("Remove photo \(index + 1)")
+                                .accessibilityLabel(t("Remove photo {n}", ["n": index + 1]))
                             }
                         }
                 }
                 if photos.count < Self.maxPhotos && !sharing {
                     PhotosPicker(selection: $picked, maxSelectionCount: Self.maxPhotos - photos.count, matching: .images) {
-                        addTile("Add more", systemImage: "plus")
+                        addTile(t("Add more"), systemImage: "plus")
                     }
                     if CameraPicker.isAvailable {
-                        Button { showCamera = true } label: { addTile("Camera", systemImage: "camera") }
+                        Button { showCamera = true } label: { addTile(t("Camera"), systemImage: "camera") }
                     }
                 }
             }
@@ -242,7 +242,7 @@ struct NewPostView: View {
             if let progress {
                 ProgressView(value: progress).tint(Color.appAccent)
             }
-            PrimaryButton(sharing ? "Sharing…" : "Share", busy: sharing, action: share)
+            PrimaryButton(sharing ? t("Sharing…") : t("Share"), busy: sharing, action: share)
                 .disabled(photos.isEmpty && !sharing)
         }
         .padding(.horizontal, 20)
@@ -295,7 +295,7 @@ struct NewPostView: View {
                 tagged = []
                 caption = ""
                 place = ""
-                app.show("Posted. It shows up for everyone once the photo is checked.")
+                app.show(t("Posted. It shows up for everyone once the photo is checked."))
                 if preset != nil {
                     dismiss()
                 } else {

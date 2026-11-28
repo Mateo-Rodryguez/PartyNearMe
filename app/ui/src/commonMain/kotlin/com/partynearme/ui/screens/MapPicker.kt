@@ -1,9 +1,12 @@
 package com.partynearme.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,49 +18,47 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import com.partynearme.core.api.Place
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.api.Place
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.LatLng
 import com.partynearme.ui.Brand
-import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
@@ -143,7 +144,7 @@ private fun Picker(start: LatLng?, findPlaces: FindPlaces, onPicked: (LatLng, St
             Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            FloatingButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onCancel)
+            FloatingButton(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), onCancel)
             PlaceSearchBox(
                 near = { map.cameraPosition.center.let { LatLng(it.latitude, it.longitude) } },
                 findPlaces = findPlaces,
@@ -162,7 +163,7 @@ private fun Picker(start: LatLng?, findPlaces: FindPlaces, onPicked: (LatLng, St
             if (start != null) {
                 FloatingButton(
                     Icons.Filled.LocationOn,
-                    "Go to where I am",
+                    t("Go to where I am"),
                     {
                         scope.launch {
                             map.setCameraPosition(
@@ -214,10 +215,10 @@ private fun PlaceSearchBox(near: () -> LatLng, findPlaces: FindPlaces, onChosen:
         }
         delay(350)
         results = try {
-            findPlaces(text, near()).also { if (it.isEmpty()) note = "No places found. Try a street or a town." }
+            findPlaces(text, near()).also { if (it.isEmpty()) note = t("No places found. Try a street or a town.") }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            note = "Search isn't working right now. You can still move the map."
+            note = t("Search isn't working right now. You can still move the map.")
             emptyList()
         }
     }
@@ -232,7 +233,7 @@ private fun PlaceSearchBox(near: () -> LatLng, findPlaces: FindPlaces, onChosen:
             TextField(
                 value = text,
                 onValueChange = { text = it.take(120); picked = false },
-                placeholder = { Text("Search a place or address") },
+                placeholder = { Text(t("Search a place or address")) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -281,12 +282,12 @@ private fun PlaceSearchBox(near: () -> LatLng, findPlaces: FindPlaces, onChosen:
 @Composable
 private fun PickerSheet(onPicked: () -> Unit, onCancel: () -> Unit) {
     Column(Modifier.padding(20.dp).navigationBarsPadding()) {
-        Text("Where's the party?", style = MaterialTheme.typography.titleLarge)
-        Text("Search above, or move the map so the pin sits on the spot.", style = MaterialTheme.typography.bodyMedium,
+        Text(t("Where's the party?"), style = MaterialTheme.typography.titleLarge)
+        Text(t("Search above, or move the map so the pin sits on the spot."), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            SecondaryButton("Cancel", onCancel, Modifier.weight(1f).height(52.dp))
-            PrimaryButton("Put it here", onClick = onPicked, modifier = Modifier.weight(1f).padding(start = 10.dp))
+            SecondaryButton(t("Cancel"), onCancel, Modifier.weight(1f).height(52.dp))
+            PrimaryButton(t("Put it here"), onClick = onPicked, modifier = Modifier.weight(1f).padding(start = 10.dp))
         }
     }
 }
@@ -317,7 +318,7 @@ private const val WORLD_ZOOM = 1.5
  */
 @Composable
 fun PartyMap(spot: LatLng, modifier: Modifier = Modifier) {
-    Box(modifier.semantics { contentDescription = "Map showing where the party is" }) {
+    Box(modifier.semantics { contentDescription = t("Map showing where the party is") }) {
         key(Brand.isNight) {
             val map = rememberMapState(
                 baseStyle = mapStyle,

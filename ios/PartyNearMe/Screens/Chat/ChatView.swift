@@ -72,7 +72,7 @@ struct ChatView: View {
                 } else if !hasLoaded {
                     ProgressView()
                 } else {
-                    ContentUnavailableView("Say hi", systemImage: "hand.wave", description: Text("Messages you send show up here."))
+                    ContentUnavailableView(t("Say hi"), systemImage: "hand.wave", description: Text(t("Messages you send show up here.")))
                 }
             }
         }
@@ -88,12 +88,12 @@ struct ChatView: View {
                             .frame(width: 32, height: 32)
                             .clipShape(Circle())
                     }
-                    .accessibilityLabel("Open the party")
+                    .accessibilityLabel(t("Open the party"))
                 } else if let other = conversation?.other {
                     NavigationLink(value: Route.user(other.id)) {
                         Avatar(url: other.avatarUrl, name: other.name, size: 32)
                     }
-                    .accessibilityLabel("Open \(other.name)'s profile")
+                    .accessibilityLabel(t("Open {name}'s profile", ["name": other.name]))
                 }
             }
         }
@@ -105,7 +105,7 @@ struct ChatView: View {
     private var composer: some View {
         let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending && conversationId != nil
         return HStack(alignment: .bottom, spacing: 8) {
-            TextField("Message…", text: $draft, axis: .vertical)
+            TextField(t("Message…"), text: $draft, axis: .vertical)
                 .lineLimit(1...5)
                 .textInputAutocapitalization(.sentences)
                 .focused($composing)
@@ -124,7 +124,7 @@ struct ChatView: View {
                     }
             }
             .disabled(!canSend)
-            .accessibilityLabel("Send")
+            .accessibilityLabel(t("Send"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -132,7 +132,7 @@ struct ChatView: View {
     }
 
     private func name(of senderId: String) -> String {
-        conversation?.members.first { $0.id == senderId }?.name ?? "Someone"
+        conversation?.members.first { $0.id == senderId }?.name ?? t("Someone")
     }
 
     // MARK: Loading
@@ -241,9 +241,9 @@ private struct Bubble: View {
             if mine { Spacer(minLength: 56) }
             content
                 .contextMenu {
-                    Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = message.body }
+                    Button(t("Copy"), systemImage: "doc.on.doc") { UIPasteboard.general.string = message.body }
                     if !mine {
-                        Button("Report message", systemImage: "exclamationmark.bubble", role: .destructive, action: onReport)
+                        Button(t("Report message"), systemImage: "exclamationmark.bubble", role: .destructive, action: onReport)
                     }
                 }
             if !mine { Spacer(minLength: 56) }
@@ -263,11 +263,11 @@ private struct Bubble: View {
         let ink = mine ? Color.white : Color.appText
         return VStack(alignment: .leading, spacing: 4) {
             if message.eventId != nil {
-                Label("PARTY INVITE", systemImage: "party.popper.fill").font(.caption2.weight(.heavy)).foregroundStyle(ink.opacity(0.8))
+                Label(t("Party invite").uppercased(), systemImage: "party.popper.fill").font(.caption2.weight(.heavy)).foregroundStyle(ink.opacity(0.8))
             }
             Text(message.body).font(.body).foregroundStyle(ink)
             if message.eventId != nil {
-                Text("Tap to see the party").font(.caption).foregroundStyle(ink.opacity(0.8))
+                Text(t("Tap to see the party")).font(.caption).foregroundStyle(ink.opacity(0.8))
             }
         }
         .padding(.horizontal, 14)
@@ -278,6 +278,6 @@ private struct Bubble: View {
             if mine { shape.fill(Brand.gradient) } else { shape.fill(Color.appRaised) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(mine ? "You: \(message.body)" : message.body)
+        .accessibilityLabel(mine ? t("You: {message}", ["message": message.body]) : message.body)
     }
 }

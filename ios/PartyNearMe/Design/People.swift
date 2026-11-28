@@ -62,13 +62,13 @@ struct RelationshipHeart: View {
         switch status {
         case "taken":
             Image(systemName: "heart.fill").font(.system(size: size)).foregroundStyle(Self.red)
-                .accessibilityLabel("In a relationship")
+                .accessibilityLabel(t("In a relationship"))
         case "talking":
             Image(systemName: "heart.lefthalf.filled").font(.system(size: size)).foregroundStyle(Self.softRed)
-                .accessibilityLabel("Talking to someone")
+                .accessibilityLabel(t("Talking to someone"))
         case "single":
             Image(systemName: "heart").font(.system(size: size)).foregroundStyle(Color.appText)
-                .accessibilityLabel("Single and looking")
+                .accessibilityLabel(t("Single and looking"))
         default:
             EmptyView()
         }

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
 
 /**
@@ -29,24 +30,24 @@ fun FoundingBadge(modifier: Modifier = Modifier) {
         modifier
             .border(1.dp, Brand.gradient, CircleShape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .semantics { contentDescription = "Founding member: one of the people who helped shape Meetbry early on" },
+            .semantics { contentDescription = t("Founding member") + ": " + t("One of the people who helped shape Meetbry early on") },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text("✦", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.size(14.dp))
-        Text("Founding member", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        Text(t("Founding member"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 
 /** What each feedback status means to the sender. Nothing here promises anything in return. */
 fun feedbackStatusLabel(status: String): String = when (status) {
-    "planned" -> "Planned"
-    "shipped" -> "Shipped"
-    else -> "Received"
+    "planned" -> t("Planned")
+    "shipped" -> t("Shipped")
+    else -> t("Received")
 }
 
 fun feedbackStatusHint(status: String): String = when (status) {
-    "planned" -> "We're going to build this."
-    "shipped" -> "You asked, we built it. It's in Meetbry now."
-    else -> "Mateo reads every message."
+    "planned" -> t("We're going to build this.")
+    "shipped" -> t("You asked, we built it. It's in Meetbry now.")
+    else -> t("Mateo reads every message.")
 }

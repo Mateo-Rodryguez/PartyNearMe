@@ -15,7 +15,7 @@ struct InboxView: View {
             }
         }
         .background(AppBackground())
-        .navigationTitle("Messages")
+        .navigationTitle(t("Messages"))
         .onAppear {
             if paged == nil {
                 let api = app.api
@@ -57,9 +57,9 @@ struct InboxView: View {
                     ListMessage(text: error) { Task { await paged.refresh() } }
                 } else {
                     ContentUnavailableView {
-                        Label("No messages yet", systemImage: "bubble.left.and.bubble.right")
+                        Label(t("No messages yet"), systemImage: "bubble.left.and.bubble.right")
                     } description: {
-                        Text("Open someone's profile and tap Message to plan your next night out.")
+                        Text(t("Open someone's profile and tap Message to plan your next night out."))
                     }
                 }
             }
@@ -99,7 +99,7 @@ private struct InboxRow: View {
                     HStack(spacing: 4) {
                         Text(prefix(last.senderId) + last.body).lineLimit(1)
                         if let at = conversation.lastMessageAt {
-                            Text("· \(Formatting.timeAgo(at))").layoutPriority(1)
+                            Text(verbatim: "· \(Formatting.timeAgo(at))").layoutPriority(1)
                         }
                     }
                     .font(.subheadline.weight(unread ? .semibold : .regular))
@@ -108,7 +108,7 @@ private struct InboxRow: View {
             }
             Spacer(minLength: 8)
             if unread {
-                Circle().fill(Brand.gradient).frame(width: 10, height: 10).accessibilityLabel("Unread")
+                Circle().fill(Brand.gradient).frame(width: 10, height: 10).accessibilityLabel(t("Unread"))
             }
         }
         .padding(.horizontal, 20)
@@ -118,9 +118,9 @@ private struct InboxRow: View {
 
     /// "You: ", or the sender's first name in a party chat.
     private func prefix(_ senderId: String) -> String {
-        if senderId == myId { return "You: " }
+        if senderId == myId { return t("You: ") }
         guard conversation.party != nil else { return "" }
-        let name = conversation.members.first { $0.id == senderId }?.name ?? "Someone"
+        let name = conversation.members.first { $0.id == senderId }?.name ?? t("Someone")
         return (name.split(separator: " ").first.map(String.init) ?? name) + ": "
     }
 }

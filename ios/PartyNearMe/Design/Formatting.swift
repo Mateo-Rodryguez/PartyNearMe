@@ -16,25 +16,21 @@ enum Formatting {
         guard let then = date(iso) else { return "" }
         let minutes = Int(now.timeIntervalSince(then) / 60)
         switch minutes {
-        case ..<1: return "now"
-        case ..<60: return "\(minutes)m"
-        case ..<(24 * 60): return "\(minutes / 60)h"
-        case ..<(7 * 24 * 60): return "\(minutes / (24 * 60))d"
-        default: return then.formatted(.dateTime.day().month(.abbreviated))
+        case ..<1: return t("now")
+        case ..<60: return t("{n}m", ["n": minutes])
+        case ..<(24 * 60): return t("{n}h", ["n": minutes / 60])
+        case ..<(7 * 24 * 60): return t("{n}d", ["n": minutes / (24 * 60)])
+        default: return then.formatted(.dateTime.day().month(.abbreviated).locale(I18n.locale))
         }
     }
 
     /// 1890 -> "1,890", 12500 -> "12.5K": how social apps show big numbers.
     static func compactCount(_ n: Int) -> String {
-        func short(_ value: Double, _ suffix: String) -> String {
-            let rounded = (value * 10).rounded(.down) / 10
-            return (rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)) + suffix
-        }
+        func short(_ value: Double) -> String { I18n.decimal((value * 10).rounded(.down) / 10) }
         switch n {
-        case 1_000_000...: return short(Double(n) / 1_000_000, "M")
-        case 10_000...: return short(Double(n) / 1_000, "K")
-        case 1_000...: return "\(n / 1000),\(String(format: "%03d", n % 1000))"
-        default: return String(n)
+        case 1_000_000...: return t("{n}M", ["n": short(Double(n) / 1_000_000)])
+        case 10_000...: return t("{n}K", ["n": short(Double(n) / 1_000)])
+        default: return I18n.number(n)
         }
     }
 
@@ -43,8 +39,8 @@ enum Formatting {
         switch names.count {
         case 0: return ""
         case 1: return names[0]
-        case 2: return "\(names[0]) and \(names[1])"
-        default: return "\(names[0]) and \(names.count - 1) others"
+        case 2: return t("{first} and {second}", ["first": names[0], "second": names[1]])
+        default: return tn("{first} and {n} other", "{first} and {n} others", names.count - 1, ["first": names[0]])
         }
     }
 
@@ -55,8 +51,8 @@ enum Formatting {
         guard let day = date(iso) else { return "" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day ?? 0
         switch days {
-        case 0: return "Tonight"
-        case 1: return "Tomorrow"
+        case 0: return t("Tonight")
+        case 1: return t("Tomorrow")
         default: return fixed("EEE d MMM", calendar).string(from: day)
         }
     }
@@ -80,10 +76,10 @@ enum Formatting {
         return (fixed("MMM", calendar).string(from: day).uppercased(), String(calendar.component(.day, from: day)))
     }
 
-    /// The app's own short date style, the same on every phone, as on Android.
+    /// The app's own short date style, as on Android, with day and month names in the app's language.
     private static func fixed(_ format: String, _ calendar: Calendar) -> DateFormatter {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.locale = I18n.locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = format
@@ -100,15 +96,10 @@ enum Formatting {
     static func distance(_ meters: Int?, miles: Bool) -> String {
         guard let meters else { return "" }
         if miles {
-            return "\(trimmed(Double(max(1, Int(Double(meters) / 160.934 + 0.5))) / 10)) mi away"
+            return t("{distance} mi away", ["distance": I18n.decimal(Double(max(1, Int(Double(meters) / 160.934 + 0.5))) / 10)])
         }
-        if meters < 1000 { return "\((meters / 50 + 1) * 50) m away" }
-        return "\(trimmed(Double((meters + 50) / 100) / 10)) km away"
-    }
-
-    /// 2.0 -> "2", 2.3 -> "2.3".
-    private static func trimmed(_ value: Double) -> String {
-        value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+        if meters < 1000 { return t("{distance} m away", ["distance": I18n.number((meters / 50 + 1) * 50)]) }
+        return t("{distance} km away", ["distance": I18n.decimal(Double((meters + 50) / 100) / 10)])
     }
 }
 
@@ -119,6 +110,14 @@ enum PartyTime: String, CaseIterable, Identifiable {
     case weekend = "This weekend"
 
     var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .anyTime: t("Any time")
+        case .tonight: t("Tonight")
+        case .weekend: t("This weekend")
+        }
+    }
 
     /// The range of start times to ask for, or nil for no limit.
     func window(now: Date = Date(), calendar: Calendar = .current) -> (from: Date, to: Date)? {
