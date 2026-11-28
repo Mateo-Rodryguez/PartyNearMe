@@ -176,10 +176,12 @@ fun UserScreen(ui: Ui, id: String) {
     var menu by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
+    var moderator by remember { mutableStateOf(false) }
     val posts = remember { Paged<Post>(scope) { c -> ui.api.userPosts(id, c).let { it.posts to it.nextCursor } } }
     LaunchedEffect(id) {
         attempt { ui.api.user(id) }.onSuccess { profile = it }.onFailure { error = it.userMessage }
         posts.refresh()
+        attempt { ui.api.me() }.onSuccess { moderator = it.isModerator }
     }
     val p = profile
     val title = p?.username?.let { "@$it" } ?: "Profile"
@@ -191,6 +193,24 @@ fun UserScreen(ui: Ui, id: String) {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Report") }, onClick = { menu = false; reporting = true })
+                        val current = profile
+                        if (moderator && current != null) {
+                            val on = !current.foundingMember
+                            DropdownMenuItem(
+                                text = { Text(if (on) "Give founding badge" else "Take away founding badge") },
+                                onClick = {
+                                    menu = false
+                                    scope.launch {
+                                        attempt { ui.api.setFounding(id, on) }
+                                            .onSuccess {
+                                                profile = current.copy(foundingMember = on)
+                                                ui.toast(if (on) "Founding badge given. They get a thank-you notification." else "Founding badge taken away")
+                                            }
+                                            .onFailure { ui.toast(it.userMessage) }
+                                    }
+                                },
+                            )
+                        }
                         if (p?.isBlocked == true) {
                             DropdownMenuItem(text = { Text("Unblock") }, onClick = {
                                 menu = false
@@ -290,6 +310,7 @@ private fun Header(
                 RelationshipHeart(relationship, 24.dp)
             }
         }
+        if (stats?.foundingMember == true) FoundingBadge()
         stats?.let {
             val handle = it.username?.let { u -> "@$u" } ?: "Profile"
             // Parties first: the thing this app is about, read before the social numbers.

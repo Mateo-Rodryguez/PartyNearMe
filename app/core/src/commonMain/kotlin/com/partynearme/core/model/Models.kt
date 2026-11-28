@@ -39,6 +39,8 @@ data class OwnProfile(
     @SerialName("created_at") val createdAt: String,
     @SerialName("interest_ids") val interestIds: List<Int> = emptyList(),
     @SerialName("is_moderator") val isModerator: Boolean = false,
+    /** Has the founding member badge. */
+    @SerialName("founding_member") val foundingMember: Boolean = false,
 )
 
 @Serializable
@@ -49,6 +51,8 @@ data class PublicProfile(
     val bio: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("relationship_status") val relationshipStatus: String? = null,
+    /** Has the founding member badge, given by hand to people who helped shape Meetbry early on. */
+    @SerialName("founding_member") val foundingMember: Boolean = false,
     /** Parties hosted plus parties said "going" to. */
     val parties: Int = 0,
     val followers: Int,
@@ -83,6 +87,56 @@ data class AccountSettings(
     @SerialName("push_reminders") val pushReminders: Boolean = true,
     @SerialName("push_comments") val pushComments: Boolean = true,
 )
+
+/** Something the user wrote in Send feedback, and what happened to it (GET /feedback/mine). */
+@Serializable
+data class MyFeedback(
+    val id: String,
+    /** love, problem or idea. */
+    val kind: String,
+    val body: String,
+    /** received, planned or shipped. */
+    val status: String,
+    /** We marked it as one of the most helpful messages. */
+    val helpful: Boolean = false,
+    /** A short reply from us. */
+    val note: String? = null,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+data class MyFeedbackPage(val items: List<MyFeedback>)
+
+/** A Send feedback message in the moderators' list (GET /moderation/feedback). */
+@Serializable
+data class FeedbackItem(
+    val id: String,
+    val kind: String,
+    val body: String,
+    val status: String,
+    val helpful: Boolean = false,
+    val note: String? = null,
+    val screen: String? = null,
+    val platform: String = "",
+    @SerialName("app_version") val appVersion: String? = null,
+    @SerialName("created_at") val createdAt: String,
+    /** Null when the sender deleted their account. */
+    val sender: FeedbackSender? = null,
+)
+
+@Serializable
+data class FeedbackSender(
+    val id: String,
+    val username: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("founding_member") val foundingMember: Boolean = false,
+) {
+    val name: String get() = displayName ?: username?.let { "@$it" } ?: "Someone"
+}
+
+@Serializable
+data class FeedbackItemPage(val items: List<FeedbackItem>)
 
 /** Something people reported, with all its open reports, for moderators. */
 @Serializable
@@ -344,7 +398,11 @@ data class MessagePage(val messages: List<Message>, @SerialName("has_more") val 
 @Serializable
 data class Notification(
     val id: String,
-    /** "like", "comment", "tag", "follow", "rsvp" or "reminder"; unknown types are skipped by the app. */
+    /**
+     * "like", "comment", "tag", "follow", "rsvp", "request", "reminder",
+     * "feedback_shipped" (something they asked for is in the app; commentText is
+     * what they wrote) or "founding" (they got the badge); unknown types are skipped.
+     */
     val type: String,
     val actor: Person? = null,
     /** What they wrote, for comments. */

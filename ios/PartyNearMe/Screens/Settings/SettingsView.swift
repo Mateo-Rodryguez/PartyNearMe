@@ -47,6 +47,7 @@ struct SettingsView: View {
             if me?.isModerator == true {
                 Section("Moderation") {
                     NavigationLink(value: Route.moderation) { Label("Reports to review", systemImage: "shield.lefthalf.filled") }
+                    NavigationLink(value: Route.moderationFeedback) { Label("Feedback from people", systemImage: "heart.text.square") }
                 }
                 .listRowBackground(Color.appField)
             }

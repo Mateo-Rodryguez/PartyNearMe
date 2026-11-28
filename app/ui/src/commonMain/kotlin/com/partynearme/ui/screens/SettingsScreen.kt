@@ -243,6 +243,8 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 Group("Moderation") {
                     InfoRow(PartyIcons.Shield, "Reports to review", onClick = { ui.nav.open(Route.Moderation) },
                         trailing = { Chevron() })
+                    InfoRow(Icons.Filled.Favorite, "Feedback from people", onClick = { ui.nav.open(Route.ModerationFeedback) },
+                        trailing = { Chevron() })
                 }
             }
 

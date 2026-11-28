@@ -2,12 +2,14 @@ import SwiftUI
 
 /// Settings > Send feedback: what people love, what got in their way, or what
 /// they wish the app did. Goes to the feedback table, which only we can read.
+/// Below the form, people can follow what happened to what they sent.
 struct FeedbackView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var kind: Feedback.Kind
     @State private var text = ""
     @State private var busy = false
+    @State private var sent: [MyFeedback] = []
     @FocusState private var focused: Bool
 
     init(kind: Feedback.Kind = .love) {
@@ -17,7 +19,7 @@ struct FeedbackView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it better.")
+                Text("Every message is read by Mateo, the founder. The most helpful ones can get a thank-you from us. Tell us what you love, what got in your way, or what you wish Meetbry did.")
                     .secondaryStyle()
                 FlowLayout(spacing: 8) {
                     ChoiceChip(title: "I love something", selected: kind == .love) { kind = .love }
@@ -30,9 +32,16 @@ struct FeedbackView: View {
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
                     .onChange(of: text) { _, new in if new.count > 2000 { text = String(new.prefix(2000)) } }
+                if !sent.isEmpty {
+                    Text("What you've sent").textCase(.uppercase).font(.overline).tracking(1)
+                        .foregroundStyle(Color.appSecondaryText)
+                        .padding(.top, 12)
+                    ForEach(sent) { SentFeedbackRow(feedback: $0) }
+                }
             }
             .padding(20)
         }
+        .task { sent = (try? await app.api.myFeedback()) ?? [] }
         .scrollDismissesKeyboard(.interactively)
         .background(AppBackground())
         .navigationTitle("Send feedback")
@@ -59,12 +68,49 @@ struct FeedbackView: View {
         Task {
             do {
                 try await app.sendFeedback(kind, body: text)
-                app.show("Thanks! We read every one.")
+                app.show(String(localized: "Thanks! Mateo will read it."))
                 dismiss()
             } catch {
                 app.show(error.userMessage)
             }
             busy = false
+        }
+    }
+}
+
+/// One message the user sent, with what happened to it.
+private struct SentFeedbackRow: View {
+    let feedback: MyFeedback
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(feedback.body).font(.subheadline).foregroundStyle(Color.appText).lineLimit(3)
+            FlowLayout(spacing: 8) {
+                status
+                if feedback.helpful {
+                    Label("Really helpful", systemImage: "sparkle").font(.caption.weight(.semibold)).foregroundStyle(Color.appAccent)
+                }
+                Text(Formatting.timeAgo(feedback.createdAt)).font(.caption).foregroundStyle(Color.appSecondaryText)
+            }
+            if feedback.status == "shipped" {
+                Text(FeedbackStatus.hint("shipped")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
+            }
+            if let note = feedback.note {
+                Text("\u{201C}\(note)\u{201D} · Mateo").font(.subheadline).italic().foregroundStyle(Color.appSecondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
+    }
+
+    @ViewBuilder private var status: some View {
+        let label = Text(FeedbackStatus.label(feedback.status)).font(.caption.weight(.semibold))
+            .padding(.horizontal, 10).padding(.vertical, 3)
+        switch feedback.status {
+        case "shipped": label.foregroundStyle(.white).background(Capsule().fill(Brand.gradient))
+        case "planned": label.foregroundStyle(Color.appAccent).overlay(Capsule().strokeBorder(Color.appAccent, lineWidth: 1))
+        default: label.foregroundStyle(Color.appSecondaryText).overlay(Capsule().strokeBorder(Color.appSecondaryText.opacity(0.5), lineWidth: 1))
         }
     }
 }
