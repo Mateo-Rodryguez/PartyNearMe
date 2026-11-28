@@ -40,7 +40,7 @@ struct MainView: View {
                     .routeDestinations()
                 }
             }
-            .tabItem { Label("Home", systemImage: tab == .home ? "house.fill" : "house") }
+            .tabItem { Label(t("Home"), systemImage: tab == .home ? "house.fill" : "house") }
             .tag(Tab.home)
 
             NavigationStack(path: $nearbyPath) {
@@ -50,7 +50,7 @@ struct MainView: View {
                         .routeDestinations()
                 }
             }
-            .tabItem { Label("Nearby", systemImage: tab == .nearby ? "mappin.circle.fill" : "mappin.circle") }
+            .tabItem { Label(t("Nearby"), systemImage: tab == .nearby ? "mappin.circle.fill" : "mappin.circle") }
             .tag(Tab.nearby)
 
             NavigationStack {
@@ -62,17 +62,17 @@ struct MainView: View {
             }
             .tabItem {
                 Image(uiImage: PostTabIcon.image)
-                Text("Post")
+                Text(t("Post"))
             }
             .tag(Tab.post)
 
             NavigationStack(path: $messagesPath) { InboxView().analyticsScreen("inbox").routeDestinations() }
-                .tabItem { Label("Messages", systemImage: tab == .messages ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right") }
+                .tabItem { Label(t("Messages"), systemImage: tab == .messages ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right") }
                 .badge(app.unreadChats)
                 .tag(Tab.messages)
 
             NavigationStack { ProfileView(userId: me.id).analyticsScreen("my_profile").routeDestinations() }
-                .tabItem { Label("Profile", systemImage: tab == .profile ? "person.crop.circle.fill" : "person.crop.circle") }
+                .tabItem { Label(t("Profile"), systemImage: tab == .profile ? "person.crop.circle.fill" : "person.crop.circle") }
                 .tag(Tab.profile)
         }
         .sensoryFeedback(.selection, trigger: tab)
@@ -152,7 +152,7 @@ extension MainView {
         switch PushTarget(data) {
         case .chat(let id):
             tab = .messages
-            messagesPath.append(.chat(id: id, title: "Chat"))
+            messagesPath.append(.chat(id: id, title: t("Chat")))
         case .comments(let id):
             tab = .home
             homePath.append(.comments(postId: id))

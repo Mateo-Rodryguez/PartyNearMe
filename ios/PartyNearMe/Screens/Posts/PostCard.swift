@@ -53,10 +53,10 @@ struct PostCard: View {
         }
         .padding(.bottom, 24)
         .zIndex(zoom > 1 ? 1 : 0)
-        .confirmationDialog("Delete this post?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive, action: delete)
+        .confirmationDialog(t("Delete this post?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(t("Delete"), role: .destructive, action: delete)
         } message: {
-            Text("It disappears for everyone.")
+            Text(t("It disappears for everyone."))
         }
         .sheet(isPresented: $editingCaption) {
             CaptionEditor(caption: post.caption ?? "") { saveCaption($0) }
@@ -67,7 +67,7 @@ struct PostCard: View {
         .sheet(isPresented: $editingTags) {
             TagPeopleView(post: post) { updated in
                 post = updated
-                app.show(updated.tags.isEmpty ? "Tags removed" : "Tags saved")
+                app.show(updated.tags.isEmpty ? t("Tags removed") : t("Tags saved"))
             }
         }
         .reportDialog($reporting, app: app)
@@ -92,18 +92,18 @@ struct PostCard: View {
             Spacer()
             Menu {
                 if isMine {
-                    Button(post.caption?.isEmpty == false ? "Edit caption" : "Add caption", systemImage: "pencil") {
+                    Button(post.caption?.isEmpty == false ? t("Edit caption") : t("Add caption"), systemImage: "pencil") {
                         editingCaption = true
                     }
-                    Button(post.tags.isEmpty ? "Tag people" : "Edit tags", systemImage: "person.crop.circle.badge.plus") {
+                    Button(post.tags.isEmpty ? t("Tag people") : t("Edit tags"), systemImage: "person.crop.circle.badge.plus") {
                         editingTags = true
                     }
-                    Button("Delete post", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button(t("Delete post"), systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } else {
                     if let onNotInterested {
-                        Button("Not interested", systemImage: "eye.slash", action: onNotInterested)
+                        Button(t("Not interested"), systemImage: "eye.slash", action: onNotInterested)
                     }
-                    Button("Report", systemImage: "exclamationmark.bubble") { reporting = (.post, post.id) }
+                    Button(t("Report"), systemImage: "exclamationmark.bubble") { reporting = (.post, post.id) }
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -111,7 +111,7 @@ struct PostCard: View {
                     .foregroundStyle(Color.appSecondaryText)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("More")
+            .accessibilityLabel(t("More"))
         }
         .padding(.leading, 16)
         .padding(.trailing, 4)
@@ -127,7 +127,7 @@ struct PostCard: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel(post.likedByMe ? "Unlike" : "Like")
+            .accessibilityLabel(post.likedByMe ? t("Unlike") : t("Like"))
             .sensoryFeedback(.impact(weight: .light), trigger: post.likedByMe) { _, liked in liked }
 
             NavigationLink(value: Route.comments(postId: post.id)) {
@@ -136,10 +136,10 @@ struct PostCard: View {
                     .foregroundStyle(Color.appText)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Comments")
+            .accessibilityLabel(t("Comments"))
 
             if let link = URL(string: "\(AppConfig.apiBase)/p/\(post.id)") {
-                ShareLink(item: link, message: Text("\(post.author.name) on Meetbry")) {
+                ShareLink(item: link, message: Text(t("{name} on Meetbry", ["name": post.author.name]))) {
                     Image(systemName: "paperplane")
                         .font(.system(size: 21))
                         .foregroundStyle(Color.appText)
@@ -149,7 +149,7 @@ struct PostCard: View {
                     app.interactions.share(postId: post.id)
                     app.analytics.capture("link_shared", ["kind": "post"])
                 })
-                .accessibilityLabel("Share")
+                .accessibilityLabel(t("Share"))
             }
 
             if !(AppPrefs.shared.hideLikeCounts && !isMine) {
@@ -167,7 +167,7 @@ struct PostCard: View {
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel(post.savedByMe ? "Remove from saved" : "Save")
+            .accessibilityLabel(post.savedByMe ? t("Remove from saved") : t("Save"))
         }
         .disabled(!post.isVisible)
         .padding(.horizontal, 6)
@@ -176,7 +176,7 @@ struct PostCard: View {
     @ViewBuilder private var details: some View {
         if !post.tags.isEmpty {
             Button { showTags = true } label: {
-                Label("with \(Formatting.tagged(post.tags.map(\.name)))", systemImage: "person.fill")
+                Label(t("with {people}", ["people": Formatting.tagged(post.tags.map(\.name))]), systemImage: "person.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.appText)
                     .lineLimit(1)
@@ -201,17 +201,15 @@ struct PostCard: View {
 
     private var likesText: String {
         switch post.likeCount {
-        case 0: "Be the first to like this"
-        case 1: "1 like"
-        default: "\(Formatting.compactCount(post.likeCount)) likes"
+        case 0: t("Be the first to like this")
+        default: tn("{n} like", "{n} likes", post.likeCount, ["n": Formatting.compactCount(post.likeCount)])
         }
     }
 
     private var commentsText: String {
         switch post.commentCount {
-        case 0: "Add a comment…"
-        case 1: "View 1 comment"
-        default: "View all \(post.commentCount) comments"
+        case 0: t("Add a comment…")
+        default: tn("View {n} comment", "View all {n} comments", post.commentCount)
         }
     }
 
@@ -233,7 +231,7 @@ struct PostCard: View {
         Task {
             do {
                 try await app.api.setSaved(post.id, saved: saved)
-                if saved { app.show("Saved. Find it under Saved on your profile.") }
+                if saved { app.show(t("Saved. Find it under Saved on your profile.")) }
             } catch {
                 post.savedByMe = !saved
                 app.show(error.userMessage)
@@ -258,7 +256,7 @@ struct PostCard: View {
         Task {
             do {
                 try await app.api.deletePost(post.id)
-                app.show("Post deleted")
+                app.show(t("Post deleted"))
                 onDeleted()
             } catch {
                 app.show(error.userMessage)
@@ -289,7 +287,7 @@ private struct PhotoPager: View {
             if pending || media.isEmpty {
                 VStack(spacing: 10) {
                     ProgressView()
-                    Text("Checking your photo. It appears for everyone once it's approved.")
+                    Text(t("Checking your photo. It appears for everyone once it's approved."))
                         .font(.subheadline)
                         .foregroundStyle(Color.appSecondaryText)
                         .multilineTextAlignment(.center)
@@ -299,7 +297,7 @@ private struct PhotoPager: View {
                 TabView(selection: $page) {
                     ForEach(Array(media.enumerated()), id: \.offset) { index, item in
                         RemoteImage(url: item.url(minWidth: 1080), blurHash: item.blurhash)
-                            .accessibilityLabel("Photo \(index + 1) of \(media.count)")
+                            .accessibilityLabel(t("Photo {n} of {count}", ["n": index + 1, "count": media.count]))
                             .tag(index)
                     }
                 }
@@ -363,19 +361,19 @@ struct CaptionEditor: View {
 
     var body: some View {
         NavigationStack {
-            TextField("Write a caption…", text: $text, axis: .vertical)
+            TextField(t("Write a caption…"), text: $text, axis: .vertical)
                 .lineLimit(3...10)
                 .padding(16)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
                 .padding(20)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(AppBackground())
-                .navigationTitle("Edit caption")
+                .navigationTitle(t("Edit caption"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Save") {
+                        Button(t("Save")) {
                             onSave(String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2200)))
                             dismiss()
                         }
@@ -408,12 +406,12 @@ private struct TaggedPeopleSheet: View {
                     }
                 }
                 if post.tags.contains(where: { $0.id == app.myId }) {
-                    Button("Remove me from this post", role: .destructive, action: untagMe)
+                    Button(t("Remove me from this post"), role: .destructive, action: untagMe)
                 }
             }
-            .navigationTitle("In this photo")
+            .navigationTitle(t("In this photo"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -425,7 +423,7 @@ private struct TaggedPeopleSheet: View {
         Task {
             do {
                 try await app.api.untagMe(post.id)
-                app.show("You're no longer tagged")
+                app.show(t("You're no longer tagged"))
             } catch {
                 post.tags = before
                 app.show(error.userMessage)

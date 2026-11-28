@@ -19,7 +19,7 @@ struct ProfileView: View {
     @State private var reporting: (ReportTarget, String)?
 
     private var isMe: Bool { userId == app.myId }
-    private var title: String { profile?.username.map { "@\($0)" } ?? "Profile" }
+    private var title: String { profile?.username.map { "@\($0)" } ?? t("Profile") }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 3)
 
@@ -53,10 +53,10 @@ struct ProfileView: View {
         .onChange(of: avatarItem) { _, item in
             if let item { Task { await changeAvatar(item) } }
         }
-        .confirmationDialog("Block \(title)?", isPresented: $confirmBlock, titleVisibility: .visible) {
-            Button("Block", role: .destructive) { setBlocked(true) }
+        .confirmationDialog(t("Block {name}?", ["name": title]), isPresented: $confirmBlock, titleVisibility: .visible) {
+            Button(t("Block"), role: .destructive) { setBlocked(true) }
         } message: {
-            Text("They won't be able to see your posts or message you, and you won't see theirs.")
+            Text(t("They won't be able to see your posts or message you, and you won't see theirs."))
         }
         .reportDialog($reporting, app: app)
     }
@@ -65,21 +65,21 @@ struct ProfileView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if isMe {
                 NavigationLink(value: Route.saved) { Image(systemName: "bookmark") }
-                    .accessibilityLabel("Saved")
+                    .accessibilityLabel(t("Saved"))
                 NavigationLink(value: Route.settings) { Image(systemName: "gearshape") }
-                    .accessibilityLabel("Settings")
+                    .accessibilityLabel(t("Settings"))
             } else {
                 Menu {
-                    Button("Report", systemImage: "exclamationmark.bubble") { reporting = (.user, userId) }
+                    Button(t("Report"), systemImage: "exclamationmark.bubble") { reporting = (.user, userId) }
                     if profile?.isBlocked == true {
-                        Button("Unblock", systemImage: "hand.raised.slash") { setBlocked(false) }
+                        Button(t("Unblock"), systemImage: "hand.raised.slash") { setBlocked(false) }
                     } else {
-                        Button("Block", systemImage: "hand.raised", role: .destructive) { confirmBlock = true }
+                        Button(t("Block"), systemImage: "hand.raised", role: .destructive) { confirmBlock = true }
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
-                .accessibilityLabel("More")
+                .accessibilityLabel(t("More"))
             }
         }
     }
@@ -88,15 +88,15 @@ struct ProfileView: View {
         VStack(spacing: 12) {
             avatar(profile)
             HStack(spacing: 8) {
-                Text(profile.displayName ?? profile.username ?? "Someone").headingStyle(.headline2)
+                Text(profile.displayName ?? profile.username ?? t("Someone")).headingStyle(.headline2)
                 RelationshipHeart(status: profile.relationshipStatus, size: 20)
             }
             HStack(spacing: 0) {
-                stat(profile.parties ?? 0, "Parties", route: nil)
+                stat(profile.parties ?? 0, t("Parties"), route: nil)
                 Divider().frame(height: 28)
-                stat(profile.followers, "Followers", route: .people(userId: userId, followers: true, title: title))
+                stat(profile.followers, t("Followers"), route: .people(userId: userId, followers: true, title: title))
                 Divider().frame(height: 28)
-                stat(profile.following, "Following", route: .people(userId: userId, followers: false, title: title))
+                stat(profile.following, t("Following"), route: .people(userId: userId, followers: false, title: title))
             }
             if let bio = profile.bio, !bio.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text(bio).font(.subheadline).foregroundStyle(Color.appSecondaryText).multilineTextAlignment(.center)
@@ -121,7 +121,7 @@ struct ProfileView: View {
                         .overlay(Circle().strokeBorder(Color.appBackground, lineWidth: 2))
                 }
             }
-            .accessibilityLabel("Change profile picture")
+            .accessibilityLabel(t("Change profile picture"))
         } else {
             picture
         }
@@ -143,19 +143,19 @@ struct ProfileView: View {
 
     @ViewBuilder private func actions(_ profile: PublicProfile) -> some View {
         if isMe {
-            SecondaryButton("Edit profile", systemImage: "pencil") { editing = true }
+            SecondaryButton(t("Edit profile"), systemImage: "pencil") { editing = true }
                 .disabled(me == nil)
         } else if profile.isBlocked == true {
-            SecondaryButton("Unblock", systemImage: "hand.raised.slash") { setBlocked(false) }
+            SecondaryButton(t("Unblock"), systemImage: "hand.raised.slash") { setBlocked(false) }
         } else {
             HStack(spacing: 10) {
                 if profile.isFollowing {
-                    SecondaryButton("Following", systemImage: "checkmark", action: toggleFollow)
+                    SecondaryButton(tc("button", "Following"), systemImage: "checkmark", action: toggleFollow)
                 } else {
-                    PrimaryButton("Follow", systemImage: "plus", action: toggleFollow)
+                    PrimaryButton(t("Follow"), systemImage: "plus", action: toggleFollow)
                 }
-                NavigationLink(value: Route.chatWith(userId: userId, title: profile.displayName ?? profile.username ?? "Chat")) {
-                    Label("Message", systemImage: "paperplane")
+                NavigationLink(value: Route.chatWith(userId: userId, title: profile.displayName ?? profile.username ?? t("Chat"))) {
+                    Label(t("Message"), systemImage: "paperplane")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.appText)
                         .frame(maxWidth: .infinity, minHeight: 48)
@@ -172,7 +172,7 @@ struct ProfileView: View {
                 if let error = posts.error {
                     ListMessage(text: error)
                 } else {
-                    ContentUnavailableView("No posts yet", systemImage: "camera", description: Text("Photos from nights out show up here."))
+                    ContentUnavailableView(t("No posts yet"), systemImage: "camera", description: Text(t("Photos from nights out show up here.")))
                 }
             } else {
                 LazyVGrid(columns: columns, spacing: 3) {
@@ -227,7 +227,7 @@ struct ProfileView: View {
                 try await app.api.setBlocked(userId, blocked: blocked)
                 profile?.isBlocked = blocked
                 if blocked { profile?.isFollowing = false }
-                app.show(blocked ? "Blocked" : "Unblocked")
+                app.show(blocked ? t("Blocked") : t("Unblocked"))
                 if blocked { dismiss() }
             } catch {
                 app.show(error.userMessage)
@@ -239,10 +239,10 @@ struct ProfileView: View {
         defer { avatarItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self),
               let photo = await Task.detached(operation: { PickedPhoto.make(from: data) }).value
-        else { return app.show("That photo couldn't be opened") }
+        else { return app.show(t("That photo couldn't be opened")) }
         do {
             try await app.api.setAvatar(uploadId: try await app.api.uploadPhoto(photo.jpeg))
-            app.show("Your new picture shows once it's been checked")
+            app.show(t("Your new picture shows once it's been checked"))
             try? await Task.sleep(for: .seconds(5))
             profile = try await app.api.user(userId)
         } catch {
@@ -262,7 +262,7 @@ struct GridTile: View {
                 if let media = post.media.first, post.isVisible {
                     RemoteImage(url: media.url(minWidth: 320), blurHash: media.blurhash)
                 } else {
-                    Text("Checking…").font(.caption).foregroundStyle(Color.appSecondaryText)
+                    Text(t("Checking…")).font(.caption).foregroundStyle(Color.appSecondaryText)
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -275,7 +275,7 @@ struct GridTile: View {
                 }
             }
             .clipped()
-            .accessibilityLabel(post.caption ?? "Post")
+            .accessibilityLabel(post.caption ?? t("Post"))
     }
 }
 
@@ -304,7 +304,7 @@ struct EditProfileView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    PartyField("Username", text: $username, prefix: "@", footnote: "3 to 30 letters, numbers, _ or .",
+                    PartyField(t("Username"), text: $username, prefix: "@", footnote: "3 to 30 letters, numbers, _ or .",
                                isError: !ProfileSetupView.isValid(username))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -312,11 +312,11 @@ struct EditProfileView: View {
                             let cleaned = ProfileSetupView.clean(new)
                             if cleaned != new { username = cleaned }
                         }
-                    PartyField("Name", text: $displayName)
+                    PartyField(t("Name"), text: $displayName)
                         .onChange(of: displayName) { _, new in if new.count > 60 { displayName = String(new.prefix(60)) } }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Bio").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
-                        TextField("A line about you", text: $bio, axis: .vertical)
+                        Text(t("Bio")).font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
+                        TextField(t("A line about you"), text: $bio, axis: .vertical)
                             .lineLimit(2...5)
                             .padding(16)
                             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
@@ -327,15 +327,15 @@ struct EditProfileView: View {
                 .padding(20)
             }
             .background(AppBackground())
-            .navigationTitle("Edit profile")
+            .navigationTitle(t("Edit profile"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if busy {
                         ProgressView()
                     } else {
-                        Button("Save", action: save).disabled(!ProfileSetupView.isValid(username))
+                        Button(t("Save"), action: save).disabled(!ProfileSetupView.isValid(username))
                     }
                 }
             }

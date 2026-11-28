@@ -18,7 +18,7 @@ struct OwnProfile: Codable, Equatable, Identifiable {
     var isModerator: Bool?
 
     /// What to call them: their name, else their @username.
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "You" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("You") }
 }
 
 /// What PATCH /me changes; fields left nil stay as they are.
@@ -43,7 +43,7 @@ struct Person: Codable, Equatable, Hashable, Identifiable {
     /// Small profile picture, once one is set and checked.
     var avatarUrl: String?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 }
 
 /// Someone in a list: search results, followers, following, blocked accounts.
@@ -55,7 +55,7 @@ struct ListedPerson: Codable, Equatable, Hashable, Identifiable {
     var relationshipStatus: String?
     var isFollowing: Bool?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 }
 
 struct PeoplePage: Decodable {
@@ -111,7 +111,7 @@ struct TaggedPerson: Codable, Equatable, Hashable, Identifiable {
     var username: String?
     var displayName: String?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 
     /// The same person as a picker row, so a post's tags can start a picker.
     var listed: ListedPerson { ListedPerson(id: id, username: username, displayName: displayName) }
@@ -450,7 +450,7 @@ struct Conversation: Codable, Equatable, Identifiable {
     var unreadCount: Int
     var lastMessageAt: String?
 
-    var title: String { party?.title ?? other?.name ?? "Deleted account" }
+    var title: String { party?.title ?? other?.name ?? t("Deleted account") }
 
     init(id: String, other: Person? = nil, party: ChatParty? = nil, members: [Person] = [], hiddenSenderIds: [String] = [],
          lastMessage: ChatMessage? = nil, unreadCount: Int = 0, lastMessageAt: String? = nil) {

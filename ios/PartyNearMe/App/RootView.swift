@@ -69,11 +69,11 @@ struct SignedInView: View {
                 }
             } else if let error {
                 ContentUnavailableView {
-                    Label("Can't connect right now", systemImage: "wifi.exclamationmark")
+                    Label(t("Can't connect right now"), systemImage: "wifi.exclamationmark")
                 } description: {
                     Text(error)
                 } actions: {
-                    PrimaryButton("Try again", compact: true) { attempt += 1 }
+                    PrimaryButton(t("Try again"), compact: true) { attempt += 1 }
                 }
             } else {
                 VStack(spacing: 20) {

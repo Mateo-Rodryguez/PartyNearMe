@@ -137,7 +137,7 @@ struct NearbyView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("Near you").font(.headline1).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
+            Text(t("Near you")).font(.headline1).foregroundStyle(Color.appText).accessibilityAddTraits(.isHeader)
             Spacer()
             Button {
                 withAnimation(.snappy) { model.showMap.toggle() }
@@ -148,7 +148,7 @@ struct NearbyView: View {
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(Color.appRaised))
             }
-            .accessibilityLabel(model.showMap ? "Show as list" : "Show on map")
+            .accessibilityLabel(model.showMap ? t("Show as list") : t("Show on map"))
             Button { model.creating = true } label: {
                 Image(systemName: "plus")
                     .font(.body.weight(.bold))
@@ -156,7 +156,7 @@ struct NearbyView: View {
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(Brand.gradient))
             }
-            .accessibilityLabel("New party")
+            .accessibilityLabel(t("New party"))
         }
         .padding(.horizontal, 20)
         .frame(height: 60)
@@ -165,11 +165,11 @@ struct NearbyView: View {
     private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ChoiceChip(title: "For you", selected: model.forYou) { model.sort(forYou: true, app: app) }
-                ChoiceChip(title: "Soonest", selected: !model.forYou) { model.sort(forYou: false, app: app) }
+                ChoiceChip(title: t("For you"), selected: model.forYou) { model.sort(forYou: true, app: app) }
+                ChoiceChip(title: t("Soonest"), selected: !model.forYou) { model.sort(forYou: false, app: app) }
                 Divider().frame(height: 24).padding(.horizontal, 4)
                 ForEach(PartyTime.allCases) { time in
-                    ChoiceChip(title: time.rawValue, selected: model.time == time) { model.filter(time: time) }
+                    ChoiceChip(title: time.label, selected: model.time == time) { model.filter(time: time) }
                 }
                 if !model.kinds.isEmpty {
                     Divider().frame(height: 24).padding(.horizontal, 4)
@@ -264,31 +264,31 @@ struct NearbyView: View {
                 EmptyView()
             } else if model.noLocation {
                 ContentUnavailableView {
-                    Label("Where are you?", systemImage: "location.slash")
+                    Label(t("Where are you?"), systemImage: "location.slash")
                 } description: {
-                    Text("Allow location in Settings to see parties near you.")
+                    Text(t("Allow location in Settings to see parties near you."))
                 } actions: {
                     if let settings = URL(string: UIApplication.openSettingsURLString) {
-                        Link("Open Settings", destination: settings).tint(Color.appAccent)
+                        Link(t("Open Settings"), destination: settings).tint(Color.appAccent)
                     }
                 }
             } else if let error = paged.error {
                 ListMessage(text: error) { Task { await paged.refresh() } }
             } else if model.filtered {
                 ContentUnavailableView {
-                    Label("Nothing matches", systemImage: "line.3.horizontal.decrease.circle")
+                    Label(t("Nothing matches"), systemImage: "line.3.horizontal.decrease.circle")
                 } description: {
-                    Text("Try another day or kind of party.")
+                    Text(t("Try another day or kind of party."))
                 } actions: {
-                    SecondaryButton("Show all parties", fullWidth: false) { model.filter(time: .anyTime, kind: .some(nil)) }
+                    SecondaryButton(t("Show all parties"), fullWidth: false) { model.filter(time: .anyTime, kind: .some(nil)) }
                 }
             } else {
                 ContentUnavailableView {
-                    Label("No parties nearby yet", systemImage: "party.popper")
+                    Label(t("No parties nearby yet"), systemImage: "party.popper")
                 } description: {
-                    Text("Be the first: start one and invite your friends.")
+                    Text(t("Be the first: start one and invite your friends."))
                 } actions: {
-                    PrimaryButton("Start a party", systemImage: "plus", compact: true) { model.creating = true }
+                    PrimaryButton(t("Start a party"), systemImage: "plus", compact: true) { model.creating = true }
                 }
             }
         }
@@ -393,9 +393,9 @@ private struct MapCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(event.title).font(.headline).foregroundStyle(Color.appText).lineLimit(1)
-                Text("\(Formatting.dayLabel(event.startsAt)) · \(Formatting.clockTime(event.startsAt))")
+                Text(verbatim: "\(Formatting.dayLabel(event.startsAt)) · \(Formatting.clockTime(event.startsAt))")
                     .font(.subheadline).foregroundStyle(Color.appSecondaryText)
-                Text([event.detailsHidden ? "Private" : event.venueName, event.distanceM.map { Formatting.distance($0) }]
+                Text([event.detailsHidden ? t("Private") : event.venueName, event.distanceM.map { Formatting.distance($0) }]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.footnote).foregroundStyle(Color.appSecondaryText).lineLimit(1)
             }

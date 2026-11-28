@@ -9,7 +9,7 @@ struct APIError: LocalizedError, Equatable {
 
 /// The session is gone (signed out elsewhere, or the refresh token expired).
 struct SignedOutError: LocalizedError {
-    var errorDescription: String? { "Please sign in again" }
+    var errorDescription: String? { t("Please sign in again") }
 }
 
 extension Error {
@@ -17,8 +17,8 @@ extension Error {
     var userMessage: String {
         switch self {
         case let error as APIError: return error.message
-        case is SignedOutError: return "Please sign in again"
-        default: return "Can't reach Meetbry. Check your connection and try again."
+        case is SignedOutError: return t("Please sign in again")
+        default: return t("Can't reach Meetbry. Check your connection and try again.")
         }
     }
 }
