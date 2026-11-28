@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
 import com.partynearme.core.api.ReportTarget
 import com.partynearme.core.model.Event
 import com.partynearme.core.model.EventUpdate
@@ -109,8 +110,8 @@ fun EventScreen(ui: Ui, id: String) {
                     ui.track("rsvp_changed", "status" to (status ?: "none"))
                     // A short word on who sees it, at the moment it matters (the full list is in Settings).
                     when (it.myRsvp) {
-                        "going" -> ui.toast("You're going. Only friends see that by default, and you choose in Settings.")
-                        "requested" -> ui.toast("Asked the host. Only they see your request.")
+                        "going" -> ui.toast(t("You're going. Only friends see that by default, and you choose in Settings."))
+                        "requested" -> ui.toast(t("Asked the host. Only they see your request."))
                     }
                 }
                 .onFailure { ui.toast(it.userMessage) }

@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Conversation
 import com.partynearme.core.model.Message
 import com.partynearme.ui.Brand
@@ -80,7 +81,7 @@ fun InboxScreen(ui: Ui, state: InboxState) {
     LaunchedEffect(Unit) { paged.refresh() }
     LaunchedEffect(Unit) { ui.app.realtime.messages(null).collect { paged.refresh() } }
     Column {
-        TitleBar("Messages")
+        TitleBar(t("Messages"))
         PullToRefreshBox(
             isRefreshing = paged.loading && paged.loadedOnce,
             onRefresh = { paged.refresh() },
@@ -91,13 +92,13 @@ fun InboxScreen(ui: Ui, state: InboxState) {
                 paged.items.isEmpty() && paged.error != null -> Message(paged.error!!) { paged.refresh() }
                 paged.items.isEmpty() -> EmptyState(
                     Icons.Filled.Email,
-                    "No messages yet",
-                    body = "Open someone's profile and tap Message to plan your next night out.",
+                    t("No messages yet"),
+                    body = t("Open someone's profile and tap Message to plan your next night out."),
                 )
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 4.dp)) {
                     items(paged.items, key = { it.id }) { c ->
                         val party = c.party
-                        val name = party?.title ?: c.other?.name ?: "Deleted account"
+                        val name = party?.title ?: c.other?.name ?: t("Deleted account")
                         val unread = c.unreadCount > 0
                         Row(
                             Modifier.fillMaxWidth().clickable { ui.nav.open(Route.Chat(c.id, name)) }
@@ -137,8 +138,8 @@ fun InboxScreen(ui: Ui, state: InboxState) {
 
 /** "You: ", or the sender's first name in a party chat, before the inbox's last message. */
 private fun senderPrefix(c: Conversation, senderId: String, me: String): String = when {
-    senderId == me -> "You: "
-    c.party != null -> (c.members.firstOrNull { it.id == senderId }?.name ?: "Someone") + ": "
+    senderId == me -> t("You: ")
+    c.party != null -> (c.members.firstOrNull { it.id == senderId }?.name ?: t("Someone")) + ": "
     else -> ""
 }
 
@@ -208,7 +209,7 @@ fun ChatScreen(ui: Ui, conversationId: String, title: String, onLeave: () -> Uni
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back") { ui.nav.back() }
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, t("Back")) { ui.nav.back() }
             Avatar(null, title, 36.dp, Modifier.padding(start = 12.dp))
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 10.dp))
@@ -231,7 +232,7 @@ fun ChatScreen(ui: Ui, conversationId: String, title: String, onLeave: () -> Uni
                         val older = messages.getOrNull(i + 1)
                         if (group && m.senderId != ui.myId && older?.senderId != m.senderId) {
                             val sender = conversation?.members?.firstOrNull { it.id == m.senderId }
-                            Text(sender?.name ?: "Someone", style = MaterialTheme.typography.labelMedium,
+                            Text(sender?.name ?: t("Someone"), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp))
                         }
@@ -252,7 +253,7 @@ fun ChatScreen(ui: Ui, conversationId: String, title: String, onLeave: () -> Uni
             TextField(
                 value = draft,
                 onValueChange = { draft = it.take(4000) },
-                placeholder = { Text("Message…") },
+                placeholder = { Text(t("Message…")) },
                 maxLines = 4,
                 shape = RoundedCornerShape(24.dp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -269,7 +270,7 @@ fun ChatScreen(ui: Ui, conversationId: String, title: String, onLeave: () -> Uni
             Box(
                 Modifier.padding(start = 8.dp, bottom = 4.dp).size(48.dp).clip(CircleShape)
                     .background(if (canSend) Brand.gradient else SolidBrush(MaterialTheme.colorScheme.surfaceContainerHigh))
-                    .clickable(enabled = canSend, onClickLabel = "Send") {
+                    .clickable(enabled = canSend, onClickLabel = t("Send")) {
                         val body = draft.trim()
                         sending = true
                         scope.launch {
@@ -281,7 +282,7 @@ fun ChatScreen(ui: Ui, conversationId: String, title: String, onLeave: () -> Uni
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Send", Modifier.size(20.dp),
+                Icon(Icons.AutoMirrored.Filled.Send, t("Send"), Modifier.size(20.dp),
                     tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -319,17 +320,17 @@ private fun Bubble(message: Message, mine: Boolean, onReport: () -> Unit, onOpen
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 if (party != null) {
-                    Text("PARTY INVITE", color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
+                    Text(t("Party invite").uppercase(), color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold)
                 }
                 Text(message.body, color = ink, style = MaterialTheme.typography.bodyLarge)
                 if (party != null) {
-                    Text("Tap to see the party", color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall,
+                    Text(t("Tap to see the party"), color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 4.dp))
                 }
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Report message") }, onClick = { menu = false; onReport() })
+                DropdownMenuItem(text = { Text(t("Report message")) }, onClick = { menu = false; onReport() })
             }
         }
     }

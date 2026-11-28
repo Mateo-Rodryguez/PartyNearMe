@@ -35,6 +35,10 @@ targets:
       path: PartyNearMe/Info.plist
       properties:
         CFBundleDisplayName: Meetbry
+        # The languages the app is in. With more than one, iOS offers Settings > Meetbry >
+        # Language; the texts themselves are in PartyNearMe/Translations (see Core/I18n.swift).
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, es]
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

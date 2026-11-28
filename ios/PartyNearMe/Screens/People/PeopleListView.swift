@@ -26,7 +26,7 @@ struct PeopleListView: View {
                         } else if let error = paged.error {
                             ListMessage(text: error) { Task { await paged.refresh() } }
                         } else {
-                            ContentUnavailableView(followers ? "No followers yet" : "Not following anyone yet",
+                            ContentUnavailableView(followers ? t("No followers yet") : t("Not following anyone yet"),
                                                    systemImage: "person.2")
                         }
                     }
@@ -38,7 +38,7 @@ struct PeopleListView: View {
             }
         }
         .background(AppBackground())
-        .navigationTitle(followers ? "Followers" : "Following")
+        .navigationTitle(followers ? t("Followers") : t("Following"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard paged == nil else { return }
@@ -78,7 +78,7 @@ struct PersonRow: View {
             }
             Spacer()
             if person.isFollowing == true {
-                Text("Following").font(.caption.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
+                Text(tc("button", "Following")).font(.caption.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
             }
         }
         .padding(.vertical, 2)

@@ -30,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Notification
 import com.partynearme.ui.Route
 import com.partynearme.ui.Ui
@@ -70,25 +72,25 @@ fun NotificationsScreen(ui: Ui) {
     LaunchedEffect(Unit) { load() }
 
     Column {
-        BackBar(ui, "Notifications")
+        BackBar(ui, t("Notifications"))
         val list = items
         when {
             list == null && error != null -> Message(error.orEmpty()) { scope.launch { load() } }
             list == null -> ListSkeleton(picture = 44.dp)
             list.isEmpty() -> EmptyState(
                 Icons.Outlined.Notifications,
-                "Nothing yet",
-                body = "When people like or comment on your photos, follow you or say they're going to your parties, you'll see it here.",
+                t("Nothing yet"),
+                body = t("When people like or comment on your photos, follow you or say they're going to your parties, you'll see it here."),
             )
             else -> {
                 val (fresh, earlier) = list.partition { it.unread }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     if (fresh.isNotEmpty()) {
-                        item(key = "new") { SectionHeader("New", Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+                        item(key = "new") { SectionHeader(t("New"), Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
                         items(fresh, key = { it.id }) { NotificationRow(ui, it) }
                     }
                     if (earlier.isNotEmpty()) {
-                        item(key = "earlier") { SectionHeader("Earlier", Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+                        item(key = "earlier") { SectionHeader(t("Earlier"), Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
                         items(earlier, key = { it.id }) { NotificationRow(ui, it) }
                     }
                 }
@@ -100,7 +102,7 @@ fun NotificationsScreen(ui: Ui) {
 @Composable
 private fun NotificationRow(ui: Ui, n: Notification) {
     val actor = n.actor
-    val party = n.eventTitle ?: "your party"
+    val party = n.eventTitle ?: t("your party")
     val postId = n.postId
     val eventId = n.eventId
     val open: () -> Unit = {
@@ -114,20 +116,16 @@ private fun NotificationRow(ui: Ui, n: Notification) {
     }
     val text = buildAnnotatedString {
         val bold = SpanStyle(fontWeight = FontWeight.SemiBold)
+        val name = "name" to (actor?.name ?: t("Someone"))
+        val partyName = "party" to party
         when (n.type) {
-            "like" -> { withStyle(bold) { append(actor?.name ?: "Someone") }; append(" liked your photo.") }
-            "comment" -> {
-                withStyle(bold) { append(actor?.name ?: "Someone") }
-                append(" commented: ")
-                append(n.commentText.orEmpty())
-            }
-            "tag" -> { withStyle(bold) { append(actor?.name ?: "Someone") }; append(" tagged you in a photo.") }
-            "follow" -> { withStyle(bold) { append(actor?.name ?: "Someone") }; append(" started following you.") }
-            "request" -> {
-                withStyle(bold) { append(actor?.name ?: "Someone") }; append(" asked to come to "); withStyle(bold) { append(party) }; append(".")
-            }
-            "rsvp" -> { withStyle(bold) { append(actor?.name ?: "Someone") }; append(" is going to "); withStyle(bold) { append(party) }; append(".") }
-            else -> { withStyle(bold) { append(party) }; append(" is coming up soon. Get ready!") }
+            "like" -> appendBold(t("{name} liked your photo."), bold, name)
+            "comment" -> appendBold(t("{name} commented: {comment}"), bold, name, plain = mapOf("comment" to n.commentText.orEmpty()))
+            "tag" -> appendBold(t("{name} tagged you in a photo."), bold, name)
+            "follow" -> appendBold(t("{name} started following you."), bold, name)
+            "request" -> appendBold(t("{name} asked to come to {party}."), bold, name, partyName)
+            "rsvp" -> appendBold(t("{name} is going to {party}."), bold, name, partyName)
+            else -> appendBold(t("{party} is coming up soon. Get ready!"), bold, partyName)
         }
     }
     Row(
@@ -150,11 +148,36 @@ private fun NotificationRow(ui: Ui, n: Notification) {
         val thumbShape = RoundedCornerShape(10.dp)
         when {
             thumbnail != null -> AsyncImage(
-                thumbnail, "The photo",
+                thumbnail, t("The photo"),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(48.dp).clip(thumbShape),
             )
             n.type == "rsvp" || n.type == "request" -> Cover(n.eventCoverUrl, n.eventId ?: n.id, Modifier.size(48.dp).clip(thumbShape))
         }
     }
+}
+
+/**
+ * Appends translated [text], filling each {placeholder} from [bold] parts in bold and
+ * from [plain] as is, so each language can put the names where its grammar wants them.
+ */
+private fun AnnotatedString.Builder.appendBold(
+    text: String,
+    style: SpanStyle,
+    vararg bold: Pair<String, String>,
+    plain: Map<String, String> = emptyMap(),
+) {
+    val parts = bold.toMap()
+    var at = 0
+    for (match in Regex("""\{(\w+)\}""").findAll(text)) {
+        append(text.substring(at, match.range.first))
+        val key = match.groupValues[1]
+        when (key) {
+            in parts -> withStyle(style) { append(parts.getValue(key)) }
+            in plain -> append(plain.getValue(key))
+            else -> append(match.value)
+        }
+        at = match.range.last + 1
+    }
+    append(text.substring(at))
 }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import com.partynearme.core.PartyNearMe
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Ui
 import com.partynearme.ui.attempt
 import com.partynearme.ui.userMessage
@@ -34,6 +35,25 @@ val REPORT_REASONS = listOf(
     "Something else",
 )
 
+/** A reason as the person reads it; the English goes to the server. */
+fun reportReasonLabel(reason: String): String = when (reason) {
+    "Spam" -> t("Spam")
+    "Nudity or sexual content" -> t("Nudity or sexual content")
+    "Harassment or hate" -> t("Harassment or hate")
+    "Violence or dangerous behaviour" -> t("Violence or dangerous behaviour")
+    "Illegal (e.g. drugs)" -> t("Illegal (e.g. drugs)")
+    "Something else" -> t("Something else")
+    else -> reason
+}
+
+private fun reportTitle(target: ReportTarget): String = when (target) {
+    ReportTarget.Post -> t("Report this post?")
+    ReportTarget.Event -> t("Report this party?")
+    ReportTarget.User -> t("Report this person?")
+    ReportTarget.Message -> t("Report this message?")
+    ReportTarget.Comment -> t("Report this comment?")
+}
+
 /** Asks why something is being reported and sends the report. */
 @Composable
 fun ReportDialog(ui: Ui, target: ReportTarget, targetId: String, onDismiss: () -> Unit) {
@@ -42,17 +62,17 @@ fun ReportDialog(ui: Ui, target: ReportTarget, targetId: String, onDismiss: () -
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report this ${target.wire}?") },
+        title = { Text(reportTitle(target)) },
         text = {
             Column {
-                Text("Why are you reporting it? We review every report.")
+                Text(t("Why are you reporting it? We review every report."))
                 REPORT_REASONS.forEach { option ->
                     Row(
                         Modifier.fillMaxWidth().selectable(selected = reason == option, onClick = { reason = option }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = reason == option, onClick = { reason = option })
-                        Text(option)
+                        Text(reportReasonLabel(option))
                     }
                 }
             }
@@ -63,12 +83,12 @@ fun ReportDialog(ui: Ui, target: ReportTarget, targetId: String, onDismiss: () -
                 busy = true
                 scope.launch {
                     attempt { ui.api.report(target, targetId, picked) }
-                        .onSuccess { ui.toast("Thanks, we'll review it"); onDismiss() }
+                        .onSuccess { ui.toast(t("Thanks, we'll review it")); onDismiss() }
                         .onFailure { ui.toast(it.userMessage); busy = false }
                 }
-            }) { Text("Report") }
+            }) { Text(t("Report")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 

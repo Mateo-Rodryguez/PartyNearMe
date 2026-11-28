@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Ui
 
 /**
@@ -35,19 +36,19 @@ import com.partynearme.ui.Ui
  * enforces goes here (docs/security.md); the website and the iPhone app say
  * the same.
  */
-val SAFETY_POINTS: List<Pair<String, String>> = listOf(
-    "Your location stays yours" to
-        "Your location is used to find parties near you. It isn't saved to your profile or shown to anyone, and there's no live location sharing. A photo you post carries only the area, never the exact spot.",
-    "The door stays private" to
-        "For a private party, only the host and the guests they approve see the exact place. Everyone else sees the area, to about a kilometre.",
-    "Who's going stays private" to
-        "People without an account never see who's going. On Meetbry, only friends (people who follow each other) see that you're going, unless you change it in Settings.",
-    "Links the host controls" to
-        "A party's invite link and its QR code can be turned off or replaced by the host at any time. Old links stop working at once.",
-    "Blocking cuts every tie" to
-        "When you block someone, they stop following you, come off your parties' guest lists, and can't RSVP to your parties, follow you or message you. They aren't told.",
-    "Reports reach real people" to
-        "Report a post, comment, party, message or person from its menu, and our moderators review it. Photos and captions are checked before anyone sees them.",
+fun safetyPoints(): List<Pair<String, String>> = listOf(
+    t("Your location stays yours") to
+        t("Your location is used to find parties near you. It isn't saved to your profile or shown to anyone, and there's no live location sharing. A photo you post carries only the area, never the exact spot."),
+    t("The door stays private") to
+        t("For a private party, only the host and the guests they approve see the exact place. Everyone else sees the area, to about a kilometre."),
+    t("Who's going stays private") to
+        t("People without an account never see who's going. On Meetbry, only friends (people who follow each other) see that you're going, unless you change it in Settings."),
+    t("Links the host controls") to
+        t("A party's invite link and its QR code can be turned off or replaced by the host at any time. Old links stop working at once."),
+    t("Blocking cuts every tie") to
+        t("When you block someone, they stop following you, come off your parties' guest lists, and can't RSVP to your parties, follow you or message you. They aren't told."),
+    t("Reports reach real people") to
+        t("Report a post, comment, party, message or person from its menu, and our moderators review it. Photos and captions are checked before anyone sees them."),
 )
 
 @Composable
@@ -56,16 +57,16 @@ fun SafetyScreen(ui: Ui) {
         Icons.Filled.LocationOn, Icons.Filled.Lock, Icons.Filled.Person, Icons.Filled.Share, PartyIcons.Block, PartyIcons.Shield,
     )
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "How we keep you safe")
+        BackBar(ui, t("How we keep you safe"))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "Meetbry is for meeting people at parties, not for finding people who don't want to be found. This is what we do about it.",
+                t("Meetbry is for meeting people at parties, not for finding people who don't want to be found. This is what we do about it."),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            SAFETY_POINTS.forEachIndexed { i, (title, body) ->
+            safetyPoints().forEachIndexed { i, (title, body) ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
                         .padding(16.dp),
@@ -86,7 +87,7 @@ fun SafetyScreen(ui: Ui) {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.Warning, null, tint = MaterialTheme.colorScheme.error)
                 Text(
-                    "If you're ever in danger, call 999 in the UK, or your local emergency number.",
+                    t("If you're ever in danger, call 999 in the UK, or your local emergency number."),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

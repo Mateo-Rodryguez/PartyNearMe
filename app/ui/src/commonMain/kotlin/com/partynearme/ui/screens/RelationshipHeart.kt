@@ -16,16 +16,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.RelationshipStatus
 import com.partynearme.ui.Brand
 
 /** What each heart means. Only shown where people pick theirs, in settings; profiles show the heart alone. */
 val RelationshipStatus?.meaning: String
     get() = when (this) {
-        RelationshipStatus.Taken -> "In a relationship"
-        RelationshipStatus.Talking -> "Talking to someone"
-        RelationshipStatus.Single -> "Single and looking"
-        null -> "Don't show"
+        RelationshipStatus.Taken -> t("In a relationship")
+        RelationshipStatus.Talking -> t("Talking to someone")
+        RelationshipStatus.Single -> t("Single and looking")
+        null -> t("Don't show")
     }
 
 private val Red = Color(0xFFE5132A)

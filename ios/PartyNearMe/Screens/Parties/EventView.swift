@@ -417,9 +417,9 @@ struct EventView: View {
                 // A short word on who sees it, at the moment it matters (the full list is in Settings).
                 switch (status, event?.myRsvp) {
                 case ("going", "requested"):
-                    app.show("Asked. Only the host sees your request, and you'll get a notification when they let you in.")
+                    app.show(t("Asked. Only the host sees your request, and you'll get a notification when they let you in."))
                 case ("going", "going"):
-                    app.show("You're going. Only friends see that by default, and you choose in Settings.")
+                    app.show(t("You're going. Only friends see that by default, and you choose in Settings."))
                 default: break
                 }
             } catch {

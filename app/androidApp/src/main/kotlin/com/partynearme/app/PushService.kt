@@ -10,13 +10,14 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.partynearme.core.i18n.t
 import kotlinx.coroutines.launch
 
 /** The one notification channel; Android shows its name in the app's notification settings. */
 const val PUSH_CHANNEL = "general"
 
 fun createPushChannel(context: Context) {
-    val channel = NotificationChannel(PUSH_CHANNEL, "Messages and parties", NotificationManager.IMPORTANCE_HIGH)
+    val channel = NotificationChannel(PUSH_CHANNEL, t("Messages and parties"), NotificationManager.IMPORTANCE_HIGH)
     context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
 }
 

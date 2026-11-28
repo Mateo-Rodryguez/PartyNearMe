@@ -23,6 +23,7 @@
 /host           /200       200
 /feedback       /200       200
 /moderation     /200       200
+/moderation/feedback /200  200
 
 # The privacy policy and terms live on the API (it fills in the contact email),
 # so meetbry.com/privacy and /terms send the browser there. These addresses go

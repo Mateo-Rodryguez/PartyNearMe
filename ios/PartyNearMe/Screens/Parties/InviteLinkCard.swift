@@ -16,29 +16,29 @@ struct InviteLinkCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Invite link").font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
+            Text(t("Invite link")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
             Text(explanation).font(.footnote).foregroundStyle(Color.appSecondaryText)
             if let token = event.shareToken {
                 HStack(spacing: 10) {
                     ShareLink(item: AppConfig.inviteLink(token), subject: Text(event.title),
-                              message: Text("\(event.title) on Meetbry")) {
-                        Label("Share link", systemImage: "square.and.arrow.up")
+                              message: Text(t("{name} on Meetbry", ["name": event.title]))) {
+                        Label(t("Share link"), systemImage: "square.and.arrow.up")
                     }
                     .simultaneousGesture(TapGesture().onEnded {
                         app.interactions.share(eventId: event.id)
                         app.analytics.capture("link_shared", ["kind": "party"])
                     })
-                    Button { showQR = true } label: { Label("QR code", systemImage: "qrcode") }
+                    Button { showQR = true } label: { Label(t("QR code"), systemImage: "qrcode") }
                 }
                 .font(.subheadline.weight(.semibold))
                 HStack(spacing: 16) {
-                    Button("Make a new link") { confirmNew = true }
-                    Button("Turn off", role: .destructive) { confirmOff = true }
+                    Button(t("Make a new link")) { confirmNew = true }
+                    Button(t("Turn off"), role: .destructive) { confirmOff = true }
                 }
                 .font(.footnote.weight(.semibold))
                 .disabled(busy)
             } else {
-                Button("Turn the link on") { change(on: true) }
+                Button(t("Turn the link on")) { change(on: true) }
                     .font(.subheadline.weight(.semibold))
                     .disabled(busy)
             }
@@ -50,24 +50,25 @@ struct InviteLinkCard: View {
         .sheet(isPresented: $showQR) {
             if let token = event.shareToken { QRSheet(title: event.title, link: AppConfig.inviteLink(token)) }
         }
-        .confirmationDialog("Make a new link?", isPresented: $confirmNew, titleVisibility: .visible) {
-            Button("Make a new link") { change(on: true) }
+        .confirmationDialog(t("Make a new link?"), isPresented: $confirmNew, titleVisibility: .visible) {
+            Button(t("Make a new link")) { change(on: true) }
         } message: {
-            Text("The current link and QR code stop working at once. Anyone you want to invite needs the new one.")
+            Text(t("The current link and QR code stop working at once. Anyone you want to invite needs the new one."))
         }
-        .confirmationDialog("Turn the link off?", isPresented: $confirmOff, titleVisibility: .visible) {
-            Button("Turn off", role: .destructive) { change(on: false) }
+        .confirmationDialog(t("Turn the link off?"), isPresented: $confirmOff, titleVisibility: .visible) {
+            Button(t("Turn off"), role: .destructive) { change(on: false) }
         } message: {
-            Text("The link and QR code stop working at once. Guests who already RSVP'd keep their place.")
+            Text(t("The link and QR code stop working at once. Guests who already RSVP'd keep their place."))
         }
     }
 
     private var explanation: String {
         guard event.shareToken != nil else {
-            return "The link is off. Nobody can open the party from an old link or QR code."
+            return t("The link is off. Nobody can open the party from an old link or QR code.")
         }
-        return "Anyone with this link sees the flyer: title, time, the rough area and how many are going. Never who's going"
-            + (event.isPrivate ? " or the address." : ".")
+        return event.isPrivate
+            ? t("Anyone with this link sees the flyer: title, time, the rough area and how many are going. Never who's going or the address.")
+            : t("Anyone with this link sees the flyer: title, time, the rough area and how many are going. Never who's going.")
     }
 
     private func change(on: Bool) {
@@ -75,7 +76,7 @@ struct InviteLinkCard: View {
         Task {
             do {
                 onChange(try await app.api.setShareLink(event.id, on: on))
-                app.show(on ? "New link made. Any old one no longer works." : "Link turned off")
+                app.show(on ? t("New link made. The old one no longer works.") : t("Link turned off"))
             } catch {
                 app.show(error.userMessage)
             }
@@ -101,9 +102,9 @@ private struct QRSheet: View {
                         .frame(width: 220, height: 220)
                         .padding(16)
                         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
-                        .accessibilityLabel("QR code for the party's invite link")
+                        .accessibilityLabel(t("QR code for the party's invite link"))
                 }
-                Text("Scanning this opens the party's flyer. Turn the link off any time and this code stops working too.")
+                Text(t("Scanning this opens the party's flyer. Turn the link off any time and this code stops working too."))
                     .font(.footnote)
                     .foregroundStyle(Color.appSecondaryText)
                     .multilineTextAlignment(.center)
@@ -113,7 +114,7 @@ private struct QRSheet: View {
             .background(AppBackground())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }

@@ -7,7 +7,7 @@ struct Wordmark: View {
     var size: CGFloat = 34
 
     var body: some View {
-        Text("Meetbry")
+        Text(verbatim: "Meetbry")
             .font(.system(size: size, weight: .black))
             .tracking(-size * 0.03)
             .foregroundStyle(Brand.sunset)
@@ -253,7 +253,7 @@ struct StepDots: View {
         }
         .animation(.snappy, value: step)
         .accessibilityElement()
-        .accessibilityLabel("Step \(step + 1) of \(count)")
+        .accessibilityLabel(t("Step {n} of {count}", ["n": step + 1, "count": count]))
     }
 }
 

@@ -32,9 +32,9 @@ struct ProfileSetupView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Spacer(minLength: 48)
                 Wordmark(size: 30)
-                Text("Pick a username").headingStyle()
-                Text("It's how people find you and see who posted.").secondaryStyle()
-                PartyField("Username", text: $username, prompt: "yourname", prefix: "@",
+                Text(t("Pick a username")).headingStyle()
+                Text(t("It's how people find you and see who posted.")).secondaryStyle()
+                PartyField(t("Username"), text: $username, prompt: "yourname", prefix: "@",
                            footnote: "3 to 30 letters, numbers, _ or .", isError: !username.isEmpty && !valid)
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
@@ -43,15 +43,15 @@ struct ProfileSetupView: View {
                         let cleaned = Self.clean(new)
                         if cleaned != new { username = cleaned }
                     }
-                PartyField("Your name (optional)", text: $displayName)
+                PartyField(t("Your name (optional)"), text: $displayName)
                     .textContentType(.name)
                     .onChange(of: displayName) { _, new in
                         if new.count > 60 { displayName = String(new.prefix(60)) }
                     }
                 ErrorText(message: error)
-                PrimaryButton("Continue", busy: busy, action: save)
+                PrimaryButton(t("Continue"), busy: busy, action: save)
                     .disabled(!valid && !busy)
-                Button("Sign out") { Task { await app.signOut() } }
+                Button(t("Sign out")) { Task { await app.signOut() } }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.appAccent)
                     .frame(maxWidth: .infinity)

@@ -3,6 +3,8 @@ package com.partynearme.core.api
 import com.partynearme.core.ApiException
 import com.partynearme.core.AppConfig
 import com.partynearme.core.auth.SessionManager
+import com.partynearme.core.i18n.I18n
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.AccountSettings
 import com.partynearme.core.model.Comment
 import com.partynearme.core.model.CommentPage
@@ -45,6 +47,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -95,7 +98,7 @@ class ApiClient(
             }
         }
         if (!response.status.isSuccess()) onResult("PUT", "/photo-upload", response.status.value)
-        if (!response.status.isSuccess()) throw ApiException(response.status.value, "The photo didn't upload. Try again.")
+        if (!response.status.isSuccess()) throw ApiException(response.status.value, t("The photo didn't upload. Try again."))
     }
 
     /** Uploads one photo and returns its upload id. */
@@ -296,7 +299,7 @@ class ApiClient(
     // Push
 
     suspend fun registerDevice(token: String, platform: String) =
-        callUnit(HttpMethod.Put, "/devices/${token.path()}") { json(DeviceBody(platform)) }
+        callUnit(HttpMethod.Put, "/devices/${token.path()}") { json(DeviceBody(platform, I18n.tag)) }
     suspend fun unregisterDevice(token: String) = callUnit(HttpMethod.Delete, "/devices/${token.path()}")
 
     // Feedback
@@ -329,6 +332,8 @@ class ApiClient(
         suspend fun attempt(token: String): HttpResponse = http.request("${config.apiBaseUrl}$path") {
             this.method = method
             bearerAuth(token)
+            // Server text (errors) comes back in the language the app shows.
+            header(HttpHeaders.AcceptLanguage, I18n.tag)
             configure()
         }
         val token = sessions.accessToken()
@@ -385,7 +390,7 @@ class ApiClient(
     @Serializable private data class SendBody(val body: String)
     @Serializable private data class TagBody(@SerialName("user_ids") val userIds: List<String>)
     @Serializable private data class InviteBody(@SerialName("user_ids") val userIds: List<String>)
-    @Serializable private data class DeviceBody(val platform: String)
+    @Serializable private data class DeviceBody(val platform: String, val locale: String)
     @Serializable private data class ModerationBody(
         @SerialName("target_type") val targetType: String,
         @SerialName("target_id") val targetId: String,
@@ -406,9 +411,9 @@ class ApiClient(
             val message = runCatching { json.decodeFromString<JsonObject>(text)["message"]?.jsonPrimitive?.contentOrNull }
                 .getOrNull()
             return when {
-                status.value >= 500 -> "Something went wrong on our side. Try again in a moment."
+                status.value >= 500 -> t("Something went wrong on our side. Try again in a moment.")
                 message != null -> message
-                else -> "Request failed (${status.value})"
+                else -> t("Request failed ({status})", "status" to status.value)
             }
         }
     }

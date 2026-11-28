@@ -117,7 +117,7 @@ struct ListMessage: View {
         VStack(spacing: 16) {
             Text(text).multilineTextAlignment(.center).foregroundStyle(Color.appSecondaryText)
             if let retry {
-                SecondaryButton("Try again", systemImage: "arrow.clockwise", fullWidth: false, action: retry)
+                SecondaryButton(t("Try again"), systemImage: "arrow.clockwise", fullWidth: false, action: retry)
             }
         }
         .frame(maxWidth: .infinity)
@@ -125,7 +125,7 @@ struct ListMessage: View {
     }
 }
 
-/// The reasons people pick from when reporting; the server stores the text as given.
+/// The reasons people pick from when reporting; the server stores the English text as given.
 let reportReasons = [
     "Spam",
     "Nudity or sexual content",
@@ -135,30 +135,43 @@ let reportReasons = [
     "Something else",
 ]
 
+/// A report reason as the person reads it.
+func reportReasonLabel(_ reason: String) -> String {
+    switch reason {
+    case "Spam": t("Spam")
+    case "Nudity or sexual content": t("Nudity or sexual content")
+    case "Harassment or hate": t("Harassment or hate")
+    case "Violence or dangerous behaviour": t("Violence or dangerous behaviour")
+    case "Illegal (e.g. drugs)": t("Illegal (e.g. drugs)")
+    case "Something else": t("Something else")
+    default: reason
+    }
+}
+
 extension View {
     /// Asks why something is being reported, as a native action sheet, and sends the report.
     func reportDialog(_ target: Binding<(ReportTarget, String)?>, app: AppModel) -> some View {
         confirmationDialog(
-            "Why are you reporting this?",
+            t("Why are you reporting this?"),
             isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }),
             titleVisibility: .visible,
             presenting: target.wrappedValue
         ) { reported in
             ForEach(reportReasons, id: \.self) { reason in
-                Button(reason) {
+                Button(reportReasonLabel(reason)) {
                     Task {
                         do {
                             try await app.api.report(reported.0, id: reported.1, reason: reason)
-                            app.show("Thanks, we'll review it")
+                            app.show(t("Thanks, we'll review it"))
                         } catch {
                             app.show(error.userMessage)
                         }
                     }
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(t("Cancel"), role: .cancel) {}
         } message: { _ in
-            Text("We review every report.")
+            Text(t("We review every report."))
         }
     }
 }

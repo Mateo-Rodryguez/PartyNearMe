@@ -39,3 +39,15 @@
 	display: grid;
 	gap: 6px;
 }
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0 12px 12px;
+}
+.sender {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}

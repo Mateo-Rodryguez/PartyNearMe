@@ -136,7 +136,7 @@ struct AuthClient {
     /// Reads where a browser sign-in came back to: the code on success, or the
     /// provider's error. Supabase puts errors in the query or the fragment.
     static func parseCallback(_ url: URL) -> Result<String, APIError> {
-        let failed = APIError(status: 400, message: "Sign-in failed")
+        let failed = APIError(status: 400, message: t("Sign-in failed"))
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return .failure(failed) }
         let query = components.queryItems ?? []
         var fragment = URLComponents()
@@ -152,13 +152,13 @@ struct AuthClient {
 
     /// Supabase uses a few error shapes over its versions; pick whichever message is there.
     static func authMessage(_ data: Data) -> String {
-        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return "Sign-in failed" }
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return t("Sign-in failed") }
         guard let raw = ["msg", "error_description", "message", "error"].lazy.compactMap({ object[$0] as? String }).first else {
-            return "Sign-in failed"
+            return t("Sign-in failed")
         }
-        if raw.range(of: "Invalid login credentials", options: .caseInsensitive) != nil { return "Wrong email or password" }
+        if raw.range(of: "Invalid login credentials", options: .caseInsensitive) != nil { return t("Wrong email or password") }
         if raw.range(of: "Email not confirmed", options: .caseInsensitive) != nil {
-            return "Confirm your email first, using the link we sent you"
+            return t("Confirm your email first, using the link we sent you")
         }
         return raw
     }

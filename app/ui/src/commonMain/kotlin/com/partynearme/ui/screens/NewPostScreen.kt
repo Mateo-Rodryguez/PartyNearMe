@@ -51,6 +51,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.ListedPerson
 import com.partynearme.core.model.NewPost
 import com.partynearme.ui.Brand
@@ -61,9 +63,9 @@ import com.partynearme.ui.Ui
 import com.partynearme.ui.attempt
 import com.partynearme.ui.parseInstant
 import com.partynearme.ui.userMessage
-import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlinx.coroutines.launch
 
 private const val MAX_PHOTOS = 10
 /** Parties you can post to: ones that started up to this long ago, or haven't started yet. */
@@ -132,7 +134,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                 caption = ""
                 place = ""
                 tagged = emptyList()
-                ui.toast("Posted. It shows up for everyone once the photo is checked.")
+                ui.toast(t("Posted. It shows up for everyone once the photo is checked."))
                 onPosted()
                 if (preset != null) ui.nav.back() else { party = null; ui.nav.select(Tab.Feed) }
             }.onFailure { error = it.userMessage }
@@ -141,7 +143,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
     }
 
     if (picking) {
-        PeoplePicker(ui, "Tag people", "Done", initial = tagged, onBack = { picking = false }) {
+        PeoplePicker(ui, t("Tag people"), t("Done"), initial = tagged, onBack = { picking = false }) {
             tagged = it
             picking = false
         }
@@ -150,7 +152,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
     val sharing = progress != null
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            if (preset != null) BackBar(ui, "Add photos") else TitleBar("New post")
+            if (preset != null) BackBar(ui, t("Add photos")) else TitleBar(t("New post"))
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (photos.isEmpty()) {
                     Column(
@@ -166,11 +168,11 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                             Modifier.size(64.dp).clip(CircleShape).background(Brand.gradient),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Filled.Add, null, Modifier.size(32.dp), tint = Color.White) }
-                        Text("Share your night", style = MaterialTheme.typography.titleLarge)
-                        Text("Add up to $MAX_PHOTOS photos.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t("Share your night"), style = MaterialTheme.typography.titleLarge)
+                        Text(tn("Add up to {n} photo.", "Add up to {n} photos.", MAX_PHOTOS), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PrimaryButton("Choose photos", pick)
-                            camera?.let { SecondaryButton("Camera", it, Modifier.height(52.dp)) }
+                            PrimaryButton(t("Choose photos"), pick)
+                            camera?.let { SecondaryButton(t("Camera"), it, Modifier.height(52.dp)) }
                         }
                     }
                 } else {
@@ -179,7 +181,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                             Box(Modifier.size(width = 136.dp, height = 170.dp).clip(RoundedCornerShape(18.dp))) {
                                 AsyncImage(
                                     model = photo.bytes,
-                                    contentDescription = "Photo ${index + 1}",
+                                    contentDescription = t("Photo {n}", "n" to index + 1),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
                                 )
@@ -187,43 +189,43 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                                     Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape)
                                         .background(Color(0x99000000)).clickable { photos.removeAt(index) },
                                         contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Filled.Close, "Remove photo ${index + 1}", Modifier.size(16.dp), tint = Color.White)
+                                        Icon(Icons.Filled.Close, t("Remove photo {n}", "n" to index + 1), Modifier.size(16.dp), tint = Color.White)
                                     }
                                 }
                             }
                         }
                         if (photos.size < MAX_PHOTOS && !sharing) {
                             item {
-                                AddTile(Icons.Filled.Add, "Add more", pick)
+                                AddTile(Icons.Filled.Add, t("Add more"), pick)
                             }
-                            camera?.let { take -> item { AddTile(Icons.Filled.Face, "Camera", take) } }
+                            camera?.let { take -> item { AddTile(Icons.Filled.Face, t("Camera"), take) } }
                         }
                     }
                 }
-                PartyField(caption, { caption = it.take(2200) }, "Write a caption…", singleLine = false, minLines = 2,
+                PartyField(caption, { caption = it.take(2200) }, t("Write a caption…"), singleLine = false, minLines = 2,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 if (preset != null) {
-                    Pill("At ${preset.title}", icon = Icons.Filled.Place, brand = true)
+                    Pill(t("At {party}", "party" to preset.title), icon = Icons.Filled.Place, brand = true)
                 } else if (parties.isNotEmpty()) {
-                    Text("ADD TO A PARTY", style = Overline, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(t("Add to a party").uppercase(), style = Overline, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { ChoiceChip("None", party == null, { party = null }) }
+                        item { ChoiceChip(t("None"), party == null, { party = null }) }
                         items(parties, key = { it.id }) { p -> ChoiceChip(p.title, party?.id == p.id, { party = p }) }
                     }
                 }
                 InfoRow(
                     Icons.Filled.Person,
-                    "Tag people",
+                    t("Tag people"),
                     detail = tagged.takeIf { it.isNotEmpty() }?.let { taggedText(it.map { p -> p.name }) },
                     onClick = { if (!sharing) picking = true },
                 )
-                PartyField(place, { place = it.take(120) }, "Place name (optional)",
+                PartyField(place, { place = it.take(120) }, t("Place name (optional)"),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                 InfoRow(
                     Icons.Filled.LocationOn,
-                    "Show it to people nearby",
-                    detail = "Adds the area you're in, never the exact spot",
+                    t("Show it to people nearby"),
+                    detail = t("Adds the area you're in, never the exact spot"),
                     onClick = { tagLocation = !tagLocation },
                     trailing = { Switch(tagLocation, { tagLocation = it }) },
                 )
@@ -241,7 +243,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                 LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
             }
             PrimaryButton(
-                if (sharing) "Sharing…" else "Share",
+                if (sharing) t("Sharing…") else t("Share"),
                 ::share,
                 Modifier.fillMaxWidth(),
                 enabled = photos.isNotEmpty() || sharing,

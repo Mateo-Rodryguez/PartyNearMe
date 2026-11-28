@@ -387,6 +387,9 @@ export default function Settings() {
 							<Link className={s.row} to="/moderation">
 								{t('Reports to review')}
 							</Link>
+							<Link className={s.row} to="/moderation/feedback">
+								{t('Feedback from people')}
+							</Link>
 						</section>
 					)}
 

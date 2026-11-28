@@ -61,8 +61,8 @@ private struct InterestsStep: View {
         VStack(spacing: 16) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("What are you into?").headingStyle()
-                    Text("Pick a few. Your feed and Nearby show more of it, and you can change it in settings.")
+                    Text(t("What are you into?")).headingStyle()
+                    Text(t("Pick a few. Your feed and Nearby show more of it, and you can change it in settings."))
                         .secondaryStyle()
                     FlowLayout(spacing: 8) {
                         ForEach(all) { interest in
@@ -75,7 +75,7 @@ private struct InterestsStep: View {
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            PrimaryButton(picked.isEmpty ? "Skip" : "Continue", busy: busy, action: next)
+            PrimaryButton(picked.isEmpty ? t("Skip") : t("Continue"), busy: busy, action: next)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
         }
@@ -122,16 +122,16 @@ private struct LocationStep: View {
                         .font(.system(size: 40, weight: .semibold))
                         .foregroundStyle(.white)
                 }
-            Text("Find parties near you")
+            Text(t("Find parties near you"))
                 .headingStyle()
                 .multilineTextAlignment(.center)
                 .padding(.top, 24)
-            Text("Meetbry uses your location only while you use it, to show what's on nearby. It never keeps a history of where you go, and nobody else sees where you are.")
+            Text(t("Meetbry uses your location only while you use it, to show what's on nearby. It never keeps a history of where you go, and nobody else sees where you are."))
                 .secondaryStyle()
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
             Spacer()
-            PrimaryButton("Allow location", busy: asking) {
+            PrimaryButton(t("Allow location"), busy: asking) {
                 asking = true
                 Task {
                     let here = await app.location.current()
@@ -139,7 +139,7 @@ private struct LocationStep: View {
                     onDone(here != nil)
                 }
             }
-            Button("Not now") { onDone(false) }
+            Button(t("Not now")) { onDone(false) }
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.appAccent)
                 .disabled(asking)

@@ -43,6 +43,12 @@ interface Platform {
     /** The modules of a QR code for [text] (rows of dark or light), or null where the platform can't make one. */
     fun qrCode(text: String): List<BooleanArray>? = null
 
+    /** The language picked in Settings ("es"), or null to follow the phone's. */
+    val languageChoice: String? get() = null
+
+    /** Switches the app's language (null: the phone's); the screens start again in it. */
+    fun setLanguage(code: String?) {}
+
     /** The platform name the server expects with a push token: "android" or "ios". */
     val pushPlatform: String
 }

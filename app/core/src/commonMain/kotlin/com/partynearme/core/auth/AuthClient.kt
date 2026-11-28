@@ -2,6 +2,7 @@ package com.partynearme.core.auth
 
 import com.partynearme.core.ApiException
 import com.partynearme.core.AppConfig
+import com.partynearme.core.i18n.t
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -174,24 +175,24 @@ class AuthClient(
          * provider's error. Supabase puts errors in the query or the fragment.
          */
         fun parseCallback(url: String): Result<String> {
-            val parsed = runCatching { Url(url) }.getOrNull() ?: return Result.failure(ApiException(400, "Sign-in failed"))
+            val parsed = runCatching { Url(url) }.getOrNull() ?: return Result.failure(ApiException(400, t("Sign-in failed")))
             val fragment = parseQueryString(parsed.fragment)
             parsed.parameters["code"]?.let { return Result.success(it) }
             val error = parsed.parameters["error_description"] ?: fragment["error_description"]
                 ?: parsed.parameters["error"] ?: fragment["error"]
-            return Result.failure(ApiException(400, error?.replace('+', ' ') ?: "Sign-in failed"))
+            return Result.failure(ApiException(400, error?.replace('+', ' ') ?: t("Sign-in failed")))
         }
 
         /** Supabase uses a few error shapes over its versions; pick whichever message is there. */
         fun authMessage(text: String): String {
             val obj = runCatching { json.decodeFromString<JsonObject>(text) }.getOrNull()
-                ?: return "Sign-in failed"
+                ?: return t("Sign-in failed")
             val raw = listOf("msg", "error_description", "message", "error")
                 .firstNotNullOfOrNull { obj[it]?.jsonPrimitive?.contentOrNull }
-                ?: return "Sign-in failed"
+                ?: return t("Sign-in failed")
             return when {
-                raw.contains("Invalid login credentials", ignoreCase = true) -> "Wrong email or password"
-                raw.contains("Email not confirmed", ignoreCase = true) -> "Confirm your email first, using the link we sent you"
+                raw.contains("Invalid login credentials", ignoreCase = true) -> t("Wrong email or password")
+                raw.contains("Email not confirmed", ignoreCase = true) -> t("Confirm your email first, using the link we sent you")
                 else -> raw
             }
         }
