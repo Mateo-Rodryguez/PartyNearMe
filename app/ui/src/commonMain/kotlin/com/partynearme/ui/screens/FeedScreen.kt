@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,9 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,9 +39,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +56,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.partynearme.core.api.FeedExpiredException
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.LatLng
 import com.partynearme.core.model.Post
 import com.partynearme.ui.Brand
@@ -68,12 +70,12 @@ import com.partynearme.ui.Wordmark
 import com.partynearme.ui.attempt
 import com.partynearme.ui.sharePost
 import com.partynearme.ui.userMessage
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.TimeSource
 
 class FeedState(private val ui: Ui, private val scope: CoroutineScope) {
     private var here: LatLng? = null
@@ -120,7 +122,7 @@ class FeedState(private val ui: Ui, private val scope: CoroutineScope) {
     fun notInterested(post: Post) {
         paged.remove { it.id == post.id }
         scope.launch { ui.app.interactions.notInterested(post.id) }
-        ui.toast("Got it. You'll see fewer posts like this.")
+        ui.toast(t("Got it. You'll see fewer posts like this."))
     }
 }
 
@@ -138,7 +140,7 @@ fun savePost(ui: Ui, scope: CoroutineScope, paged: Paged<Post>, post: Post, save
     paged.update { if (it.id == post.id) it.withSave(saved) else it }
     scope.launch {
         attempt { ui.api.savePost(post.id, saved) }
-            .onSuccess { if (saved) ui.toast("Saved. Find it under Saved on your profile.") }
+            .onSuccess { if (saved) ui.toast(t("Saved. Find it under Saved on your profile.")) }
             .onFailure { error ->
                 paged.update { if (it.id == post.id) it.withSave(!saved) else it }
                 ui.toast(error.userMessage)
@@ -151,7 +153,7 @@ fun untagMe(ui: Ui, scope: CoroutineScope, paged: Paged<Post>, post: Post) {
     paged.update { if (it.id == post.id) it.copy(tags = it.tags.filter { t -> t.id != ui.myId }) else it }
     scope.launch {
         attempt { ui.api.untagMe(post.id) }
-            .onSuccess { ui.toast("You're no longer tagged") }
+            .onSuccess { ui.toast(t("You're no longer tagged")) }
             .onFailure { error ->
                 paged.update { if (it.id == post.id) it.copy(tags = post.tags) else it }
                 ui.toast(error.userMessage)
@@ -175,7 +177,7 @@ fun editPostCaption(ui: Ui, scope: CoroutineScope, paged: Paged<Post>, post: Pos
 fun deletePost(ui: Ui, scope: CoroutineScope, paged: Paged<Post>, post: Post) {
     scope.launch {
         attempt { ui.api.deletePost(post.id) }
-            .onSuccess { paged.remove { it.id == post.id }; ui.toast("Post deleted") }
+            .onSuccess { paged.remove { it.id == post.id }; ui.toast(t("Post deleted")) }
             .onFailure { ui.toast(it.userMessage) }
     }
 }
@@ -206,7 +208,7 @@ fun FeedScreen(ui: Ui, state: FeedState, nearby: NearbyState) {
         ) {
             Wordmark(size = 26.sp)
             Spacer(Modifier.weight(1f))
-            RoundIconButton(Icons.Filled.Search, "Search people") { ui.nav.open(Route.Search()) }
+            RoundIconButton(Icons.Filled.Search, t("Search people")) { ui.nav.open(Route.Search()) }
             Spacer(Modifier.width(8.dp))
             Bell(ui.unreadNotifications) { ui.nav.open(Route.Notifications) }
         }
@@ -220,9 +222,9 @@ fun FeedScreen(ui: Ui, state: FeedState, nearby: NearbyState) {
                 paged.items.isEmpty() && paged.error != null -> Message(paged.error!!) { paged.refresh() }
                 paged.items.isEmpty() -> EmptyState(
                     Icons.Filled.Home,
-                    "Your feed is warming up",
-                    body = "Post the first photo, or follow people to see their nights out here.",
-                    action = "Find parties nearby",
+                    t("Your feed is warming up"),
+                    body = t("Post the first photo, or follow people to see their nights out here."),
+                    action = t("Find parties nearby"),
                     onAction = { ui.nav.select(Tab.Nearby) },
                 )
                 else -> LazyColumn(state = state.list, modifier = Modifier.fillMaxSize()) {
@@ -235,7 +237,7 @@ fun FeedScreen(ui: Ui, state: FeedState, nearby: NearbyState) {
                     if (paged.saved && paged.error != null) {
                         item(key = "saved") {
                             Text(
-                                "Showing the posts you saw last. ${paged.error}",
+                                t("Showing the posts you saw last. {error}", "error" to paged.error),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -315,7 +317,7 @@ private fun Bell(unread: Int, onClick: () -> Unit) {
     Box {
         RoundIconButton(
             if (unread > 0) Icons.Filled.Notifications else Icons.Outlined.Notifications,
-            if (unread > 0) "Notifications, $unread new" else "Notifications",
+            if (unread > 0) tn("Notifications, {n} new", "Notifications, {n} new", unread) else t("Notifications"),
             onClick = onClick,
         )
         if (unread > 0) {
@@ -338,14 +340,14 @@ private fun Bell(unread: Int, onClick: () -> Unit) {
 private fun PartyRail(ui: Ui, nearby: NearbyState) {
     Column(Modifier.padding(bottom = 16.dp)) {
         Text(
-            "HAPPENING NEAR YOU",
+            t("Happening near you").uppercase(),
             style = Overline,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
         )
         LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item(key = "new") {
-                RailItem("Start one", onClick = { ui.nav.select(Tab.Nearby); ui.nav.open(Route.NewEvent()) }) {
+                RailItem(t("Start one"), onClick = { ui.nav.select(Tab.Nearby); ui.nav.open(Route.NewEvent()) }) {
                     Box(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
@@ -391,7 +393,7 @@ fun Message(text: String, retry: (() -> Unit)?) {
     ) {
         Text(text, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (retry != null) {
-            SecondaryButton("Try again", retry, Modifier.padding(top = 16.dp), icon = Icons.Filled.Refresh)
+            SecondaryButton(t("Try again"), retry, Modifier.padding(top = 16.dp), icon = Icons.Filled.Refresh)
         }
     }
 }

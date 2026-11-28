@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Event
 import com.partynearme.core.model.Post
 import com.partynearme.ui.Paged
@@ -50,17 +51,17 @@ fun SavedScreen(ui: Ui) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "Saved")
+        BackBar(ui, t("Saved"))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip("Posts", !parties, { parties = false })
-            ChoiceChip("Parties", parties, { parties = true })
+            ChoiceChip(t("Posts"), !parties, { parties = false })
+            ChoiceChip(t("Parties"), parties, { parties = true })
         }
         if (!parties) {
             PostGrid(ui, posts, empty = {
                 EmptyState(
                     PartyIcons.BookmarkBorder,
-                    "No saved posts yet",
-                    body = "Tap the bookmark under a post to keep it here. Only you can see what you save.",
+                    t("No saved posts yet"),
+                    body = t("Tap the bookmark under a post to keep it here. Only you can see what you save."),
                 )
             }) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.padding(top = 8.dp)) }
@@ -71,8 +72,8 @@ fun SavedScreen(ui: Ui) {
                 eventsError != null -> Message(eventsError!!, null)
                 events.isEmpty() -> EmptyState(
                     PartyIcons.BookmarkBorder,
-                    "No saved parties yet",
-                    body = "Tap the bookmark on a party to keep it here for later.",
+                    t("No saved parties yet"),
+                    body = t("Tap the bookmark on a party to keep it here for later."),
                 )
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),

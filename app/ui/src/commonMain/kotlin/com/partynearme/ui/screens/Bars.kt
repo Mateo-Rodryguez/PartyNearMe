@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Ui
 
 /** The bar on screens opened on top of a tab: a round back button and a title. */
@@ -35,7 +36,7 @@ fun BackBar(ui: Ui, title: String, actions: @Composable RowScope.() -> Unit = {}
         Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = { ui.nav.back() })
+        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), onClick = { ui.nav.back() })
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,

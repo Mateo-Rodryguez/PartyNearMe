@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.Comment
 import com.partynearme.ui.Brand
 import com.partynearme.ui.Paged
@@ -91,7 +92,7 @@ fun CommentsScreen(ui: Ui, postId: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "Comments")
+        BackBar(ui, t("Comments"))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
         Box(Modifier.weight(1f)) {
             when {
@@ -99,8 +100,8 @@ fun CommentsScreen(ui: Ui, postId: String) {
                 paged.items.isEmpty() && paged.error != null -> Message(paged.error!!) { paged.refresh() }
                 paged.items.isEmpty() -> EmptyState(
                     PartyIcons.ChatBubbleOutline,
-                    "No comments yet",
-                    body = "Start the conversation.",
+                    t("No comments yet"),
+                    body = t("Start the conversation."),
                 )
                 else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
@@ -122,7 +123,7 @@ fun CommentsScreen(ui: Ui, postId: String) {
             TextField(
                 value = draft,
                 onValueChange = { draft = it.take(1000) },
-                placeholder = { Text("Add a comment…") },
+                placeholder = { Text(t("Add a comment…")) },
                 maxLines = 4,
                 shape = RoundedCornerShape(24.dp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -139,10 +140,10 @@ fun CommentsScreen(ui: Ui, postId: String) {
             Box(
                 Modifier.padding(start = 8.dp, bottom = 4.dp).size(48.dp).clip(CircleShape)
                     .background(if (canSend) Brand.gradient else SolidBrush(MaterialTheme.colorScheme.surfaceContainerHigh))
-                    .clickable(enabled = canSend, onClickLabel = "Post comment", onClick = ::send),
+                    .clickable(enabled = canSend, onClickLabel = t("Post comment"), onClick = ::send),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, "Post comment", Modifier.size(20.dp),
+                Icon(Icons.AutoMirrored.Filled.Send, t("Post comment"), Modifier.size(20.dp),
                     tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -151,8 +152,8 @@ fun CommentsScreen(ui: Ui, postId: String) {
     deleting?.let { c ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete comment?") },
-            text = { Text("It disappears for everyone.") },
+            title = { Text(t("Delete comment?")) },
+            text = { Text(t("It disappears for everyone.")) },
             confirmButton = {
                 TextButton(onClick = {
                     deleting = null
@@ -161,9 +162,9 @@ fun CommentsScreen(ui: Ui, postId: String) {
                             .onSuccess { paged.remove { it.id == c.id } }
                             .onFailure { ui.toast(it.userMessage) }
                     }
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("Cancel")) } },
         )
     }
 }
@@ -192,7 +193,7 @@ private fun CommentRow(c: Comment, mine: Boolean, onAuthor: () -> Unit, onDelete
                 )
                 Text(
                     if (c.status == "visible") timeAgo(c.createdAt)
-                    else "Only you can see this. It was hidden for breaking the community rules.",
+                    else t("Only you can see this. It was hidden for breaking the community rules."),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (c.status == "visible") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                 )
@@ -200,10 +201,10 @@ private fun CommentRow(c: Comment, mine: Boolean, onAuthor: () -> Unit, onDelete
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (c.canDelete) {
-                DropdownMenuItem(text = { Text("Delete comment") }, onClick = { menu = false; onDelete() })
+                DropdownMenuItem(text = { Text(t("Delete comment")) }, onClick = { menu = false; onDelete() })
             }
             if (!mine) {
-                DropdownMenuItem(text = { Text("Report comment") }, onClick = { menu = false; onReport() })
+                DropdownMenuItem(text = { Text(t("Report comment")) }, onClick = { menu = false; onReport() })
             }
         }
     }

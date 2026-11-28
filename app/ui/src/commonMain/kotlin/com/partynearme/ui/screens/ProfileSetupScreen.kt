@@ -19,9 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.partynearme.ui.Wordmark
 import com.partynearme.core.PartyNearMe
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.OwnProfile
+import com.partynearme.ui.Wordmark
 import com.partynearme.ui.attempt
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
@@ -43,12 +44,12 @@ fun ProfileSetupScreen(app: PartyNearMe, profile: OwnProfile, onDone: (OwnProfil
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         Wordmark(size = 30.sp)
-        Text("Pick a username", style = MaterialTheme.typography.headlineMedium)
-        Text("It's how people find you and see who posted.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("Pick a username"), style = MaterialTheme.typography.headlineMedium)
+        Text(t("It's how people find you and see who posted."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         PartyField(
             value = username,
             onValueChange = { username = it.lowercase().filter { c -> c.isLetterOrDigit() || c == '_' || c == '.' }.take(30) },
-            label = "Username",
+            label = t("Username"),
             prefix = "@",
             supportingText = "3 to 30 letters, numbers, _ or .",
             isError = username.isNotEmpty() && !valid,
@@ -56,11 +57,11 @@ fun ProfileSetupScreen(app: PartyNearMe, profile: OwnProfile, onDone: (OwnProfil
         PartyField(
             value = displayName,
             onValueChange = { displayName = it.take(60) },
-            label = "Your name (optional)",
+            label = t("Your name (optional)"),
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         PrimaryButton(
-            "Continue",
+            t("Continue"),
             enabled = valid || busy,
             busy = busy,
             modifier = Modifier.fillMaxWidth(),
@@ -75,6 +76,6 @@ fun ProfileSetupScreen(app: PartyNearMe, profile: OwnProfile, onDone: (OwnProfil
                 }
             },
         )
-        TextButton(onClick = { scope.launch { app.signOut() } }) { Text("Sign out") }
+        TextButton(onClick = { scope.launch { app.signOut() } }) { Text(t("Sign out")) }
     }
 }

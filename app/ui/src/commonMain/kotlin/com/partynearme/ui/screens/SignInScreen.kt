@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.partynearme.core.PartyNearMe
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
 import com.partynearme.ui.Platform
 import com.partynearme.ui.Wordmark
@@ -100,34 +101,36 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
             Spacer(Modifier.height(48.dp))
             Wordmark(size = 40.sp)
             if (checkEmail || resetSent) {
-                Text("Check your inbox", style = MaterialTheme.typography.headlineSmall)
+                Text(t("Check your inbox"), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     if (resetSent) {
-                        "If $email has an account, we sent it a link to choose a new password. Open it on this phone, " +
-                            "then come back and sign in."
+                        t(
+                            "If {email} has an account, we sent it a link to choose a new password. Open it on this phone, then come back and sign in.",
+                            "email" to email,
+                        )
                     } else {
-                        "We sent a link to $email. Tap it, then come back and sign in."
+                        t("We sent a link to {email}. Tap it, then come back and sign in.", "email" to email)
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                PrimaryButton("Back to sign in", {
+                PrimaryButton(t("Back to sign in"), {
                     checkEmail = false; resetSent = false; resetting = false; creating = false; password = ""
                 }, Modifier.fillMaxWidth())
                 return@Column
             }
             Text(
                 when {
-                    resetting -> "Forgot your password?"
-                    creating -> "Join the party."
-                    else -> "Find the party.\nShare the night."
+                    resetting -> t("Forgot your password?")
+                    creating -> t("Join the party.")
+                    else -> t("Find the party.\nShare the night.")
                 },
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
                 when {
-                    resetting -> "Enter your email and we'll send you a link to choose a new one."
-                    creating -> "Create your account to see what's on near you."
-                    else -> "Sign in to see what's on near you tonight."
+                    resetting -> t("Enter your email and we'll send you a link to choose a new one.")
+                    creating -> t("Create your account to see what's on near you.")
+                    else -> t("Sign in to see what's on near you tonight.")
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 12.dp),
@@ -135,7 +138,7 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
             PartyField(
                 value = email,
                 onValueChange = { email = it },
-                label = "Email",
+                label = t("Email"),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = if (resetting) ImeAction.Go else ImeAction.Next,
@@ -145,24 +148,24 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
             if (!resetting) PartyField(
                 value = password,
                 onValueChange = { password = it },
-                label = "Password",
+                label = t("Password"),
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (ready) submit() }),
-                supportingText = if (creating) "At least 8 characters" else null,
+                supportingText = if (creating) t("At least 8 characters") else null,
                 trailing = {
-                    TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Hide" else "Show") }
+                    TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) t("Hide") else t("Show")) }
                 },
             )
             if (!creating && !resetting) {
-                TextButton(onClick = { resetting = true; error = null }, Modifier.align(Alignment.End)) { Text("Forgot password?") }
+                TextButton(onClick = { resetting = true; error = null }, Modifier.align(Alignment.End)) { Text(t("Forgot password?")) }
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             PrimaryButton(
                 when {
-                    resetting -> "Send reset link"
-                    creating -> "Create account"
-                    else -> "Sign in"
+                    resetting -> t("Send reset link")
+                    creating -> t("Create account")
+                    else -> t("Sign in")
                 },
                 ::submit,
                 Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -171,7 +174,7 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
             )
             if (google && !resetting) {
                 SecondaryButton(
-                    "Continue with Google",
+                    t("Continue with Google"),
                     {
                         busy = true
                         error = null
@@ -193,26 +196,26 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 if (resetting) {
-                    TextButton(onClick = { resetting = false; error = null }) { Text("Back to sign in", fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = { resetting = false; error = null }) { Text(t("Back to sign in"), fontWeight = FontWeight.Bold) }
                 } else {
-                    Text(if (creating) "Already have an account?" else "New here?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (creating) t("Already have an account?") else t("New here?"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { creating = !creating; error = null }) {
-                        Text(if (creating) "Sign in" else "Create an account", fontWeight = FontWeight.Bold)
+                        Text(if (creating) t("Sign in") else t("Create an account"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
             Spacer(Modifier.height(24.dp))
             val legal = rememberLegalLinks(app)
             Text(
-                "Meetbry is for people aged 18 and over. By continuing you agree to our Terms and Privacy policy.",
+                t("Meetbry is for people aged 18 and over. By continuing you agree to our Terms and Privacy policy."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                TextButton(onClick = legal.terms) { Text("Terms") }
-                TextButton(onClick = legal.privacy) { Text("Privacy policy") }
+                TextButton(onClick = legal.terms) { Text(t("Terms")) }
+                TextButton(onClick = legal.privacy) { Text(t("Privacy policy")) }
             }
         }
     }
