@@ -22,7 +22,7 @@ struct InsightsView: View {
         }
         .background(AppBackground())
         .refreshable { await load() }
-        .navigationTitle("Insights")
+        .navigationTitle(t("Insights"))
         .navigationBarTitleDisplayMode(.inline)
         .task { if insights == nil { await load() } }
     }
@@ -44,7 +44,7 @@ struct InsightsView: View {
     @ViewBuilder private func content(_ data: Insights, _ party: Event) -> some View {
         let s = data.summary
         let avg = data.pro?.previous
-        let notYet = "Once the party starts"
+        let notYet = t("Once the party starts")
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Formatting.dayLabel(party.startsAt).uppercased() + " · " + Formatting.clockTime(party.startsAt))
@@ -53,17 +53,17 @@ struct InsightsView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                tile("Going", "\(s.going)", avg.flatMap { InsightsText.versusAverage(s.going, $0.avgGoing) })
-                tile("Checked in", "\(s.checkedIn)",
+                tile(tc("count", "Going"), "\(s.going)", avg.flatMap { InsightsText.versusAverage(s.going, $0.avgGoing) })
+                tile(t("Checked in"), "\(s.checkedIn)",
                      data.started ? avg.flatMap { InsightsText.versusAverage(s.checkedIn, $0.avgCheckedIn) } : notYet)
-                tile("Showed up", s.showUpRate.map(InsightsText.percent) ?? "–",
-                     s.showUpRate != nil ? "of people going" : (data.started ? "Nobody going yet" : notYet))
-                tile("Opened by", "\(s.openedBy)", avg.flatMap { InsightsText.versusAverage(s.openedBy, $0.avgOpenedBy) })
+                tile(t("Showed up"), s.showUpRate.map(InsightsText.percent) ?? "–",
+                     s.showUpRate != nil ? t("of people going") : (data.started ? t("Nobody going yet") : notYet))
+                tile(t("Opened by"), "\(s.openedBy)", avg.flatMap { InsightsText.versusAverage(s.openedBy, $0.avgOpenedBy) })
             }
 
-            card("Reach") {
+            card(t("Reach")) {
                 fact("Saw it in a list", s.seenBy)
-                fact("Interested", s.interested)
+                fact(tc("count", "Interested"), s.interested)
                 if party.isPrivate { fact("Waiting for approval", s.requested) }
                 fact("Saved it", s.saves)
                 fact("Shared from the app", s.shares)
@@ -73,7 +73,7 @@ struct InsightsView: View {
 
             if !data.started && s.checkedIn == 0 {
                 NavigationLink(value: Route.guests(eventId: party.id, title: party.title)) {
-                    Text("Tick guests off on the guest list as they arrive, or they can tap “I'm here” at the party. That's how show-ups and arrival times are counted.")
+                    Text(t("Tick guests off on the guest list as they arrive, or they can tap “I'm here” at the party. That's how show-ups and arrival times are counted."))
                         .font(.footnote)
                         .foregroundStyle(Color.appSecondaryText)
                         .multilineTextAlignment(.leading)
@@ -82,34 +82,34 @@ struct InsightsView: View {
             }
 
             if let pro = data.pro {
-                card("How guests found it") {
+                card(t("How guests found it")) {
                     if pro.sources.isEmpty {
-                        muted("Once people say they're going, you'll see where they came across your party.")
+                        muted(t("Once people say they're going, you'll see where they came across your party."))
                     } else {
                         bars(pro.sources.map { (InsightsText.source($0.source), $0.guests) })
                     }
                     if s.going > 0 {
                         Text(pro.repeatGuests > 0
-                             ? "\(pro.repeatGuests) of \(s.going) going came to one of your earlier parties."
-                             : "Everyone going is new to your parties.")
+                             ? t("{repeat} of {going} going came to one of your earlier parties.", ["repeat": pro.repeatGuests, "going": s.going])
+                             : t("Everyone going is new to your parties."))
                             .font(.subheadline)
                             .foregroundStyle(Color.appText)
                     }
                 }
-                card("When people said yes") {
+                card(t("When people said yes")) {
                     if s.going == 0 {
-                        muted("No one's going yet.")
+                        muted(t("No one's going yet."))
                     } else {
                         bars(pro.rsvpTiming.map { (InsightsText.timing($0.bucket), $0.going) })
                     }
                 }
-                card("Arrivals") {
+                card(t("Arrivals")) {
                     if pro.arrivals.isEmpty {
-                        muted("No check-ins yet.")
+                        muted(t("No check-ins yet."))
                     } else {
                         if let peak = pro.peakArrival, let start = Formatting.date(peak) {
                             let end = start.addingTimeInterval(30 * 60).formatted(.iso8601)
-                            Text("Busiest from \(Formatting.clockTime(peak)) to \(Formatting.clockTime(end))")
+                            Text(t("Busiest from {from} to {to}", ["from": Formatting.clockTime(peak), "to": Formatting.clockTime(end)]))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color.appText)
                         }
@@ -117,9 +117,9 @@ struct InsightsView: View {
                     }
                 }
                 if !pro.previous.events.isEmpty {
-                    card("Your last parties") {
-                        compareRow("Party", "Going", "Here", "Opened", header: true)
-                        compareRow("This one", "\(s.going)", "\(s.checkedIn)", "\(s.openedBy)", bold: true)
+                    card(t("Your last parties")) {
+                        compareRow(t("Party"), tc("count", "Going"), tc("count", "Here"), t("Opened"), header: true)
+                        compareRow(t("This one"), "\(s.going)", "\(s.checkedIn)", "\(s.openedBy)", bold: true)
                         ForEach(pro.previous.events) { prev in
                             NavigationLink(value: Route.insights(eventId: prev.id)) {
                                 compareRow("\(prev.title) · \(Formatting.dayLabel(prev.startsAt))", "\(prev.going)",
@@ -131,7 +131,7 @@ struct InsightsView: View {
                 }
             }
 
-            muted("Counts only: insights never show who did what.")
+            muted(t("Counts only: insights never show who did what."))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
