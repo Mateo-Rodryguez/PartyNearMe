@@ -165,8 +165,24 @@ struct EventView: View {
 
     @ViewBuilder private func actions(_ event: Event) -> some View {
         let tickets = event.ticketUrl.flatMap { URL(string: $0) }
-        let guestList = isHost && event.isPrivate
+        let guestList = isHost && event.status != "draft"
         VStack(spacing: 10) {
+            if InsightsText.canCheckIn(event, myId: app.myId) {
+                Button { checkIn() } label: {
+                    Label("I'm here", systemImage: "mappin.and.ellipse")
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Capsule().fill(Brand.gradient))
+                }
+                .buttonStyle(PressStyle())
+                .disabled(busy)
+            } else if event.checkedInByMe && !isHost {
+                Label("You're checked in", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Color.appAccent)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
             HStack(spacing: 10) {
                 if event.isPublished {
                     NavigationLink(value: Route.invite(eventId: event.id, title: event.title)) {
@@ -213,7 +229,29 @@ struct EventView: View {
                     .background(Capsule().fill(Color.appRaised))
                 }
                 .buttonStyle(.plain)
+                NavigationLink(value: Route.insights(eventId: event.id)) {
+                    pill("Insights", systemImage: "chart.bar.fill")
+                }
+                .buttonStyle(PressStyle())
             }
+        }
+    }
+
+    private func checkIn() {
+        guard !busy else { return }
+        busy = true
+        Task {
+            if let here = await app.location.current() {
+                do {
+                    event = try await app.api.checkIn(id, lat: here.latitude, lng: here.longitude)
+                    app.show("You're checked in")
+                } catch {
+                    app.show(error.userMessage)
+                }
+            } else {
+                app.show("Allow location so we can see you're at the party")
+            }
+            busy = false
         }
     }
 

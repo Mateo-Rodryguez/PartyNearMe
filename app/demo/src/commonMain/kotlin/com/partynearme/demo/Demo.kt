@@ -51,6 +51,7 @@ object Demo {
             "inbox" -> nav.select(Tab.Chat)
             "chat" -> { nav.select(Tab.Chat); nav.open(Route.Chat("c1", "@sam")) }
             "guests" -> { nav.select(Tab.Nearby); nav.open(Route.Guests("e1", "Rooftop Sunset Party")) }
+            "insights" -> { nav.select(Tab.Nearby); nav.open(Route.Insights("e1")) }
             "party-chat" -> { nav.select(Tab.Chat); nav.open(Route.Chat("c3", "Rooftop Sunset Party")) }
             "profile" -> nav.select(Tab.Me)
             "user" -> nav.open(Route.User(SAM))
@@ -272,6 +273,20 @@ private object FakeApi {
         path == "/events/nearby" -> HttpStatusCode.OK to """{"events":[${events.joinToString(",")}],"next_cursor":null}"""
         path.matches(Regex("/events/[^/]+/posts")) -> HttpStatusCode.OK to """{"posts":[$feedPosts],"next_cursor":null}"""
         path.endsWith("/guests") -> HttpStatusCode.OK to """{"requested":[$alex],"going":[$sam,$mateo]}"""
+        path.endsWith("/check-in") -> HttpStatusCode.NoContent to ""
+        path.endsWith("/insights") -> HttpStatusCode.OK to """{"tier":"free","pro_included":true,"started":true,
+            "summary":{"seen_by":180,"opened_by":64,"saves":9,"shares":5,"link_opens":31,"invites_sent":12,"going":42,
+              "interested":15,"requested":1,"checked_in":31,"show_up_rate":0.738},
+            "pro":{"rsvp_timing":[{"bucket":"over_3_weeks","going":2},{"bucket":"1_3_weeks","going":9},
+              {"bucket":"2_7_days","going":14},{"bucket":"1_2_days","going":8},{"bucket":"last_day","going":9}],
+              "arrivals":[{"at":"${ago(3.hours)}","count":4},{"at":"${ago(150.minutes)}","count":12},
+              {"at":"${ago(2.hours)}","count":9},{"at":"${ago(90.minutes)}","count":6}],
+              "peak_arrival":"${ago(150.minutes)}",
+              "sources":[{"source":"invite","guests":14},{"source":"for_you","guests":12},{"source":"nearby","guests":9},
+              {"source":"other","guests":7}],
+              "repeat_guests":11,
+              "previous":{"events":[{"id":"e2","title":"Warehouse Techno","starts_at":"${ago(7.days)}","going":30,
+                "checked_in":22,"opened_by":50}],"avg_going":30,"avg_checked_in":22,"avg_opened_by":50}}}"""
         path.endsWith("/tags/me") -> HttpStatusCode.NoContent to ""
         path.endsWith("/invites") -> HttpStatusCode.OK to """{"sent":2,"skipped":0}"""
         path.startsWith("/events/") -> HttpStatusCode.OK to events.first()

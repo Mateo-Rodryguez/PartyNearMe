@@ -4,6 +4,9 @@ import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Event as Party, Post } from '#lib/api/types.js';
 import { count, coverFor, eventTime, nameOf } from '#lib/format.js';
+import { t } from '#lib/i18n/index.js';
+import { canCheckIn } from '#lib/insights.js';
+import { currentLocation } from '#lib/location.js';
 import { usePaged } from '#lib/paged.js';
 import { session } from '#lib/session.js';
 import { partyLink, share } from '#lib/share.js';
@@ -44,6 +47,24 @@ export default function EventPage() {
 			if (updated.my_rsvp === 'requested') toast.show('Asked the host');
 		} catch (e) {
 			toast.show(e instanceof Error ? e.message : "Couldn't save that");
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function checkIn() {
+		if (!event) return;
+		setBusy(true);
+		try {
+			const here = await currentLocation();
+			if (!here) {
+				toast.show(t("Allow location so we can see you're at the party"));
+				return;
+			}
+			setEvent(await api.checkIn(event.id, here));
+			toast.show(t("You're checked in"));
+		} catch (e) {
+			toast.show(e instanceof Error ? e.message : t("Couldn't check you in"));
 		} finally {
 			setBusy(false);
 		}
@@ -155,6 +176,17 @@ export default function EventPage() {
 							</div>
 						</div>
 
+						{canCheckIn(event, session.userId) && (
+							<button className="btn primary block" disabled={busy} onClick={checkIn}>
+								<Icon name="place_check" size={20} /> {t("I'm here")}
+							</button>
+						)}
+						{event.checked_in_by_me && event.organiser.id !== session.userId && (
+							<p className={s.checkedIn}>
+								<Icon name="check" size={18} /> {t("You're checked in")}
+							</p>
+						)}
+
 						{(event.status === 'published' || event.chat_id) && (
 							<div className={s['host-actions']}>
 								{event.status === 'published' && (
@@ -179,6 +211,11 @@ export default function EventPage() {
 									Guest list{event.requested_count ? ` (${event.requested_count} waiting)` : ''}
 								</Link>
 							</div>
+						)}
+						{isHost && event.status !== 'draft' && (
+							<Link className="btn outline block" to={`/e/${event.id}/insights`}>
+								<Icon name="insights" size={18} /> {t('Insights')}
+							</Link>
 						)}
 						{isHost && event.status === 'published' && (
 							<ShareLinkCard event={event} onChange={(token) => setEvent({ ...event, share_token: token })} />

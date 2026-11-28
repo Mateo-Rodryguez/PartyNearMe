@@ -119,6 +119,8 @@ export interface Event {
 	friends_going?: Person[];
 	friends_going_count?: number;
 	chat_id?: string | null;
+	/** You've been checked in at the party (by the host, or your own "I'm here"). */
+	checked_in_by_me?: boolean;
 	created_at: string;
 	distance_m?: number | null;
 	/** Why For you recommends it, ready to show; only from GET /events/for-you. */
@@ -313,9 +315,52 @@ export interface EventUpdate {
 	status?: 'published' | 'cancelled';
 }
 
+export interface Guest extends Person {
+	/** Ticked off at the door, or checked in themselves. */
+	checked_in?: boolean;
+}
+
 export interface GuestList {
 	requested: Person[];
-	going: Person[];
+	going: Guest[];
+}
+
+export type RsvpTiming = 'over_3_weeks' | '1_3_weeks' | '2_7_days' | '1_2_days' | 'last_day';
+export type GuestSource = 'invite' | 'for_you' | 'nearby' | 'feed' | 'profile' | 'search' | 'saved' | 'other';
+
+/** How a party did, for its host (docs/host-insights.md). Counts only. */
+export interface Insights {
+	tier: 'free' | 'pro';
+	pro_included: boolean;
+	started: boolean;
+	summary: {
+		seen_by: number;
+		opened_by: number;
+		saves: number;
+		shares: number;
+		link_opens: number;
+		invites_sent: number;
+		going: number;
+		interested: number;
+		requested: number;
+		checked_in: number;
+		/** 0 to 1; null before the party starts or with nobody going. */
+		show_up_rate: number | null;
+	};
+	/** The deeper sections; null when the host's tier doesn't include them. */
+	pro: {
+		rsvp_timing: { bucket: RsvpTiming; going: number }[];
+		arrivals: { at: string; count: number }[];
+		peak_arrival: string | null;
+		sources: { source: GuestSource; guests: number }[];
+		repeat_guests: number;
+		previous: {
+			events: { id: string; title: string; starts_at: string; going: number; checked_in: number; opened_by: number }[];
+			avg_going: number | null;
+			avg_checked_in: number | null;
+			avg_opened_by: number | null;
+		};
+	} | null;
 }
 
 /** What people can tell us; the same kinds as the apps (FeedbackKind). */

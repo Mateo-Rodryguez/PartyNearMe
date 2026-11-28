@@ -40,8 +40,10 @@ sealed interface Route {
     data object Blocked : Route
     /** Picking people to invite to a party; each gets the invite in a chat. */
     data class Invite(val eventId: String, val eventTitle: String) : Route
-    /** A private party's requests and guests, for its host. */
+    /** A party's requests and guests, for its host, with door check-in. */
     data class Guests(val eventId: String, val eventTitle: String) : Route
+    /** How a party did, for its host. */
+    data class Insights(val eventId: String) : Route
     /** Telling us what you love, what isn't working, or an idea, from settings. */
     data object Feedback : Route
     /** What Meetbry does to keep people safe, from settings. */

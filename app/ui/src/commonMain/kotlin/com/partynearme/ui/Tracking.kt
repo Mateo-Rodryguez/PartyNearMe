@@ -33,6 +33,7 @@ fun screenName(route: Route?, tab: Tab): String = when (route) {
     Route.Blocked -> "blocked"
     is Route.Invite -> "invite"
     is Route.Guests -> "guest_list"
+    is Route.Insights -> "party_insights"
     Route.Feedback -> "feedback"
     Route.Safety -> "safety"
 }

@@ -15,10 +15,13 @@ import com.partynearme.core.model.EventList
 import com.partynearme.core.model.EventPage
 import com.partynearme.core.model.EventUpdate
 import com.partynearme.core.model.ForYouPage
+import com.partynearme.core.model.CheckInAt
 import com.partynearme.core.model.GuestList
+import com.partynearme.core.model.Insights
 import com.partynearme.core.model.Interaction
 import com.partynearme.core.model.Interest
 import com.partynearme.core.model.InviteResult
+import com.partynearme.core.model.LatLng
 import com.partynearme.core.model.ListedPerson
 import com.partynearme.core.model.Message
 import com.partynearme.core.model.MessagePage
@@ -189,7 +192,15 @@ class ApiClient(
             contentType(ContentType.Application.Json)
             setBody("""{"interest_id":null}""")
         }
-    /** Who asked to come and who's going, for the host of a private party. */
+    /** How the party did, for its host. */
+    suspend fun insights(id: String): Insights = call(HttpMethod.Get, "/events/${id.path()}/insights")
+    /** "I'm here": only near the venue while the party is on. */
+    suspend fun checkIn(id: String, at: LatLng): Event =
+        call(HttpMethod.Put, "/events/${id.path()}/check-in") { json(CheckInAt(at.lat, at.lng)) }
+    /** The host ticks a guest off at the door, or takes the tick back. */
+    suspend fun setGuestCheckIn(id: String, userId: String, arrived: Boolean) =
+        callUnit(if (arrived) HttpMethod.Put else HttpMethod.Delete, "/events/${id.path()}/guests/${userId.path()}/check-in")
+    /** Who asked to come and who's going, for the host. */
     suspend fun guests(id: String): GuestList = call(HttpMethod.Get, "/events/${id.path()}/guests")
     suspend fun approveGuest(id: String, userId: String) =
         callUnit(HttpMethod.Post, "/events/${id.path()}/guests/${userId.path()}/approve")

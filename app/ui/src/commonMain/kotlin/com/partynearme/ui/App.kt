@@ -75,6 +75,7 @@ import com.partynearme.ui.screens.BlockedScreen
 import com.partynearme.ui.screens.ChatScreen
 import com.partynearme.ui.screens.CommentsScreen
 import com.partynearme.ui.screens.EditEventScreen
+import com.partynearme.ui.screens.InsightsScreen
 import com.partynearme.ui.screens.EmptyState
 import com.partynearme.ui.screens.EventScreen
 import com.partynearme.ui.screens.FeedScreen
@@ -278,6 +279,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                 Route.Blocked -> BlockedScreen(ui)
                 is Route.Invite -> InviteScreen(ui, route.eventId, route.eventTitle)
                 is Route.Guests -> GuestListScreen(ui, route.eventId, route.eventTitle)
+                is Route.Insights -> InsightsScreen(ui, route.eventId)
                 Route.Feedback -> FeedbackScreen(ui)
                 Route.Safety -> SafetyScreen(ui)
                 null -> when (nav.tab) {

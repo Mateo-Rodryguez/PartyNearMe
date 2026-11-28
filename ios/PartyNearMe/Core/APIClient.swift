@@ -67,6 +67,12 @@ protocol PartyAPI: AnyObject {
     /// The cover shows once the server has checked the photo.
     func setCover(_ eventId: String, uploadId: String) async throws
     func removeCover(_ eventId: String) async throws
+    /// How the party did, for its host.
+    func insights(_ eventId: String) async throws -> Insights
+    /// "I'm here": only near the venue while the party is on.
+    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event
+    /// The host ticks a guest off at the door, or takes the tick back.
+    func setGuestCheckIn(_ eventId: String, userId: String, arrived: Bool) async throws
     /// Host only: a new invite link (the old one and its QR code stop working at once), or nil to turn it off.
     func setShareLink(_ eventId: String, on: Bool) async throws -> String?
     func guests(_ eventId: String) async throws -> GuestList
@@ -346,6 +352,16 @@ final class APIClient: PartyAPI {
     }
 
     func guests(_ eventId: String) async throws -> GuestList { try await call("GET", "/events/\(eventId.pathEscaped)/guests") }
+
+    func insights(_ eventId: String) async throws -> Insights { try await call("GET", "/events/\(eventId.pathEscaped)/insights") }
+
+    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event {
+        try await call("PUT", "/events/\(eventId.pathEscaped)/check-in", body: CheckInBody(lat: lat, lng: lng))
+    }
+
+    func setGuestCheckIn(_ eventId: String, userId: String, arrived: Bool) async throws {
+        try await callUnit(arrived ? "PUT" : "DELETE", "/events/\(eventId.pathEscaped)/guests/\(userId.pathEscaped)/check-in")
+    }
 
     func approveGuest(_ eventId: String, userId: String) async throws {
         try await callUnit("POST", "/events/\(eventId.pathEscaped)/guests/\(userId.pathEscaped)/approve")

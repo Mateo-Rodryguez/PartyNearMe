@@ -124,6 +124,13 @@ const errorText: Record<Exclude<Locale, "en">, Record<string, string>> = {
     "Not allowed": "No permitido",
     "Request is invalid": "La solicitud no es válida",
     "Something went wrong": "Algo salió mal",
+    "They're not on the guest list": "Esa persona no está en la lista de invitados",
+    "Check-in opens two hours before the party": "El registro de llegada se abre dos horas antes de la fiesta",
+    "You're the host": "Tú eres quien organiza",
+    "This party isn't on": "Esta fiesta no está activa",
+    "Say you're going first": "Primero confirma que vas",
+    "You can check in while the party is on": "Puedes registrar tu llegada mientras la fiesta está en curso",
+    "You need to be at the party to check in": "Tienes que estar en la fiesta para registrar tu llegada",
   },
 };
 

@@ -261,6 +261,8 @@ data class Event(
     @SerialName("friends_going_count") val friendsGoingCount: Int = 0,
     /** The party's group chat, when you're in it (the host and people going). */
     @SerialName("chat_id") val chatId: String? = null,
+    /** You've been checked in at the party (by the host, or your own "I'm here"). */
+    @SerialName("checked_in_by_me") val checkedInByMe: Boolean = false,
     @SerialName("created_at") val createdAt: String,
     @SerialName("distance_m") val distanceM: Int? = null,
     /** Why For you recommends it, ready to show; only on GET /events/for-you. */
@@ -383,9 +385,28 @@ data class Conversation(
     @SerialName("last_message_at") val lastMessageAt: String? = null,
 )
 
-/** A private party's guest list, for its host. */
+/** A party's guest list, for its host. */
 @Serializable
-data class GuestList(val requested: List<Person>, val going: List<Person>)
+data class GuestList(val requested: List<Person>, val going: List<Guest>)
+
+/** Someone going, with whether they've arrived. */
+@Serializable
+data class Guest(
+    val id: String,
+    val username: String? = null,
+    @SerialName("display_name") val displayName: String? = null,
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    /** Ticked off at the door, or checked in themselves. */
+    @SerialName("checked_in") val checkedIn: Boolean = false,
+) {
+    val person: Person get() = Person(id, username, displayName, avatarUrl)
+    val name: String get() = person.name
+
+    companion object {
+        fun of(person: Person, checkedIn: Boolean = false) =
+            Guest(person.id, person.username, person.displayName, person.avatarUrl, checkedIn)
+    }
+}
 
 @Serializable
 data class ChatParty(val id: String, val title: String, @SerialName("cover_url") val coverUrl: String? = null)

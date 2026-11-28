@@ -71,6 +71,9 @@ object PartyIcons {
         )
     }
 
+    /** Bar chart, for a party's insights. */
+    val Insights: ImageVector by lazy { icon("Insights", "M5,9.2h3V19H5zM10.6,5h2.8v14h-2.8zM16.2,13H19v6h-2.8z") }
+
     private fun icon(name: String, path: String): ImageVector =
         ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black))

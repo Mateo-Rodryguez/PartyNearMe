@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A private party's guest list, for its host: people asking to join (let in or
-/// decline) and people going (take them off).
+/// A party's guest list, for its host: people asking to join (let in or decline)
+/// and people going (tick them off at the door, or take them off).
 struct GuestListView: View {
     @Environment(AppModel.self) private var app
     let eventId: String
@@ -19,37 +19,49 @@ struct GuestListView: View {
     var body: some View {
         List {
             if let guests {
-                Section {
-                    if guests.requested.isEmpty {
-                        Text("No one is waiting.").foregroundStyle(Color.appSecondaryText)
-                    }
-                    ForEach(guests.requested) { person in
-                        GuestRow(person: person) {
-                            Button("Decline") { decline(person) }
-                                .buttonStyle(.bordered)
-                                .tint(Color.appSecondaryText)
-                            Button("Let in") { approve(person) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Color.appAccent)
+                if !guests.requested.isEmpty || guests.going.isEmpty {
+                    Section {
+                        if guests.requested.isEmpty {
+                            Text("No one is waiting.").foregroundStyle(Color.appSecondaryText)
                         }
+                        ForEach(guests.requested) { person in
+                            GuestRow(person: person) {
+                                Button("Decline") { decline(person) }
+                                    .buttonStyle(.bordered)
+                                    .tint(Color.appSecondaryText)
+                                Button("Let in") { approve(person) }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(Color.appAccent)
+                            }
+                        }
+                    } header: {
+                        Text("Asking to join · \(guests.requested.count)")
                     }
-                } header: {
-                    Text("Asking to join · \(guests.requested.count)")
                 }
                 Section {
                     if guests.going.isEmpty {
-                        Text("No one yet. People you let in show up here.").foregroundStyle(Color.appSecondaryText)
+                        Text("No one yet. People going show up here.").foregroundStyle(Color.appSecondaryText)
                     }
-                    ForEach(guests.going) { person in
-                        GuestRow(person: person) { EmptyView() }
-                            .swipeActions {
-                                Button("Remove", role: .destructive) { removing = person }
+                    ForEach(guests.going) { guest in
+                        GuestRow(person: guest.person) {
+                            if guest.checkedIn {
+                                Button { setArrived(guest, false) } label: { Label("Here", systemImage: "checkmark") }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(Color.appAccent)
+                            } else {
+                                Button("Arrived?") { setArrived(guest, true) }
+                                    .buttonStyle(.bordered)
+                                    .tint(Color.appSecondaryText)
                             }
+                        }
+                        .swipeActions {
+                            Button("Remove", role: .destructive) { removing = guest.person }
+                        }
                     }
                 } header: {
-                    Text("Going · \(guests.going.count)")
+                    Text("Going · \(guests.going.count) · \(guests.going.filter(\.checkedIn).count) here")
                 } footer: {
-                    Text("Swipe left on someone to take them off the list.")
+                    Text("Tick people off as they arrive, for your insights. Swipe left on someone to take them off the list.")
                 }
             } else if let error {
                 ListMessage(text: error) { Task { await load() } }
@@ -87,7 +99,7 @@ struct GuestListView: View {
         let before = guests
         withAnimation {
             guests?.requested.removeAll { $0.id == person.id }
-            guests?.going.insert(person, at: 0)
+            guests?.going.insert(Guest(person), at: 0)
         }
         Task {
             do {
@@ -109,6 +121,12 @@ struct GuestListView: View {
         let before = guests
         withAnimation { guests?.going.removeAll { $0.id == person.id } }
         send(before) { try await app.api.removeGuest(eventId, userId: person.id) }
+    }
+
+    private func setArrived(_ guest: Guest, _ arrived: Bool) {
+        let before = guests
+        if let index = guests?.going.firstIndex(where: { $0.id == guest.id }) { guests?.going[index].checkedIn = arrived }
+        send(before) { try await app.api.setGuestCheckIn(eventId, userId: guest.id, arrived: arrived) }
     }
 
     /// Runs the change on the server, putting the list back if it fails.

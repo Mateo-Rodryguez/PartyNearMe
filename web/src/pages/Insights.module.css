@@ -1,0 +1,141 @@
+.page {
+	display: grid;
+	gap: 16px;
+	padding: 8px 16px 32px;
+}
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+@media (min-width: 640px) {
+	.tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+.tile {
+	display: grid;
+	gap: 2px;
+	align-content: start;
+	padding: 14px;
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+.value {
+	font-size: 28px;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+}
+.label {
+	font-weight: 600;
+}
+.tileNote {
+	font-size: 12px;
+	color: var(--on-surface-variant);
+}
+.card {
+	display: grid;
+	gap: 12px;
+	padding: 16px;
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+.card h3 {
+	margin: 0;
+	font-size: 16px;
+}
+.facts {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+}
+.facts div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+.facts dt {
+	color: var(--on-surface-variant);
+}
+.facts dd {
+	margin: 0;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.note {
+	font-size: 14px;
+}
+.hint a {
+	color: var(--primary);
+	font-weight: 600;
+}
+.small {
+	font-size: 13px;
+}
+.bars {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.bars li {
+	display: grid;
+	grid-template-columns: minmax(0, 11em) 1fr 2.5em;
+	align-items: center;
+	gap: 10px;
+	font-size: 14px;
+}
+.barLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.track {
+	height: 10px;
+}
+.bar {
+	display: block;
+	height: 100%;
+	min-width: 4px;
+	border-radius: 0 4px 4px 0;
+	background: var(--primary);
+}
+.barValue {
+	text-align: right;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.scroll {
+	overflow-x: auto;
+}
+.scroll table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+}
+.scroll th,
+.scroll td {
+	padding: 6px 8px;
+	text-align: right;
+	border-bottom: 1px solid var(--outline-variant);
+	white-space: nowrap;
+}
+.scroll th[scope='row'],
+.scroll thead th:first-child {
+	text-align: left;
+	font-weight: 600;
+}
+.scroll thead th {
+	font-weight: 600;
+	color: var(--on-surface-variant);
+}
+.scroll th[scope='row'] a {
+	color: var(--primary);
+}
+.current th,
+.current td {
+	font-weight: 800;
+}

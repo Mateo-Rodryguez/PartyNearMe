@@ -55,6 +55,8 @@ export const event = z.object({
   friends_going_count: z.number().int(),
   /** The party's group chat, when the viewer is in it (the host and people going). */
   chat_id: z.guid().nullable(),
+  /** The viewer has been checked in at the party (by the host, or their own "I'm here"). */
+  checked_in_by_me: z.boolean(),
   created_at: z.date(),
 });
 type Event = z.infer<typeof event>;
@@ -122,6 +124,16 @@ const nearbyQuery = z.object({
 const eventParams = z.object({ id: z.guid() });
 const guestParams = z.object({ id: z.guid(), userId: z.guid() });
 
+/** Someone going, with whether they've arrived. */
+const guest = person.extend({ checked_in: z.boolean() });
+
+/** How close to the venue "I'm here" works, allowing for indoor GPS. */
+const CHECK_IN_RADIUS_M = 400;
+/** How long before the start guests can check themselves in. */
+const SELF_CHECK_IN_EARLY_MS = 30 * 60 * 1000;
+/** How long before the start the host can tick people off. */
+const CHECK_IN_EARLY_MS = 2 * 60 * 60 * 1000;
+
 /** Most guests the guest list returns. */
 const MAX_GUESTS = 1000;
 const noContent = { 204: z.null() };
@@ -177,7 +189,8 @@ export const eventSelect = (tx: Tx, me: string, base: string | undefined) => tx`
   ) as friends_going,
   (select count(*)::int from ${friendsGoing(tx, me)}) as friends_going_count,
   (select c.id from public.conversations c join public.conversation_members cm on cm.conversation_id = c.id
-   where c.event_id = e.id and cm.user_id = ${me}) as chat_id
+   where c.event_id = e.id and cm.user_id = ${me}) as chat_id,
+  exists (select 1 from public.check_ins ci where ci.event_id = e.id and ci.user_id = ${me}) as checked_in_by_me
 `;
 
 /**
@@ -420,22 +433,95 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
   app.get("/events/:id/guests", {
     schema: {
       params: eventParams,
-      response: { 200: z.object({ requested: z.array(person), going: z.array(person) }) },
+      response: { 200: z.object({ requested: z.array(person), going: z.array(guest) }) },
     },
   }, async (request) => {
     const me = request.userId;
     await ownEvent(me, request.params.id);
-    const rows = await asUser(db, me, (tx) => tx<(z.infer<typeof person> & { status: string })[]>`
+    const rows = await asUser(db, me, (tx) => tx<(z.infer<typeof guest> & { status: string })[]>`
       select r.status, p.id, p.username, p.display_name,
-             ${pictureUrl(tx, mediaBaseUrl, "p.avatar_variants", "150")} as avatar_url
+             ${pictureUrl(tx, mediaBaseUrl, "p.avatar_variants", "150")} as avatar_url,
+             exists (select 1 from public.check_ins ci where ci.event_id = r.event_id and ci.user_id = r.user_id)
+               as checked_in
       from public.rsvps r join public.profiles p on p.id = r.user_id
       where r.event_id = ${request.params.id} and r.status in ('requested', 'going')
       order by r.created_at
       limit ${MAX_GUESTS}
     `);
-    const pick = (status: string) =>
-      rows.filter((r) => r.status === status).map((r) => ({ id: r.id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_url }));
-    return { requested: pick("requested"), going: pick("going") };
+    const people = (status: string) => rows.filter((r) => r.status === status);
+    return {
+      requested: people("requested").map(({ id, username, display_name, avatar_url }) => ({ id, username, display_name, avatar_url })),
+      going: people("going").map(({ id, username, display_name, avatar_url, checked_in }) => ({ id, username, display_name, avatar_url, checked_in })),
+    };
+  });
+
+  /**
+   * The host ticks a guest off at the door. Only people on the list (going),
+   * and not long before the party, so arrival times mean something.
+   */
+  app.put("/events/:id/guests/:userId/check-in", {
+    schema: { params: guestParams, response: noContent },
+  }, async (request, reply) => {
+    const { id, userId } = request.params;
+    await ownEvent(request.userId, id);
+    const [row] = await db`
+      select e.starts_at, exists (select 1 from public.rsvps r
+                                  where r.event_id = e.id and r.user_id = ${userId} and r.status = 'going') as going
+      from public.events e where e.id = ${id}
+    `;
+    if (!row?.going) throw new HttpError(404, "They're not on the guest list");
+    if ((row.starts_at as Date).getTime() - Date.now() > CHECK_IN_EARLY_MS) {
+      throw new HttpError(409, "Check-in opens two hours before the party");
+    }
+    await db`
+      insert into public.check_ins (event_id, user_id, method) values (${id}, ${userId}, 'host')
+      on conflict do nothing
+    `;
+    return reply.status(204).send(null);
+  });
+
+  /** The host takes a tick back, for a mistap. */
+  app.delete("/events/:id/guests/:userId/check-in", {
+    schema: { params: guestParams, response: noContent },
+  }, async (request, reply) => {
+    await ownEvent(request.userId, request.params.id);
+    await db`delete from public.check_ins where event_id = ${request.params.id} and user_id = ${request.params.userId}`;
+    return reply.status(204).send(null);
+  });
+
+  /**
+   * A guest's own "I'm here": only for people going, while the party is on,
+   * and from close to the venue, so the host's show-up count stays honest.
+   */
+  app.put("/events/:id/check-in", {
+    schema: {
+      params: eventParams,
+      body: z.object({ lat, lng }).strict(),
+      response: { 200: event },
+    },
+  }, async (request) => {
+    const me = request.userId;
+    const { id } = request.params;
+    const [row] = await asUser(db, me, (tx) => tx`
+      select e.status, e.organiser_id, e.starts_at, coalesce(e.ends_at, e.starts_at + interval '8 hours') as ends_at,
+             extensions.st_distance(e.location, ${point(tx, request.body.lat, request.body.lng)})::int as distance_m,
+             (select r.status from public.rsvps r where r.event_id = e.id and r.user_id = ${me}) as my_rsvp
+      from public.events e where e.id = ${id}
+    `);
+    if (!row) throw new HttpError(404, "Event not found");
+    if (row.organiser_id === me) throw new HttpError(400, "You're the host");
+    if (row.status !== "published") throw new HttpError(409, "This party isn't on");
+    if (row.my_rsvp !== "going") throw new HttpError(409, "Say you're going first");
+    const now = Date.now();
+    if ((row.starts_at as Date).getTime() - now > SELF_CHECK_IN_EARLY_MS || (row.ends_at as Date).getTime() < now) {
+      throw new HttpError(409, "You can check in while the party is on");
+    }
+    if ((row.distance_m as number) > CHECK_IN_RADIUS_M) throw new HttpError(409, "You need to be at the party to check in");
+    await db`
+      insert into public.check_ins (event_id, user_id, method) values (${id}, ${me}, 'self')
+      on conflict do nothing
+    `;
+    return asUser(db, me, (tx) => loadEvent(tx, me, id));
   });
 
   /** The host lets someone in. Runs as the owner: rsvps are otherwise only writable by the guest. */

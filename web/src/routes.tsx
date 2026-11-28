@@ -9,6 +9,7 @@ import EventPage from './pages/Event.js';
 import Feed from './pages/Feed.js';
 import Feedback from './pages/Feedback.js';
 import Guests from './pages/Guests.js';
+import Insights from './pages/Insights.js';
 import Host from './pages/Host.js';
 import Inbox from './pages/Inbox.js';
 import Invite from './pages/Invite.js';
@@ -71,6 +72,7 @@ export const router = createBrowserRouter([
 					{ path: '/e/:id', element: <Keyed page={EventPage} /> },
 					{ path: '/e/:id/edit', element: <Keyed page={EditEvent} /> },
 					{ path: '/e/:id/guests', element: <Keyed page={Guests} /> },
+					{ path: '/e/:id/insights', element: <Keyed page={Insights} /> },
 					{ path: '/e/:id/invite', element: <Keyed page={Invite} /> },
 					{ path: '/u/:id', element: <UserPage /> },
 					{ path: '/u/:id/followers', element: <UserPage kind="followers" /> },

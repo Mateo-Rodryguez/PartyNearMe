@@ -8,6 +8,8 @@ enum Route: Hashable {
     case people(userId: String, followers: Bool, title: String)
     case event(String)
     case guests(eventId: String, title: String)
+    /// How a party did, for its host.
+    case insights(eventId: String)
     /// A new post at a party, from its page.
     case newPost(eventId: String, title: String)
     case invite(eventId: String, title: String)
@@ -35,6 +37,7 @@ enum Route: Hashable {
         case let .people(_, followers, _): return followers ? "followers" : "following"
         case .event: return "party"
         case .guests: return "guest_list"
+        case .insights: return "party_insights"
         case .newPost: return "new_post"
         case .invite: return "invite"
         case .chat, .chatWith: return "chat"
@@ -96,6 +99,7 @@ private func destination(_ route: Route) -> some View {
     case let .people(userId, followers, title): PeopleListView(userId: userId, followers: followers, title: title)
     case .event(let id): EventView(id: id)
     case let .guests(eventId, title): GuestListView(eventId: eventId, title: title)
+    case let .insights(eventId): InsightsView(eventId: eventId)
     case let .newPost(eventId, title): NewPostView(party: PartyRef(id: eventId, title: title))
     case let .invite(eventId, title): InviteView(eventId: eventId, title: title)
     case let .chat(id, title): ChatView(start: .conversation(id), title: title)

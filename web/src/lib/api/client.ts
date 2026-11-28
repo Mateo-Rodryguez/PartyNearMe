@@ -20,6 +20,7 @@ import type {
 	MyFeedback,
 	ForYouPage,
 	GuestList,
+	Insights,
 	InviteFlyer,
 	NewEvent,
 	Interaction,
@@ -178,12 +179,19 @@ export const api = {
 	/** The cover shows once the server has checked the photo. */
 	setCover: (eventId: string, uploadId: string) => call<void>('PUT', `/events/${id(eventId)}/cover`, { body: { upload_id: uploadId } }),
 	removeCover: (eventId: string) => call<void>('DELETE', `/events/${id(eventId)}/cover`),
-	/** Who asked to come and who's going, for the host of a private party. */
+	/** How the party did, for its host. */
+	insights: (eventId: string) => call<Insights>('GET', `/events/${id(eventId)}/insights`),
+	/** "I'm here": only near the venue while the party is on. */
+	checkIn: (eventId: string, at: { lat: number; lng: number }) => call<Event>('PUT', `/events/${id(eventId)}/check-in`, { body: at }),
+	/** The host ticks a guest off at the door, or takes the tick back. */
+	setGuestCheckIn: (eventId: string, userId: string, arrived: boolean) =>
+		call<void>(arrived ? 'PUT' : 'DELETE', `/events/${id(eventId)}/guests/${id(userId)}/check-in`),
 	/** The party a share link leads to, for someone signed in. */
 	openInvite: (token: string) => call<{ event_id: string }>('GET', `/invites/${id(token)}`),
 	/** Host only: a new share link (the old one stops working), or none. */
 	renewShareLink: (eventId: string) => call<{ share_token: string | null }>('POST', `/events/${id(eventId)}/share-link`),
 	turnOffShareLink: (eventId: string) => call<{ share_token: string | null }>('DELETE', `/events/${id(eventId)}/share-link`),
+	/** Who asked to come and who's going, for the host. */
 	guests: (eventId: string) => call<GuestList>('GET', `/events/${id(eventId)}/guests`),
 	approveGuest: (eventId: string, userId: string) => call<void>('POST', `/events/${id(eventId)}/guests/${id(userId)}/approve`),
 	/** Declines a request, or takes someone off the guest list. */

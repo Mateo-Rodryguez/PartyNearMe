@@ -288,6 +288,8 @@ struct Event: Codable, Equatable, Identifiable {
     var friendsGoingCount: Int
     /// The party's group chat, when you're in it (the host and people going).
     var chatId: String?
+    /// You've been checked in at the party (by the host, or your own "I'm here").
+    var checkedInByMe: Bool = false
     /// The party's invite link token (meetbry.com/i/<token>); only the host sees a private party's.
     var shareToken: String?
     let createdAt: String
@@ -356,6 +358,7 @@ struct Event: Codable, Equatable, Identifiable {
         friendsGoing = try c.decodeIfPresent([Person].self, forKey: .friendsGoing) ?? []
         friendsGoingCount = try c.decodeIfPresent(Int.self, forKey: .friendsGoingCount) ?? 0
         chatId = try c.decodeIfPresent(String.self, forKey: .chatId)
+        checkedInByMe = try c.decodeIfPresent(Bool.self, forKey: .checkedInByMe) ?? false
         shareToken = try c.decodeIfPresent(String.self, forKey: .shareToken)
         createdAt = try c.decode(String.self, forKey: .createdAt)
         distanceM = try c.decodeIfPresent(Int.self, forKey: .distanceM)
@@ -419,10 +422,152 @@ struct EventUpdate: Encodable {
     var status: String?
 }
 
-/// A private party's guest list, for its host.
+/// A party's guest list, for its host.
 struct GuestList: Decodable, Equatable {
     var requested: [Person]
-    var going: [Person]
+    var going: [Guest]
+}
+
+/// Someone going, with whether they've arrived.
+struct Guest: Decodable, Equatable, Identifiable {
+    let id: String
+    var username: String?
+    var displayName: String?
+    var avatarUrl: String?
+    /// Ticked off at the door, or checked in themselves.
+    var checkedIn: Bool
+
+    init(_ person: Person, checkedIn: Bool = false) {
+        id = person.id
+        username = person.username
+        displayName = person.displayName
+        avatarUrl = person.avatarUrl
+        self.checkedIn = checkedIn
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        username = try c.decodeIfPresent(String.self, forKey: .username)
+        displayName = try c.decodeIfPresent(String.self, forKey: .displayName)
+        avatarUrl = try c.decodeIfPresent(String.self, forKey: .avatarUrl)
+        checkedIn = try c.decodeIfPresent(Bool.self, forKey: .checkedIn) ?? false
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, username, displayName, avatarUrl, checkedIn }
+
+    var person: Person { Person(id: id, username: username, displayName: displayName, avatarUrl: avatarUrl) }
+    var name: String { person.name }
+}
+
+// MARK: Insights
+
+/// How a party did, for its host (docs/host-insights.md). Counts only.
+struct Insights: Decodable, Equatable {
+    /// "free" or "pro". Everyone is free for now.
+    var tier: String
+    var proIncluded: Bool
+    /// The party has started, so show-up numbers mean something.
+    var started: Bool
+    var summary: InsightsSummary
+    /// The deeper sections; nil when the host's tier doesn't include them.
+    var pro: ProInsights?
+}
+
+struct InsightsSummary: Decodable, Equatable {
+    var seenBy: Int
+    var openedBy: Int
+    var saves: Int
+    var shares: Int
+    var linkOpens: Int
+    var invitesSent: Int
+    var going: Int
+    var interested: Int
+    var requested: Int
+    var checkedIn: Int
+    /// 0 to 1; nil before the party starts or with nobody going.
+    var showUpRate: Double?
+}
+
+struct ProInsights: Decodable, Equatable {
+    struct Timing: Decodable, Equatable { var bucket: String; var going: Int }
+    struct Arrivals: Decodable, Equatable { var at: String; var count: Int }
+    struct Source: Decodable, Equatable { var source: String; var guests: Int }
+    struct Previous: Decodable, Equatable {
+        var events: [PreviousParty]
+        var avgGoing: Double?
+        var avgCheckedIn: Double?
+        var avgOpenedBy: Double?
+    }
+    struct PreviousParty: Decodable, Equatable, Identifiable {
+        let id: String
+        var title: String
+        var startsAt: String
+        var going: Int
+        var checkedIn: Int
+        var openedBy: Int
+    }
+
+    var rsvpTiming: [Timing]
+    /// Check-ins per half hour.
+    var arrivals: [Arrivals]
+    var peakArrival: String?
+    var sources: [Source]
+    var repeatGuests: Int
+    var previous: Previous
+}
+
+/// Words and rules for party insights, the same on every platform (docs/host-insights.md).
+enum InsightsText {
+    static func timing(_ bucket: String) -> String {
+        switch bucket {
+        case "over_3_weeks": return "3+ weeks before"
+        case "1_3_weeks": return "1–3 weeks before"
+        case "2_7_days": return "2–7 days before"
+        case "1_2_days": return "The day before"
+        case "last_day": return "On the day"
+        default: return bucket
+        }
+    }
+
+    static func source(_ source: String) -> String {
+        switch source {
+        case "invite": return "Invited in chat"
+        case "for_you": return "For you"
+        case "nearby": return "Parties near them"
+        case "feed": return "Home feed"
+        case "profile": return "Your profile"
+        case "search": return "Search"
+        case "saved": return "Their saved parties"
+        default: return "Link or elsewhere"
+        }
+    }
+
+    /// "78%".
+    static func percent(_ rate: Double) -> String { "\(Int((rate * 100).rounded()))%" }
+
+    /// "+5 on your average", "2 below your average", or "Same as your average"; nil with nothing to compare.
+    static func versusAverage(_ value: Int, _ average: Double?) -> String? {
+        guard let average else { return nil }
+        let diff = Double(value) - average
+        if abs(diff) < 0.5 { return "Same as your average" }
+        let n = Int(abs(diff).rounded())
+        return diff > 0 ? "+\(n) on your average" : "\(n) below your average"
+    }
+
+    /// Whether to offer "I'm here": going, not yet checked in, and the party is on. The server checks the distance.
+    static func canCheckIn(_ event: Event, myId: String?, now: Date = Date()) -> Bool {
+        guard event.isPublished, event.myRsvp == "going", !event.checkedInByMe, event.organiser.id != myId,
+              let start = Formatting.date(event.startsAt) else { return false }
+        let end = event.endsAt.flatMap(Formatting.date) ?? start.addingTimeInterval(8 * 3600)
+        return now >= start.addingTimeInterval(-30 * 60) && now <= end
+    }
+}
+
+/// Where the guest is, for "I'm here".
+struct CheckInBody: Encodable {
+    let lat: Double
+    let lng: Double
 }
 
 // MARK: Chat
