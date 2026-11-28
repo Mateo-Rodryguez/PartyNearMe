@@ -300,6 +300,20 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await shot('nearby', '/nearby', 'Rooftop Sunset Session');
 	await tabBarStaysPut('nearby');
 	await shot('party', `/e/${party.id}`, 'House music on the roof');
+	// Going / Interested stay in reach just above the tab bar, from the top of the party page to the end.
+	const rsvpBar = () =>
+		page.evaluate(() => ({
+			rsvp: Math.round(document.querySelector('[aria-label="Your RSVP"]')?.getBoundingClientRect().bottom ?? -1),
+			tabBar: Math.round(document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect().top ?? -1)
+		}));
+	const atTop = await rsvpBar();
+	if (atTop.rsvp !== atTop.tabBar) errors.push(`${scheme}: RSVP buttons not pinned above the tab bar ${JSON.stringify(atTop)}`);
+	await page.evaluate(() => window.scrollBy(0, 2000));
+	await page.waitForTimeout(300);
+	const atEnd = await rsvpBar();
+	if (atEnd.rsvp > atEnd.tabBar || atEnd.rsvp < atEnd.tabBar - 60) errors.push(`${scheme}: RSVP buttons out of reach at the end of the party page ${JSON.stringify(atEnd)}`);
+	await page.screenshot({ path: `${out}/party-scrolled-${scheme}.png` });
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await page.getByRole('button', { name: 'Going' }).click();
 	await page.getByText('43 people going').waitFor();
 	await page.getByRole('link', { name: 'Invite friends' }).click();
