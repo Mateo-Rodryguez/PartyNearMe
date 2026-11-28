@@ -12,7 +12,7 @@ enum Demo {
     /// Every screen the demo can show, in the order CI screenshots them.
     static let screens = ["sign_in", "sign_up", "forgot", "profile_setup", "onboarding", "heard_from", "location", "app",
                           "feed", "post", "comments", "new_post", "me", "user", "followers",
-                          "nearby", "nearby_map", "event", "my_event", "new_event", "edit_event", "pick_spot", "guests",
+                          "nearby", "nearby_map", "event", "my_event", "new_event", "edit_event", "pick_spot", "guests", "insights",
                           "inbox", "chat", "party_chat", "notifications", "invite",
                           "search", "saved", "settings", "feedback", "recommend", "blocked", "moderation"]
 
@@ -49,6 +49,7 @@ enum Demo {
         case "edit_event": NavigationStack { EventFormView(editing: events[1]) { _ in } }
         case "pick_spot": NavigationStack { MapPinPicker(start: here, chosen: .constant(nil)) }
         case "guests": NavigationStack { GuestListView(eventId: "e2", title: events[1].title).routeDestinations() }
+        case "insights": NavigationStack { InsightsView(eventId: "e2").routeDestinations() }
         case "inbox": MainView(me: me, tab: .messages)
         case "chat": NavigationStack { ChatView(start: .conversation("c1"), title: "Sam Rivera").routeDestinations() }
         case "party_chat": NavigationStack { ChatView(start: .conversation("c2"), title: "Rooftop Sunset Party").routeDestinations() }
@@ -182,9 +183,30 @@ enum Demo {
         GuestList(
             requested: [Person(id: "p-sasha", username: "sasha_dj", displayName: "Sasha Novak", avatarUrl: "https://picsum.photos/seed/sasha/200/200"),
                         Person(id: "p-salsa", username: "salsa.nights", displayName: "Salsa Nights London", avatarUrl: nil)],
-            going: [sam, alex, Person(id: "p-samira", username: "samira.k", displayName: "Samira Khan",
-                                      avatarUrl: "https://picsum.photos/seed/samira/200/200")]
+            going: [Guest(sam, checkedIn: true), Guest(alex),
+                    Guest(Person(id: "p-samira", username: "samira.k", displayName: "Samira Khan",
+                                 avatarUrl: "https://picsum.photos/seed/samira/200/200"))]
         )
+    }
+
+    /// A busy party's insights, as the host sees them.
+    static var insights: Insights {
+        let json = """
+        {"tier":"free","pro_included":true,"started":true,
+         "summary":{"seen_by":180,"opened_by":64,"saves":9,"shares":5,"link_opens":31,"invites_sent":12,"going":42,
+                    "interested":15,"requested":1,"checked_in":31,"show_up_rate":0.738},
+         "pro":{"rsvp_timing":[{"bucket":"over_3_weeks","going":2},{"bucket":"1_3_weeks","going":9},
+                {"bucket":"2_7_days","going":14},{"bucket":"1_2_days","going":8},{"bucket":"last_day","going":9}],
+                "arrivals":[{"at":"\(ago(3 * 3600))","count":4},{"at":"\(ago(9000))","count":12},
+                            {"at":"\(ago(2 * 3600))","count":9},{"at":"\(ago(5400))","count":6}],
+                "peak_arrival":"\(ago(9000))",
+                "sources":[{"source":"invite","guests":14},{"source":"for_you","guests":12},{"source":"nearby","guests":9},
+                           {"source":"other","guests":7}],
+                "repeat_guests":11,
+                "previous":{"events":[{"id":"e3","title":"Techno in the Tunnels","starts_at":"\(ago(7 * 86400))","going":30,
+                                       "checked_in":22,"opened_by":50}],"avg_going":30,"avg_checked_in":22,"avg_opened_by":50}}}
+        """
+        return try! JSON.decoder.decode(Insights.self, from: Data(json.utf8))
     }
 
     static let me = OwnProfile(
@@ -425,6 +447,14 @@ final class DemoAPI: PartyAPI {
     func setCover(_ eventId: String, uploadId: String) async throws {}
     func removeCover(_ eventId: String) async throws {}
     func guests(_ eventId: String) async throws -> GuestList { Demo.guests }
+    func insights(_ eventId: String) async throws -> Insights { Demo.insights }
+    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event {
+        var event = try await self.event(eventId)
+        event.checkedInByMe = true
+        replace(event)
+        return event
+    }
+    func setGuestCheckIn(_ eventId: String, userId: String, arrived: Bool) async throws {}
     func approveGuest(_ eventId: String, userId: String) async throws {}
     func removeGuest(_ eventId: String, userId: String) async throws {}
 
