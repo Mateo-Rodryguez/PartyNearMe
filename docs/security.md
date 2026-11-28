@@ -29,7 +29,24 @@ curl -s "https://vvkckzrhzgdrazhjitse.supabase.co/rest/v1/events?select=id" \
 
 ## Share links and visitors without an account
 
-See the design doc "Meetbry share links: privacy and safety design". In short:
-people without an account see only what a flyer would show (title, time,
-cover, host's name, rough area, how many are going), never who is going or the
-exact address.
+Design doc: "Meetbry share links: privacy and safety design" (Claude Docs).
+Decided by Mateo (2026-11-28): people without an account only see parties
+through a share link (no browsing), and RSVPing needs Google or an email code.
+
+- **Link:** `https://meetbry.com/i/<token>`. The token is `events.share_token`,
+  32 random hex characters, set only by the API. The host can make a new one
+  (`POST /events/:id/share-link`) or turn it off (`DELETE`); old links and
+  their QR codes stop working at once. A private party's token is only given
+  to its host.
+- **What a visitor sees** (`GET /public/invites/:token`, rate limited to 30 a
+  minute per IP): title, time, cover, the host's name and picture, the area
+  rounded to about a kilometre, how many are going. Never who is going, the
+  venue or exact spot, the host's profile or other parties. A private party's
+  description is left out, since hosts sometimes write the address there.
+- **Link previews** (WhatsApp, iMessage): `web/functions/i/[token].js` (a free
+  Cloudflare Pages Function) gives preview bots the API's plain page
+  `GET /i/:token`, which shows the same flyer.
+- **Signed in:** `GET /invites/:token` returns the party's id, except to people
+  the host has blocked.
+- **Old id links** (`/e/<id>`) can't be turned off, so for a private party they
+  show nothing but "A private party".

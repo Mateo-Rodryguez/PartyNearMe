@@ -25,6 +25,7 @@ import Root from './pages/Root.js';
 import Saved from './pages/Saved.js';
 import Search from './pages/Search.js';
 import Settings from './pages/Settings.js';
+import ShareLink from './pages/ShareLink.js';
 import SignIn from './pages/SignIn.js';
 
 /** Remounts [Page] when the :id changes, so its state starts fresh, like a new screen. */
@@ -55,6 +56,8 @@ export const router = createBrowserRouter([
 			{ path: '/', element: <Landing /> },
 			{ path: '/signin', element: <SignIn /> },
 			{ path: '/auth/callback', element: <Callback /> },
+			// Party share links, open to people without an account (docs/security.md).
+			{ path: '/i/:token', element: <ShareLink /> },
 			{
 				element: <AppLayout />,
 				children: [

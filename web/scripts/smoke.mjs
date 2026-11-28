@@ -55,7 +55,17 @@ const post = {
 	like_count: 17, comment_count: 1, liked_by_me: false, saved_by_me: false, tags: [me], created_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
 	media: [{ position: 0, url: photo('#ff3d7f'), thumbnails: { '640': photo('#ff3d7f') }, width: 640, height: 800, blurhash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj' }, { position: 1, url: photo('#ff8a3d'), thumbnails: {}, width: 640, height: 800 }]
 };
+const token = '0123456789abcdef0123456789abcdef';
+const flyer = {
+	title: 'House party', description: null, starts_at: soon, ends_at: null, status: 'published', is_private: true, cover_url: photo('#7c3aed'),
+	interest_id: null, ticket_url: null, host: { name: 'Ana', avatar_url: null }, area: { lat: 51.5, lng: -0.12 }, going_count: 12
+};
+const hosted = { ...party, id: '88888888-8888-4888-8888-888888888888', organiser: me, is_private: true, share_token: token };
 const routes = [
+	[/^\/public\/invites\//, flyer],
+	[/^\/invites\//, { event_id: party.id }],
+	[/\/events\/8{8}-8{4}-4888-8888-8{12}\/share-link$/, { share_token: 'fedcba9876543210fedcba9876543210' }],
+	[/\/events\/8{8}-8{4}-4888-8888-8{12}$/, hosted],
 	[/\/posts\/77777777-7777-4777-8777-777777777777$/, { ...post, id: '77777777-7777-4777-8777-777777777777', author: me, tags: [] }],
 	[/\/feed/, { posts: [post, { ...post, id: '55555555-5555-4555-8555-555555555555', caption: 'Second one', media: [post.media[1]] }], next_cursor: null }],
 	[/\/events\/for-you/, {
@@ -251,6 +261,9 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		continue;
 	}
 	await shot('landing', '/', 'Meetbry');
+	// A share link opened without an account: the flyer only, never who's going or where.
+	await shot('share-link', `/i/${token}`, 'Ask to join');
+	if (await page.getByText('Skyline Bar').count()) errors.push(`${scheme}: the share link page shows the venue`);
 	await shot('signin', '/signin', 'Continue with Google');
 
 	// Signing in with email; a new account goes through setup first.
@@ -296,6 +309,13 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.screenshot({ path: `${out}/invite-${scheme}.png` });
 	await page.getByRole('button', { name: 'Send invites (1)' }).click();
 	await page.getByText('Invite sent').waitFor();
+	// Signed in, a share link goes straight to the party.
+	await shot('invite-signed-in', `/i/${token}`, 'House music on the roof');
+	// The host's invite link card, with its QR code for the door.
+	await shot('host-party', `/e/${hosted.id}`, 'Invite link');
+	await page.getByRole('button', { name: 'QR code for the door' }).click();
+	await page.getByAltText(`QR code for ${hosted.title}`).waitFor({ timeout: 10_000 });
+	await page.screenshot({ path: `${out}/host-party-qr-${scheme}.png` });
 	await shot('post', `/p/${post.id}`, 'See you there!');
 	// Tagging people on your own post.
 	await shot('own-post', '/p/77777777-7777-4777-8777-777777777777', 'What a night');

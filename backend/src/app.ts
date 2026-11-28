@@ -20,6 +20,7 @@ import { notificationsRoutes } from "./modules/notifications/routes.js";
 import { recommendRoutes } from "./modules/recommend/routes.js";
 import { postsRoutes } from "./modules/posts/routes.js";
 import { usersRoutes } from "./modules/users/routes.js";
+import { publicShareLinkRoutes, shareLinkRoutes } from "./modules/sharelinks/routes.js";
 import { webRoutes } from "./modules/web/routes.js";
 
 export interface AppDeps {
@@ -67,6 +68,8 @@ export async function buildApp({ config, db, verifyToken, storage, reportError }
     mediaBaseUrl: config.MEDIA_BASE_URL,
   });
 
+  await app.register(publicShareLinkRoutes, { db, mediaBaseUrl: config.MEDIA_BASE_URL });
+
   // Everything below requires a signed-in user. The user id comes only from
   // the verified token, never from the request body or query.
   await app.register(async (authed) => {
@@ -82,6 +85,7 @@ export async function buildApp({ config, db, verifyToken, storage, reportError }
     await authed.register(moderationRoutes, { db, mediaBaseUrl: config.MEDIA_BASE_URL });
     await authed.register(notificationsRoutes, { db, mediaBaseUrl: config.MEDIA_BASE_URL });
     await authed.register(feedbackRoutes, { db });
+    await authed.register(shareLinkRoutes, { db });
   });
 
   return app;

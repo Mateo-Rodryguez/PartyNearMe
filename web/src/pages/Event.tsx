@@ -14,6 +14,7 @@ import { Icon } from '#lib/ui/Icon.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Photo } from '#lib/ui/Photo.js';
 import { Spinner } from '#lib/ui/Spinner.js';
+import { ShareLinkCard } from '#lib/ui/ShareLinkCard.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Event.module.css';
 
@@ -62,7 +63,7 @@ export default function EventPage() {
 
 	async function shareParty() {
 		if (!event) return;
-		const result = await share(`${event.title} on Meetbry`, partyLink(event.id), { eventId: event.id });
+		const result = await share(`${event.title} on Meetbry`, partyLink(event), { eventId: event.id });
 		if (result) analytics.capture('link_shared', { kind: 'party' });
 		if (result === 'copied') toast.show('Link copied');
 	}
@@ -213,6 +214,9 @@ export default function EventPage() {
 									</Link>
 								)}
 							</div>
+						)}
+						{isHost && event.status === 'published' && (
+							<ShareLinkCard event={event} onChange={(token) => setEvent({ ...event, share_token: token })} />
 						)}
 						{event.status === 'published' && (isHost || event.my_rsvp === 'going') && (
 							<Link className="btn outline block" to={`/new?party=${event.id}`}>
