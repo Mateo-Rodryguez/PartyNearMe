@@ -1,4 +1,5 @@
 import type { Db } from "../db.js";
+import { type Locale, pickLocale, push } from "../i18n.js";
 import { processImage, SIZES } from "./images.js";
 import type { Moderator } from "./moderation.js";
 import type { ObjectStore } from "./objectStore.js";
@@ -77,7 +78,7 @@ async function handle(deps: WorkerDeps, row: OutboxRow): Promise<void> {
     case "rsvp.going":
       return notifyRsvp(deps, String(row.payload.event_id), String(row.payload.user_id));
     case "rsvp.requested":
-      return notifyRsvp(deps, String(row.payload.event_id), String(row.payload.user_id), "asked to come");
+      return notifyRsvp(deps, String(row.payload.event_id), String(row.payload.user_id), "rsvp_requested");
     case "rsvp.approved":
       return notifyApproved(deps, String(row.payload.event_id), String(row.payload.user_id));
     case "event.reminder":
@@ -244,8 +245,8 @@ async function queueReminders(db: Db): Promise<void> {
 }
 
 const preview = (text: string) => (text.length > PREVIEW_CHARS ? `${text.slice(0, PREVIEW_CHARS - 1)}…` : text);
-const nameOf = (p: { display_name: string | null; username: string | null }) =>
-  p.display_name ?? p.username ?? "Someone";
+const nameOf = (p: { display_name: string | null; username: string | null }, locale: Locale = "en") =>
+  p.display_name ?? p.username ?? push(locale, "someone");
 
 /**
  * Sends to every device of the given users. Push is best effort: a failed
@@ -258,26 +259,31 @@ async function pushTo(
   { db, pusher, log }: WorkerDeps,
   userIds: string[],
   setting: PushSetting,
-  message: PushMessage,
+  /** Written per device, in that phone's language. */
+  message: (locale: Locale) => PushMessage,
 ): Promise<void> {
   if (userIds.length === 0) return;
   if (!pusher) {
-    log.info({ users: userIds.length, type: message.data.type }, "push skipped: neither Firebase nor APNs is configured");
+    log.info({ users: userIds.length, type: message("en").data.type }, "push skipped: neither Firebase nor APNs is configured");
     return;
   }
   // No settings row means the defaults, which have every kind on.
-  const devices = await db<{ token: string; platform: "android" | "ios" }[]>`
-    select d.token, d.platform from public.device_tokens d
+  const devices = await db<{ token: string; platform: "android" | "ios"; locale: string }[]>`
+    select d.token, d.platform, d.locale from public.device_tokens d
     left join public.user_settings s on s.user_id = d.user_id
     where d.user_id = any (${userIds}::uuid[]) and coalesce(s.${db(setting)}, true)
   `;
-  for (const { token, platform } of devices) {
+  const texts = new Map<Locale, PushMessage>();
+  for (const { token, platform, locale: tag } of devices) {
+    const locale = pickLocale(tag);
+    const text = texts.get(locale) ?? message(locale);
+    texts.set(locale, text);
     try {
-      if (!(await pusher.send(token, message, platform))) {
+      if (!(await pusher.send(token, text, platform))) {
         await db`delete from public.device_tokens where token = ${token}`;
       }
     } catch (err) {
-      log.error({ err: err instanceof Error ? err.message : String(err), type: message.data.type }, "push failed");
+      log.error({ err: err instanceof Error ? err.message : String(err), type: text.data.type }, "push failed");
     }
   }
 }
@@ -298,14 +304,19 @@ async function notifyMessage(deps: WorkerDeps, messageId: string): Promise<void>
     where cm.conversation_id = ${m.conversation_id} and cm.user_id <> ${m.sender_id}
       and not exists (select 1 from public.blocks b where b.blocker_id = cm.user_id and b.blocked_id = ${m.sender_id})
   `;
-  await pushTo(deps, recipients.map((r) => r.user_id), "push_messages", {
-    title: m.party ?? nameOf(m),
-    body: preview(m.party ? `${nameOf(m)}: ${m.body}` : m.body),
+  await pushTo(deps, recipients.map((r) => r.user_id), "push_messages", (locale) => ({
+    title: m.party ?? nameOf(m, locale),
+    body: preview(m.party ? `${nameOf(m, locale)}: ${m.body}` : m.body),
     data: { type: "message", conversation_id: m.conversation_id },
-  });
+  }));
 }
 
-async function notifyRsvp(deps: WorkerDeps, eventId: string, userId: string, what = "is going"): Promise<void> {
+async function notifyRsvp(
+  deps: WorkerDeps,
+  eventId: string,
+  userId: string,
+  what: "rsvp_going" | "rsvp_requested" = "rsvp_going",
+): Promise<void> {
   const [row] = await deps.db<{ organiser_id: string; title: string; display_name: string | null; username: string | null }[]>`
     select e.organiser_id, e.title, p.display_name, p.username
     from public.events e, public.profiles p
@@ -315,11 +326,11 @@ async function notifyRsvp(deps: WorkerDeps, eventId: string, userId: string, wha
                          or (b.blocker_id = ${userId} and b.blocked_id = e.organiser_id))
   `;
   if (!row) return;
-  await pushTo(deps, [row.organiser_id], "push_rsvps", {
+  await pushTo(deps, [row.organiser_id], "push_rsvps", (locale) => ({
     title: row.title,
-    body: `${nameOf(row)} ${what}`,
+    body: push(locale, what, { name: nameOf(row, locale) }),
     data: { type: "rsvp", event_id: eventId, user_id: userId },
-  });
+  }));
 }
 
 /** Tells a guest the host of a private party let them in. */
@@ -328,11 +339,11 @@ async function notifyApproved(deps: WorkerDeps, eventId: string, userId: string)
     select title from public.events where id = ${eventId} and status = 'published'
   `;
   if (!event) return;
-  await pushTo(deps, [userId], "push_reminders", {
+  await pushTo(deps, [userId], "push_reminders", (locale) => ({
     title: event.title,
-    body: "You're on the guest list. The venue is on the party's page.",
+    body: push(locale, "approved"),
     data: { type: "event_reminder", event_id: eventId },
-  });
+  }));
 }
 
 async function notifyReminder(deps: WorkerDeps, eventId: string): Promise<void> {
@@ -344,20 +355,24 @@ async function notifyReminder(deps: WorkerDeps, eventId: string): Promise<void> 
     select user_id, status from public.rsvps where event_id = ${eventId} and status in ('going', 'interested')
   `;
   const minutes = Math.max(0, Math.round((event.starts_at.getTime() - Date.now()) / 60_000));
-  const when = minutes <= 90 ? `in ${minutes} min` : `in about ${Math.round(minutes / 60)} h`;
-  const starts = event.venue_name ? `Starts ${when} at ${event.venue_name}` : `Starts ${when}`;
+  const hours = Math.round(minutes / 60);
+  const venue = event.venue_name;
+  const starts = (locale: Locale) =>
+    minutes <= 90
+      ? push(locale, venue ? "starts_in_minutes_at" : "starts_in_minutes", { minutes, venue: venue ?? "" })
+      : push(locale, venue ? "starts_in_hours_at" : "starts_in_hours", { hours, venue: venue ?? "" });
   const data = { type: "event_reminder", event_id: eventId };
-  await pushTo(deps, guests.filter((g) => g.status === "going").map((g) => g.user_id), "push_reminders", {
+  await pushTo(deps, guests.filter((g) => g.status === "going").map((g) => g.user_id), "push_reminders", (locale) => ({
     title: event.title,
-    body: starts,
+    body: starts(locale),
     data,
-  });
+  }));
   // People who were only "interested" get a nudge to make up their mind.
-  await pushTo(deps, guests.filter((g) => g.status === "interested").map((g) => g.user_id), "push_reminders", {
+  await pushTo(deps, guests.filter((g) => g.status === "interested").map((g) => g.user_id), "push_reminders", (locale) => ({
     title: event.title,
-    body: `Still thinking about it? ${starts}`,
+    body: push(locale, "still_thinking", { starts: starts(locale) }),
     data,
-  });
+  }));
 }
 
 async function notifyCancelled(deps: WorkerDeps, eventId: string): Promise<void> {
@@ -368,11 +383,11 @@ async function notifyCancelled(deps: WorkerDeps, eventId: string): Promise<void>
   const guests = await deps.db<{ user_id: string }[]>`
     select user_id from public.rsvps where event_id = ${eventId} and user_id <> ${event.organiser_id}
   `;
-  await pushTo(deps, guests.map((g) => g.user_id), "push_reminders", {
+  await pushTo(deps, guests.map((g) => g.user_id), "push_reminders", (locale) => ({
     title: event.title,
-    body: "This party has been cancelled",
+    body: push(locale, "cancelled"),
     data: { type: "event_cancelled", event_id: eventId },
-  });
+  }));
 }
 
 /**
@@ -402,11 +417,11 @@ async function processComment(deps: WorkerDeps, commentId: string): Promise<void
        or (blocker_id = ${c.author_id} and blocked_id = ${c.post_author_id})
   `;
   if (blocked) return;
-  await pushTo(deps, [c.post_author_id], "push_comments", {
-    title: `${nameOf(c)} commented`,
+  await pushTo(deps, [c.post_author_id], "push_comments", (locale) => ({
+    title: push(locale, "commented", { name: nameOf(c, locale) }),
     body: preview(c.body),
     data: { type: "comment", post_id: c.post_id },
-  });
+  }));
 }
 
 /**
@@ -429,11 +444,11 @@ async function notifyTags(deps: WorkerDeps, postId: string): Promise<void> {
                          or (b.blocker_id = ${post.author_id} and b.blocked_id = t.user_id))
     returning t.user_id
   `;
-  await pushTo(deps, tagged.map((t) => t.user_id), "push_comments", {
-    title: `${nameOf(post)} tagged you`,
-    body: "in a photo",
+  await pushTo(deps, tagged.map((t) => t.user_id), "push_comments", (locale) => ({
+    title: push(locale, "tagged_title", { name: nameOf(post, locale) }),
+    body: push(locale, "tagged_body"),
     data: { type: "tag", post_id: postId },
-  });
+  }));
 }
 
 /** An edited caption gets the same check as a new post's; a visible post is hidden if it fails. */

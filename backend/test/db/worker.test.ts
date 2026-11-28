@@ -182,6 +182,24 @@ describe("push notifications", () => {
     expect(push.sent.map((s) => [s.token, s.message.title, s.message.body])).toEqual([["host-phone-1", "Rooftop", "Alex: on my way"]]);
   });
 
+  it("writes each phone's notification in that phone's language", async () => {
+    const alice = await ctx.createUser();
+    const bob = await ctx.createUser();
+    const [row] = await ctx.db<{ id: string }[]>`
+      insert into public.posts (author_id, status) values (${bob}, 'visible') returning id
+    `;
+    await ctx.db`update public.profiles set display_name = 'Alice' where id = ${alice}`;
+    await ctx.as(bob, { method: "PUT", url: "/devices/bob-phone-es", payload: { platform: "ios", locale: "es-419" } });
+    await ctx.as(bob, { method: "PUT", url: "/devices/bob-phone-en", payload: { platform: "android" } });
+    push.sent.length = 0;
+    await ctx.as(alice, { method: "POST", url: `/posts/${row?.id}/comments`, payload: { body: "nice" } });
+    await drain();
+    expect(push.sent.map((s) => [s.token, s.message.title]).sort()).toEqual([
+      ["bob-phone-en", "Alice commented"],
+      ["bob-phone-es", "Alice comentó"],
+    ]);
+  });
+
   it("skips the kinds of push the user turned off in settings", async () => {
     const alice = await ctx.createUser();
     const bob = await ctx.createUser();
