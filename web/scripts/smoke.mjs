@@ -1,7 +1,7 @@
 // Opens every page of the built site in Chromium with a fake API and a signed-in
 // session, fails on any console error, and saves screenshots (light and dark).
 // Usage: npm run build && node scripts/smoke.mjs [screenshot dir]
-import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { extname, join } from 'node:path';
@@ -18,11 +18,22 @@ mkdirSync(out, { recursive: true });
 // Serves build/ the way Cloudflare Pages does with public/_redirects: files as
 // they are, the landing page at /, and the app shell for everything else.
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+// The headers Cloudflare Pages sends on every page (public/_headers, the "/*" block), so a
+// Content-Security-Policy that blocks something on the live site fails here too.
+const siteHeaders = Object.fromEntries(
+	readFileSync('public/_headers', 'utf8')
+		.split(/\n(?=\S)/)
+		.find((block) => block.startsWith('/*\n'))
+		.split('\n')
+		.slice(1)
+		.filter((line) => line.trim() && !line.trim().startsWith('#'))
+		.map((line) => line.trim().split(/:\s*(.*)/s).slice(0, 2))
+);
 const server = createServer((req, res) => {
 	const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
 	let file = join(build, path === '/' ? 'index.html' : path);
 	if (!existsSync(file) || statSync(file).isDirectory()) file = join(build, '200.html');
-	res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
+	res.writeHead(200, { ...siteHeaders, 'content-type': types[extname(file)] ?? 'application/octet-stream' });
 	createReadStream(file).pipe(res);
 });
 await new Promise((resolve) => server.listen(0, resolve));
@@ -209,8 +220,9 @@ for (const scheme of ['dark', 'light']) {
 		await page.waitForTimeout(300);
 		const where = await page.evaluate(() => {
 			const nav = document.querySelector('nav[aria-label="Main"]')?.getBoundingClientRect();
-			return { bottom: nav ? Math.round(nav.bottom) : null, height: innerHeight, scrollY: Math.round(scrollY), page: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth };
+			return { header: Math.round(document.querySelector('main header')?.getBoundingClientRect().top ?? -1), bottom: nav ? Math.round(nav.bottom) : null, height: innerHeight, scrollY: Math.round(scrollY), page: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth };
 		});
+		if (where.header !== 0) errors.push(`${scheme} ${name}: page header scrolled off the top ${JSON.stringify(where)}`);
 		if (where.bottom !== where.height) errors.push(`${scheme} ${name}: tab bar not at the bottom of the screen ${JSON.stringify(where)}`);
 		await page.screenshot({ path: `${out}/${name}-scrolled-${scheme}.png` });
 		await page.evaluate(() => window.scrollTo(0, 0));
