@@ -521,38 +521,38 @@ struct ProInsights: Decodable, Equatable {
 enum InsightsText {
     static func timing(_ bucket: String) -> String {
         switch bucket {
-        case "over_3_weeks": return "3+ weeks before"
-        case "1_3_weeks": return "1–3 weeks before"
-        case "2_7_days": return "2–7 days before"
-        case "1_2_days": return "The day before"
-        case "last_day": return "On the day"
+        case "over_3_weeks": return t("3+ weeks before")
+        case "1_3_weeks": return t("1–3 weeks before")
+        case "2_7_days": return t("2–7 days before")
+        case "1_2_days": return t("The day before")
+        case "last_day": return t("On the day")
         default: return bucket
         }
     }
 
     static func source(_ source: String) -> String {
         switch source {
-        case "invite": return "Invited in chat"
-        case "for_you": return "For you"
-        case "nearby": return "Parties near them"
-        case "feed": return "Home feed"
-        case "profile": return "Your profile"
-        case "search": return "Search"
-        case "saved": return "Their saved parties"
-        default: return "Link or elsewhere"
+        case "invite": return t("Invited in chat")
+        case "for_you": return tc("insights", "For you")
+        case "nearby": return t("Parties near them")
+        case "feed": return t("Home feed")
+        case "profile": return t("Your profile")
+        case "search": return tc("insights", "Search")
+        case "saved": return t("Their saved parties")
+        default: return t("Link or elsewhere")
         }
     }
 
     /// "78%".
-    static func percent(_ rate: Double) -> String { "\(Int((rate * 100).rounded()))%" }
+    static func percent(_ rate: Double) -> String { t("{n}%", ["n": Int((rate * 100).rounded())]) }
 
     /// "+5 on your average", "2 below your average", or "Same as your average"; nil with nothing to compare.
     static func versusAverage(_ value: Int, _ average: Double?) -> String? {
         guard let average else { return nil }
         let diff = Double(value) - average
-        if abs(diff) < 0.5 { return "Same as your average" }
+        if abs(diff) < 0.5 { return t("Same as your average") }
         let n = Int(abs(diff).rounded())
-        return diff > 0 ? "+\(n) on your average" : "\(n) below your average"
+        return diff > 0 ? t("+{n} on your average", ["n": n]) : t("{n} below your average", ["n": n])
     }
 
     /// Whether to offer "I'm here": going, not yet checked in, and the party is on. The server checks the distance.

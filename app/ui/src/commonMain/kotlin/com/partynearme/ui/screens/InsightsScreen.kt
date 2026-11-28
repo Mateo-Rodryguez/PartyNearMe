@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tc
 import com.partynearme.core.model.Event
 import com.partynearme.core.model.Insights
 import com.partynearme.core.model.InsightsText
@@ -60,7 +62,7 @@ fun InsightsScreen(ui: Ui, eventId: String) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "Insights")
+        BackBar(ui, t("Insights"))
         val d = data
         val p = party
         when {
@@ -86,32 +88,32 @@ private fun InsightsBody(ui: Ui, data: Insights, party: Event) {
             Text(party.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
 
-        val notYet = "Once the party starts"
+        val notYet = t("Once the party starts")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile("Going", "${s.going}", avg?.let { InsightsText.versusAverage(s.going, it.avgGoing) }, Modifier.weight(1f))
+            Tile(tc("count", "Going"), "${s.going}", avg?.let { InsightsText.versusAverage(s.going, it.avgGoing) }, Modifier.weight(1f))
             Tile(
-                "Checked in", "${s.checkedIn}",
+                t("Checked in"), "${s.checkedIn}",
                 if (data.started) avg?.let { InsightsText.versusAverage(s.checkedIn, it.avgCheckedIn) } else notYet,
                 Modifier.weight(1f),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Tile(
-                "Showed up",
+                t("Showed up"),
                 s.showUpRate?.let { InsightsText.percent(it) } ?: "–",
                 when {
-                    s.showUpRate != null -> "of people going"
-                    data.started -> "Nobody going yet"
+                    s.showUpRate != null -> t("of people going")
+                    data.started -> t("Nobody going yet")
                     else -> notYet
                 },
                 Modifier.weight(1f),
             )
-            Tile("Opened by", "${s.openedBy}", avg?.let { InsightsText.versusAverage(s.openedBy, it.avgOpenedBy) }, Modifier.weight(1f))
+            Tile(t("Opened by"), "${s.openedBy}", avg?.let { InsightsText.versusAverage(s.openedBy, it.avgOpenedBy) }, Modifier.weight(1f))
         }
 
-        Card("Reach") {
+        Card(t("Reach")) {
             Fact("Saw it in a list", s.seenBy)
-            Fact("Interested", s.interested)
+            Fact(tc("count", "Interested"), s.interested)
             if (party.isPrivate) Fact("Waiting for approval", s.requested)
             Fact("Saved it", s.saves)
             Fact("Shared from the app", s.shares)
@@ -121,8 +123,7 @@ private fun InsightsBody(ui: Ui, data: Insights, party: Event) {
 
         if (!data.started && s.checkedIn == 0) {
             Text(
-                "Tick guests off on the guest list as they arrive, or they can tap \"I'm here\" at the party. " +
-                    "That's how show-ups and arrival times are counted.",
+                t("Tick guests off on the guest list as they arrive, or they can tap “I'm here” at the party. That's how show-ups and arrival times are counted."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { ui.nav.open(Route.Guests(party.id, party.title)) }
@@ -131,40 +132,40 @@ private fun InsightsBody(ui: Ui, data: Insights, party: Event) {
         }
 
         if (pro != null) {
-            Card("How guests found it") {
+            Card(t("How guests found it")) {
                 if (pro.sources.isEmpty()) {
-                    Muted("Once people say they're going, you'll see where they came across your party.")
+                    Muted(t("Once people say they're going, you'll see where they came across your party."))
                 } else {
                     Bars(pro.sources.map { InsightsText.source(it.source) to it.guests })
                 }
                 if (s.going > 0) {
                     Text(
-                        if (pro.repeatGuests > 0) "${pro.repeatGuests} of ${s.going} going came to one of your earlier parties."
-                        else "Everyone going is new to your parties.",
+                        if (pro.repeatGuests > 0) t("{repeat} of {going} going came to one of your earlier parties.", "repeat" to pro.repeatGuests, "going" to s.going)
+                        else t("Everyone going is new to your parties."),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
-            Card("When people said yes") {
-                if (s.going == 0) Muted("No one's going yet.")
+            Card(t("When people said yes")) {
+                if (s.going == 0) Muted(t("No one's going yet."))
                 else Bars(pro.rsvpTiming.map { InsightsText.timing(it.bucket) to it.going })
             }
-            Card("Arrivals") {
+            Card(t("Arrivals")) {
                 if (pro.arrivals.isEmpty()) {
-                    Muted("No check-ins yet.")
+                    Muted(t("No check-ins yet."))
                 } else {
                     pro.peakArrival?.let { peak ->
                         val end = parseInstant(peak)?.plus(30.minutes)?.toString()
-                        Text("Busiest from ${clockTime(peak)} to ${end?.let { clockTime(it) } ?: ""}",
+                        Text(t("Busiest from {from} to {to}", "from" to clockTime(peak), "to" to (end?.let { clockTime(it) } ?: "")),
                             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Bars(pro.arrivals.map { clockTime(it.at) to it.count })
                 }
             }
             if (pro.previous.events.isNotEmpty()) {
-                Card("Your last parties") {
-                    CompareRow("Party", "Going", "Here", "Opened", header = true)
-                    CompareRow("This one", "${s.going}", "${s.checkedIn}", "${s.openedBy}", bold = true)
+                Card(t("Your last parties")) {
+                    CompareRow(t("Party"), tc("count", "Going"), tc("count", "Here"), t("Opened"), header = true)
+                    CompareRow(t("This one"), "${s.going}", "${s.checkedIn}", "${s.openedBy}", bold = true)
                     pro.previous.events.forEach { prev ->
                         CompareRow(
                             "${prev.title} · ${dayLabel(prev.startsAt)}", "${prev.going}", "${prev.checkedIn}", "${prev.openedBy}",
@@ -174,7 +175,7 @@ private fun InsightsBody(ui: Ui, data: Insights, party: Event) {
                 }
             }
         }
-        Muted("Counts only: insights never show who did what.")
+        Muted(t("Counts only: insights never show who did what."))
         Spacer(Modifier.height(24.dp))
     }
 }

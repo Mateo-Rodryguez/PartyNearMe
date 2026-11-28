@@ -49,11 +49,11 @@ struct GuestListView: View {
                     ForEach(guests.going) { guest in
                         GuestRow(person: guest.person) {
                             if guest.checkedIn {
-                                Button { setArrived(guest, false) } label: { Label("Here", systemImage: "checkmark") }
+                                Button { setArrived(guest, false) } label: { Label(t("Here"), systemImage: "checkmark") }
                                     .buttonStyle(.borderedProminent)
                                     .tint(Color.appAccent)
                             } else {
-                                Button("Arrived?") { setArrived(guest, true) }
+                                Button(t("Arrived?")) { setArrived(guest, true) }
                                     .buttonStyle(.bordered)
                                     .tint(Color.appSecondaryText)
                             }
@@ -64,7 +64,7 @@ struct GuestListView: View {
                         }
                     }
                 } header: {
-                    Text("Going · \(guests.going.count) · \(guests.going.filter(\.checkedIn).count) here")
+                    Text(t("Going · {n} · {here} here", ["n": guests.going.count, "here": guests.going.filter(\.checkedIn).count]))
                 } footer: {
                     Text("Tick people off as they arrive, for your insights. Swipe left on someone to take them off the list.")
                 }
