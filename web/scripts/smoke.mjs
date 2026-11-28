@@ -127,7 +127,13 @@ for (const scheme of ['dark', 'light']) {
 		geolocation: { latitude: 51.5, longitude: -0.12 }, permissions: ['geolocation']
 	});
 	const calls = new Map();
-	await context.route(/onrender\.com|supabase\.co|r2\.cloudflarestorage\.com/, (route) => {
+	await context.route(/onrender\.com|supabase\.co|r2\.cloudflarestorage\.com/, (original) => {
+		// WebKit checks CORS on faked responses (Chromium doesn't), so answer like the real API does.
+		// (A '*' doesn't cover Authorization, so the asked-for headers are echoed back.)
+		const asked = original.request().headers()['access-control-request-headers'];
+		const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE', ...(asked ? { 'access-control-allow-headers': asked } : {}) };
+		const route = { request: () => original.request(), fulfill: (r) => original.fulfill({ ...r, headers: { ...cors, ...r.headers } }) };
+		if (original.request().method() === 'OPTIONS') return route.fulfill({ status: 204 });
 		const url = route.request().url();
 		// A page that keeps fetching the same thing is stuck in a loop.
 		const key = `${route.request().method()} ${new URL(url).pathname}`;
