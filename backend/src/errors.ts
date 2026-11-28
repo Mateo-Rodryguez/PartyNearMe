@@ -1,5 +1,6 @@
 import type { FastifyError, FastifyInstance } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
+import { errorMessage, pickLocale } from "./i18n.js";
 import { noReporter, type ErrorReporter } from "./monitoring.js";
 
 /** Client-facing errors with a status code and a message that is safe to show. */
@@ -27,27 +28,29 @@ const pgErrors: Record<string, [number, string]> = {
 
 export function registerErrorHandler(app: FastifyInstance, report: ErrorReporter = noReporter): void {
   app.setErrorHandler((err: FastifyError & { code?: string }, request, reply) => {
+    // Messages are shown to people, so they follow the app's language (Accept-Language).
+    const say = (message: string) => errorMessage(pickLocale(request.headers["accept-language"]), message);
     if (hasZodFastifySchemaValidationErrors(err)) {
       return reply.status(400).send({
         error: "invalid_request",
-        message: "Request is invalid",
+        message: say("Request is invalid"),
         issues: err.validation.map((v) => ({ path: v.instancePath, message: v.message })),
       });
     }
     if (err instanceof HttpError) {
-      return reply.status(err.statusCode).send({ error: "request_failed", message: err.message });
+      return reply.status(err.statusCode).send({ error: "request_failed", message: say(err.message) });
     }
     const pg = err.code ? pgErrors[err.code] : undefined;
     if (pg) {
-      return reply.status(pg[0]).send({ error: "request_failed", message: pg[1] || err.message });
+      return reply.status(pg[0]).send({ error: "request_failed", message: say(pg[1] || err.message) });
     }
     const status = err.statusCode ?? 500;
     if (status >= 500) {
       request.log.error({ err }, "request failed");
       // The route pattern (e.g. /posts/:id), not the URL, so no ids or query strings leave the server.
       report(err, { method: request.method, route: request.routeOptions.url, userId: request.userId || undefined });
-      return reply.status(500).send({ error: "internal", message: "Something went wrong" });
+      return reply.status(500).send({ error: "internal", message: say("Something went wrong") });
     }
-    return reply.status(status).send({ error: "request_failed", message: err.message });
+    return reply.status(status).send({ error: "request_failed", message: say(err.message) });
   });
 }

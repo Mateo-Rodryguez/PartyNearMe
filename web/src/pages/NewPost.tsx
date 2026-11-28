@@ -11,6 +11,7 @@ import { Avatar } from '#lib/ui/Avatar.js';
 import { Icon } from '#lib/ui/Icon.js';
 import { PageHeader } from './PageHeader.js';
 import s from './NewPost.module.css';
+import { t } from '#lib/i18n/index.js';
 
 const MAX_PHOTOS = 10;
 /** Parties you can post to: ones that started up to 3 days ago, or haven't started yet. */
@@ -81,7 +82,7 @@ export default function NewPost() {
 				const blob = await shrink(file);
 				setPhotos((p) => [...p, { blob, url: URL.createObjectURL(blob) }]);
 			} catch (e) {
-				toast.show(e instanceof Error ? e.message : "Couldn't read that photo");
+				toast.show(e instanceof Error ? e.message : t("Couldn't read that photo"));
 			}
 		}
 	}
@@ -113,15 +114,15 @@ export default function NewPost() {
 				tag_ids: tagged.length ? tagged.map((t) => t.id) : undefined
 			});
 			analytics.capture('post_created', { photos: ids.length, tagged: tagged.length, at_party: !!partyId });
-			toast.show('Posted. It shows to others once we check it.');
+			toast.show(t('Posted. It shows to others once we check it.'));
 			await navigate(`/p/${post.id}`, { replace: true });
 		} catch (e) {
 			setError(
 				e instanceof TypeError
-					? "The photo couldn't be sent. Check your connection and try again."
+					? t("The photo couldn't be sent. Check your connection and try again.")
 					: e instanceof Error
 						? e.message
-						: 'Something went wrong'
+						: t('Something went wrong')
 			);
 		} finally {
 			setProgress(null);
@@ -130,13 +131,13 @@ export default function NewPost() {
 
 	return (
 		<>
-			<title>New post · Meetbry</title>
+			<title>{`${t('New post')} · Meetbry`}</title>
 			<PageHeader
-				title="New post"
+				title={t('New post')}
 				back
 				actions={
 					<Link className={s.host} to="/host">
-						Host a party instead
+						{t('Host a party instead')}
 					</Link>
 				}
 			/>
@@ -144,7 +145,7 @@ export default function NewPost() {
 				<div
 					className={dragging ? `${s.drop} ${s.dragging}` : s.drop}
 					role="group"
-					aria-label="Photos"
+					aria-label={t('Photos')}
 					onDragOver={(e) => {
 						e.preventDefault();
 						setDragging(true);
@@ -158,8 +159,8 @@ export default function NewPost() {
 				>
 					{photos.map((photo, i) => (
 						<div key={photo.url} className={s.thumb}>
-							<img src={photo.url} alt={`Photo ${i + 1}`} />
-							<button type="button" className={s.remove} aria-label={`Remove photo ${i + 1}`} onClick={() => removePhoto(i)}>
+							<img src={photo.url} alt={t('Photo {n}', { n: i + 1 })} />
+							<button type="button" className={s.remove} aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => removePhoto(i)}>
 								<Icon name="close" size={18} />
 							</button>
 						</div>
@@ -167,7 +168,7 @@ export default function NewPost() {
 					{photos.length < MAX_PHOTOS && (
 						<button type="button" className={s.pick} onClick={() => input.current?.click()}>
 							<Icon name="photo" size={32} />
-							<span>{photos.length ? 'Add more' : 'Choose photos'}</span>
+							<span>{photos.length ? t('Add more') : t('Choose photos')}</span>
 						</button>
 					)}
 					<input
@@ -184,12 +185,12 @@ export default function NewPost() {
 				</div>
 
 				<label className={s.group}>
-					<span className="overline">Caption</span>
+					<span className="overline">{t('Caption')}</span>
 					<textarea
 						className="field"
 						rows={3}
 						maxLength={2200}
-						placeholder="Say something about the night…"
+						placeholder={t('Say something about the night…')}
 						value={caption}
 						onChange={(e) => setCaption(e.target.value)}
 					/>
@@ -197,9 +198,9 @@ export default function NewPost() {
 
 				{parties.length > 0 && (
 					<label className={s.group}>
-						<span className="overline">Party</span>
+						<span className="overline">{t('Party')}</span>
 						<select className="field" value={partyId} onChange={(e) => setPartyId(e.target.value)}>
-							<option value="">No party</option>
+							<option value="">{t('No party')}</option>
 							{parties.map((party) => (
 								<option key={party.id} value={party.id}>
 									{party.title}
@@ -210,7 +211,7 @@ export default function NewPost() {
 				)}
 
 				<div className={s.group}>
-					<span className="overline">Tag people</span>
+					<span className="overline">{t('Tag people')}</span>
 					{tagged.length > 0 && (
 						<div className={s.tags}>
 							{tagged.map((person) => (
@@ -219,7 +220,7 @@ export default function NewPost() {
 									type="button"
 									className="chip"
 									onClick={() => setTagged(tagged.filter((t) => t.id !== person.id))}
-									aria-label={`Untag ${nameOf(person)}`}
+									aria-label={t('Untag {name}', { name: nameOf(person) })}
 								>
 									{nameOf(person)} <Icon name="close" size={14} />
 								</button>
@@ -229,7 +230,7 @@ export default function NewPost() {
 					<input
 						className="field"
 						type="search"
-						placeholder="Search people"
+						placeholder={t('Search people')}
 						autoComplete="off"
 						value={tagQuery}
 						onChange={(e) => setTagQuery(e.target.value)}
@@ -251,12 +252,12 @@ export default function NewPost() {
 				</div>
 
 				<label className={s.group}>
-					<span className="overline">Place</span>
-					<input className="field" maxLength={120} placeholder="Where was this? (optional)" value={place} onChange={(e) => setPlace(e.target.value)} />
+					<span className="overline">{t('Place')}</span>
+					<input className="field" maxLength={120} placeholder={t('Where was this? (optional)')} value={place} onChange={(e) => setPlace(e.target.value)} />
 				</label>
 				<label className={s.toggle}>
 					<input type="checkbox" checked={tagLocation} onChange={(e) => setTagLocation(e.target.checked)} />
-					<span>Add my location, so people nearby see it</span>
+					<span>{t('Add my location, so people nearby see it')}</span>
 				</label>
 
 				{error && (
@@ -264,9 +265,9 @@ export default function NewPost() {
 						{error}
 					</p>
 				)}
-				{progress !== null && <progress max={1} value={progress} aria-label="Posting" />}
+				{progress !== null && <progress max={1} value={progress} aria-label={t('Posting')} />}
 				<button className="btn primary block" disabled={!photos.length || progress !== null}>
-					Share
+					{t('Share')}
 				</button>
 			</form>
 		</>

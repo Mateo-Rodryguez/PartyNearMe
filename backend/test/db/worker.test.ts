@@ -182,6 +182,24 @@ describe("push notifications", () => {
     expect(push.sent.map((s) => [s.token, s.message.title, s.message.body])).toEqual([["host-phone-1", "Rooftop", "Alex: on my way"]]);
   });
 
+  it("writes each phone's notification in that phone's language", async () => {
+    const alice = await ctx.createUser();
+    const bob = await ctx.createUser();
+    const [row] = await ctx.db<{ id: string }[]>`
+      insert into public.posts (author_id, status) values (${bob}, 'visible') returning id
+    `;
+    await ctx.db`update public.profiles set display_name = 'Alice' where id = ${alice}`;
+    await ctx.as(bob, { method: "PUT", url: "/devices/bob-phone-es", payload: { platform: "ios", locale: "es-419" } });
+    await ctx.as(bob, { method: "PUT", url: "/devices/bob-phone-en", payload: { platform: "android" } });
+    push.sent.length = 0;
+    await ctx.as(alice, { method: "POST", url: `/posts/${row?.id}/comments`, payload: { body: "nice" } });
+    await drain();
+    expect(push.sent.map((s) => [s.token, s.message.title]).sort()).toEqual([
+      ["bob-phone-en", "Alice commented"],
+      ["bob-phone-es", "Alice comentó"],
+    ]);
+  });
+
   it("skips the kinds of push the user turned off in settings", async () => {
     const alice = await ctx.createUser();
     const bob = await ctx.createUser();
@@ -371,6 +389,23 @@ describe("comments, captions and cancellations", () => {
     expect(push.sent.map((s) => [s.token, s.message.body]).sort()).toEqual([
       ["guest-phone", "This party has been cancelled"],
       ["maybe-phone", "This party has been cancelled"],
+    ]);
+  });
+  it("thanks people when what they asked for ships, and when they get the founding badge", async () => {
+    const mod = await ctx.createUser();
+    await ctx.db`insert into public.moderators (user_id) values (${mod})`;
+    const alice = await ctx.createUser();
+    await ctx.as(alice, { method: "PUT", url: "/devices/alice-phone-es", payload: { platform: "ios", locale: "es-EC" } });
+    // Personal notes from us arrive even with every other kind of push turned off.
+    await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { push_reminders: false, push_messages: false, push_rsvps: false } });
+    await ctx.as(alice, { method: "POST", url: "/feedback", payload: { kind: "idea", body: "Filtrar fiestas por género musical", platform: "ios" } });
+    const [f] = await ctx.db<{ id: string }[]>`select id from public.feedback where user_id = ${alice}`;
+    push.sent.length = 0;
+    await ctx.as(mod, { method: "PATCH", url: `/moderation/feedback/${f?.id}`, payload: { status: "shipped", give_founding: true } });
+    await drain();
+    expect(push.sent.map((s) => [s.message.title, s.message.body, s.message.data.type]).sort()).toEqual([
+      ["Eres miembro fundador", "Gracias por ayudar a darle forma a Meetbry. Tu insignia ya está en tu perfil.", "founding"],
+      ["Lo pediste, lo hicimos", "Lo que pediste ya está en Meetbry: “Filtrar fiestas por género musical”", "feedback_shipped"],
     ]);
   });
 });

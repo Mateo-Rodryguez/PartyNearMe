@@ -7,17 +7,19 @@ import { currentLocation } from '#lib/location.js';
 import { session } from '#lib/session.js';
 import { Icon } from '#lib/ui/Icon.js';
 import s from './Setup.module.css';
+import { t } from '#lib/i18n/index.js';
 
 const USERNAME = /^[a-z0-9_.]{3,30}$/;
 // The wire values match the backend's HEARD_FROM.
-const heardFrom = [
-	['friend', 'A friend told me'],
-	['shared_link', 'Someone shared a party or post'],
-	['social_media', 'Social media'],
-	['venue_or_event', 'At a venue or party'],
-	['app_store', 'Browsing the app store'],
-	['other', 'Somewhere else']
-] as const;
+const heardFrom = () =>
+	[
+		['friend', t('A friend told me')],
+		['shared_link', t('Someone shared a party or post')],
+		['social_media', t('Social media')],
+		['venue_or_event', t('At a venue or party')],
+		['app_store', t('Browsing the app store')],
+		['other', t('Somewhere else')]
+	] as const;
 
 /**
  * A new account's first minute, the same steps as the apps: pick a username
@@ -55,7 +57,7 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 			analytics.capture('account_created');
 			setStep(1);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Couldn't save that");
+			setError(err instanceof Error ? err.message : t("Couldn't save that"));
 		} finally {
 			setBusy(false);
 		}
@@ -68,7 +70,7 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 			try {
 				setSaved(await api.setInterests(picked));
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Couldn't save that");
+				setError(err instanceof Error ? err.message : t("Couldn't save that"));
 				setBusy(false);
 				return;
 			}
@@ -118,10 +120,10 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 				<form className={s.step} onSubmit={saveName}>
 					<div className={s.grow}>
 						<p className={s.wordmark}>Meetbry</p>
-						<h1>Pick a username</h1>
-						<p className="muted">It's how people find you and see who posted.</p>
+						<h1>{t('Pick a username')}</h1>
+						<p className="muted">{t("It's how people find you and see who posted.")}</p>
 						<label>
-							<span className="overline">Username</span>
+							<span className="overline">{t('Username')}</span>
 							<input
 								className="field"
 								autoCapitalize="off"
@@ -135,7 +137,7 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 						</label>
 						<p className={`muted ${s.small}`}>3 to 30 letters, numbers, dots or underscores.</p>
 						<label>
-							<span className="overline">Name (optional)</span>
+							<span className="overline">{t('Name (optional)')}</span>
 							<input className="field" maxLength={50} autoComplete="name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
 						</label>
 						{error && (
@@ -145,17 +147,17 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 						)}
 					</div>
 					<button className="btn primary block" disabled={!valid || busy}>
-						{busy ? 'Saving…' : 'Continue'}
+						{busy ? t('Saving…') : t('Continue')}
 					</button>
 					<button type="button" className={`btn block ${s.link}`} disabled={busy} onClick={signOut}>
-						Sign out
+						{t('Sign out')}
 					</button>
 				</form>
 			) : step === 1 ? (
 				<div className={s.step}>
 					<div className={s.grow}>
-						<h1>What are you into?</h1>
-						<p className="muted">Pick a few. Your feed and Parties show more of it, and you can change it in settings.</p>
+						<h1>{t('What are you into?')}</h1>
+						<p className="muted">{t('Pick a few. Your feed and Parties show more of it, and you can change it in settings.')}</p>
 						<div className={s.chips}>
 							{interests.map((interest) => (
 								<button key={interest.id} className="chip" aria-pressed={picked.includes(interest.id)} onClick={() => toggle(interest.id)}>
@@ -170,16 +172,16 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 						)}
 					</div>
 					<button className="btn primary block" disabled={busy} onClick={saveInterests}>
-						{picked.length ? 'Continue' : 'Skip'}
+						{picked.length ? t('Continue') : t('Skip')}
 					</button>
 				</div>
 			) : step === 2 ? (
 				<div className={s.step}>
 					<div className={s.grow}>
-						<h1>How did you hear about Meetbry?</h1>
-						<p className="muted">It helps us know what's working.</p>
-						<div className={s.choices} role="radiogroup" aria-label="How you heard about us">
-							{heardFrom.map(([wire, label]) => (
+						<h1>{t('How did you hear about Meetbry?')}</h1>
+						<p className="muted">{t("It helps us know what's working.")}</p>
+						<div className={s.choices} role="radiogroup" aria-label={t('How you heard about us')}>
+							{heardFrom().map(([wire, label]) => (
 								<button key={wire} className="chip" role="radio" aria-checked={source === wire} onClick={() => setSource(wire)}>
 									{label}
 								</button>
@@ -187,7 +189,7 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 						</div>
 					</div>
 					<button className="btn primary block" onClick={saveSource}>
-						{source ? 'Continue' : 'Skip'}
+						{source ? t('Continue') : t('Skip')}
 					</button>
 				</div>
 			) : (
@@ -196,14 +198,14 @@ export function Setup({ profile, onDone }: { profile: OwnProfile; onDone: (profi
 						<span className={s.pin}>
 							<Icon name="place" size={48} />
 						</span>
-						<h1>Find parties near you</h1>
-						<p className="muted">Meetbry uses your location only while you use it, to show what's on nearby. It never keeps a history of where you go.</p>
+						<h1>{t('Find parties near you')}</h1>
+						<p className="muted">{t("Meetbry uses your location only while you use it, to show what's on nearby. It never keeps a history of where you go.")}</p>
 					</div>
 					<button className="btn primary block" disabled={busy} onClick={() => finish(true)}>
-						{busy ? 'Asking…' : 'Allow location'}
+						{busy ? t('Asking…') : t('Allow location')}
 					</button>
 					<button className={`btn block ${s.link}`} disabled={busy} onClick={() => finish(false)}>
-						Not now
+						{t('Not now')}
 					</button>
 				</div>
 			)}

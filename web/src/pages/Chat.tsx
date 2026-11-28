@@ -11,6 +11,7 @@ import { Icon } from '#lib/ui/Icon.js';
 import { ReportSheet } from '#lib/ui/ReportSheet.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Chat.module.css';
+import { t } from '#lib/i18n/index.js';
 
 const byId = (a: Message, b: Message) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1);
 
@@ -68,7 +69,7 @@ export default function Chat() {
 				}
 				first = false;
 			} catch (e) {
-				if (first) setError(e instanceof Error ? e.message : 'Something went wrong');
+				if (first) setError(e instanceof Error ? e.message : t('Something went wrong'));
 			}
 		};
 		void poll();
@@ -113,7 +114,7 @@ export default function Chat() {
 			merge([sent]);
 			toBottom();
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't send that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't send that"));
 		} finally {
 			setSending(false);
 		}
@@ -133,7 +134,7 @@ export default function Chat() {
 					actions={
 						titleHref && (
 							<Link className={s.open} to={titleHref}>
-								{conversation?.party ? 'Party' : 'Profile'}
+								{conversation?.party ? t('Party') : t('Profile')}
 							</Link>
 						)
 					}
@@ -155,9 +156,9 @@ export default function Chat() {
 								<div className={mine ? `${s.row} ${s.mine}` : s.row}>
 									{m.event_id ? (
 										<Link className={`${s.bubble} ${s.invite}`} to={`/e/${m.event_id}`}>
-											<span className="overline">Party invite</span>
+											<span className="overline">{t('Party invite')}</span>
 											<span>{m.body}</span>
-											<span className={s.hint}>Tap to see the party</span>
+											<span className={s.hint}>{t('Tap to see the party')}</span>
 										</Link>
 									) : (
 										<p className={s.bubble} title={clockTime(m.created_at)}>
@@ -165,7 +166,7 @@ export default function Chat() {
 										</p>
 									)}
 									{!mine && (
-										<button className={s.report} aria-label="Report message" title="Report message" onClick={() => setReportId(m.id)}>
+										<button className={s.report} aria-label={t('Report message')} title={t('Report message')} onClick={() => setReportId(m.id)}>
 											<Icon name="more" size={16} />
 										</button>
 									)}
@@ -176,14 +177,14 @@ export default function Chat() {
 				</div>
 				<form className={s.compose} onSubmit={send}>
 					<label className="visually-hidden" htmlFor="message">
-						Message
+						{t('Message')}
 					</label>
 					<textarea
 						id="message"
 						className="field"
 						rows={1}
 						maxLength={4000}
-						placeholder="Message…"
+						placeholder={t('Message…')}
 						value={draft}
 						onChange={(e) => setDraft(e.target.value)}
 						onKeyDown={(e) => {
@@ -193,7 +194,7 @@ export default function Chat() {
 							}
 						}}
 					/>
-					<button className={s.send} aria-label="Send" disabled={sending || !draft.trim()}>
+					<button className={s.send} aria-label={t('Send')} disabled={sending || !draft.trim()}>
 						<Icon name="send" size={20} />
 					</button>
 				</form>

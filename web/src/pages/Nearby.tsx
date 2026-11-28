@@ -16,12 +16,13 @@ import { Skeleton } from '#lib/ui/Skeleton.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Nearby.module.css';
+import { t } from '#lib/i18n/index.js';
 
 type When = 'tonight' | 'weekend' | 'soon';
-const whens: { id: When; label: string }[] = [
-	{ id: 'tonight', label: 'Tonight' },
-	{ id: 'weekend', label: 'This weekend' },
-	{ id: 'soon', label: 'Next 2 weeks' }
+const whens = (): { id: When; label: string }[] => [
+	{ id: 'tonight', label: t('Tonight') },
+	{ id: 'weekend', label: t('This weekend') },
+	{ id: 'soon', label: t('Next 2 weeks') }
 ];
 
 // For you ranks parties by what this person likes; Soonest is by date. Remembered in this browser.
@@ -108,63 +109,63 @@ export default function Nearby() {
 
 	return (
 		<>
-			<title>Parties near you · Meetbry</title>
+			<title>{`${t('Parties near you')} · Meetbry`}</title>
 			<PageHeader
-				title="Parties near you"
+				title={t('Parties near you')}
 				actions={
 					<Link className={`btn primary ${s.host}`} to="/host">
-						<Icon name="add" size={18} /> Host
+						<Icon name="add" size={18} /> {t('Host')}
 					</Link>
 				}
 			/>
 			{!here ? (
 				<div className={s.ask}>
 					{asking ? (
-						<Spinner label="Finding where you are" />
+						<Spinner label={t('Finding where you are')} />
 					) : (
 						<>
-							<Empty title="Where are you?">
+							<Empty title={t('Where are you?')}>
 								{denied
-									? "Your browser didn't share your location. Allow it for this site in the browser's settings, then try again."
-									: "Meetbry uses your location to show parties around you. It isn't saved or shown to anyone."}
+									? t("Your browser didn't share your location. Allow it for this site in the browser's settings, then try again.")
+									: t("Meetbry uses your location to show parties around you. It isn't saved or shown to anyone.")}
 							</Empty>
 							<button className="btn primary" onClick={locate}>
-								Use my location
+								{t('Use my location')}
 							</button>
 						</>
 					)}
 				</div>
 			) : (
 				<>
-					<div className={s.filters} role="group" aria-label="Sort">
+					<div className={s.filters} role="group" aria-label={t('Sort')}>
 						<button className="chip" aria-pressed={forYou} onClick={() => sortBy(true)}>
-							For you
+							{t('For you')}
 						</button>
 						<button className="chip" aria-pressed={!forYou} onClick={() => sortBy(false)}>
-							Soonest
+							{t('Soonest')}
 						</button>
 					</div>
-					<div className={s.filters} role="group" aria-label="When">
-						{whens.map((w) => (
+					<div className={s.filters} role="group" aria-label={t('When')}>
+						{whens().map((w) => (
 							<button key={w.id} className="chip" aria-pressed={when === w.id} onClick={() => setWhen(w.id)}>
 								{w.label}
 							</button>
 						))}
 						<label className={`chip ${s.radius}`}>
-							<span className="visually-hidden">Distance</span>
+							<span className="visually-hidden">{t('Distance')}</span>
 							<select value={radiusKm} onChange={(e) => prefs.setDisplay({ radiusKm: Number(e.target.value) })}>
 								{RADIUS_CHOICES.map((r) => (
 									<option key={r} value={r}>
-										Within {radiusLabel(r, prefs.display.miles)}
+										{t('Within {distance}', { distance: radiusLabel(r, prefs.display.miles) })}
 									</option>
 								))}
 							</select>
 						</label>
 					</div>
 					{interests.length > 0 && (
-						<div className={s.filters} role="group" aria-label="Kind of party">
+						<div className={s.filters} role="group" aria-label={t('Kind of party')}>
 							<button className="chip" aria-pressed={interestId === null} onClick={() => setInterestId(null)}>
-								All
+								{t('All')}
 							</button>
 							{interests.map((interest) => (
 								<button key={interest.id} className="chip" aria-pressed={interestId === interest.id} onClick={() => setInterestId(interest.id)}>
@@ -181,7 +182,7 @@ export default function Nearby() {
 					{!parties.loadedOnce && !parties.items.length ? (
 						<Skeleton kind="party" count={3} />
 					) : parties.loadedOnce && !parties.items.length && !parties.error && !parties.loading ? (
-						<Empty title="No parties here yet">Try a wider distance or another night, or check back later.</Empty>
+						<Empty title={t('No parties here yet')}>{t('Try a wider distance or another night, or check back later.')}</Empty>
 					) : (
 						<LoadMore list={parties} />
 					)}

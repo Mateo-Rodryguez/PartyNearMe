@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { session } from '#lib/session.js';
 import { useStore } from '#lib/store.js';
 import s from './Landing.module.css';
+import { t } from '#lib/i18n/index.js';
 
 export default function Landing() {
 	useStore(session);
@@ -14,9 +15,9 @@ export default function Landing() {
 
 	return (
 		<main className={s.landing}>
-			<title>Meetbry: find parties near you tonight</title>
+			<title>{t('Meetbry: find parties near you tonight')}</title>
 			<meta property="og:title" content="Meetbry" />
-			<meta property="og:description" content="See what's on tonight, find parties near you, and share the night." />
+			<meta property="og:description" content={t("See what's on tonight, find parties near you, and share the night.")} />
 			<meta property="og:type" content="website" />
 			<meta property="og:url" content="https://meetbry.com/" />
 			<link rel="canonical" href="https://meetbry.com/" />
@@ -24,32 +25,32 @@ export default function Landing() {
 			<section className={s.hero}>
 				<img src="/icon.svg" alt="" width="72" height="72" className={s.logo} />
 				<h1 className={s.wordmark}>Meetbry</h1>
-				<p className={s.lead}>See what's on tonight, find parties near you, and share the night with your friends.</p>
+				<p className={s.lead}>{t("See what's on tonight, find parties near you, and share the night with your friends.")}</p>
 				<div className={s.cta}>
 					<Link className="btn primary" to="/signin?mode=signup">
-						Create an account
+						{t('Create an account')}
 					</Link>
 					<Link className="btn outline" to="/signin">
-						Sign in
+						{t('Sign in')}
 					</Link>
 				</div>
 			</section>
-			<section className={s.points} aria-label="What you can do">
+			<section className={s.points} aria-label={t('What you can do')}>
 				<div>
-					<h2>What's on tonight</h2>
-					<p className="muted">Parties near you, tonight and this weekend, with who's going.</p>
+					<h2>{t("What's on tonight")}</h2>
+					<p className="muted">{t("Parties near you, tonight and this weekend, with who's going.")}</p>
 				</div>
 				<div>
-					<h2>RSVP with friends</h2>
-					<p className="muted">Say you're going, see which friends are in, and get the details.</p>
+					<h2>{t('RSVP with friends')}</h2>
+					<p className="muted">{t("Say you're going, see which friends are in, and get the details.")}</p>
 				</div>
 				<div>
-					<h2>Share the night</h2>
-					<p className="muted">Post photos from the party and relive it with everyone who was there.</p>
+					<h2>{t('Share the night')}</h2>
+					<p className="muted">{t('Post photos from the party and relive it with everyone who was there.')}</p>
 				</div>
 			</section>
 			<footer className="muted">
-				<a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+				<a href="/privacy">{t('Privacy')}</a> · <a href="/terms">{t('Terms')}</a>
 			</footer>
 		</main>
 	);

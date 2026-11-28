@@ -4,6 +4,7 @@ import { api } from '#lib/api/client.js';
 import { toast } from '#lib/toast.js';
 import { Icon } from './Icon.js';
 import s from './RecommendCard.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /**
  * "How likely are you to recommend Meetbry to a friend?" (0-10), the Net
@@ -21,22 +22,22 @@ export function RecommendCard({ onDone }: { onDone: () => void }) {
 		setBusy(true);
 		try {
 			await api.sendFeedback('nps', { score, body: reason, screen: 'home' });
-			toast.show(score >= 9 ? 'Thank you! Tell a friend tonight' : 'Thanks, this helps us improve');
+			toast.show(score >= 9 ? t('Thank you! Tell a friend tonight') : t('Thanks, this helps us improve'));
 			onDone();
 		} catch (err) {
-			toast.show(err instanceof Error ? err.message : "Couldn't send that");
+			toast.show(err instanceof Error ? err.message : t("Couldn't send that"));
 		} finally {
 			setBusy(false);
 		}
 	}
 
 	return (
-		<section className={s.card} aria-label="Would you recommend Meetbry?">
+		<section className={s.card} aria-label={t('Would you recommend Meetbry?')}>
 			<div className={s.top}>
-				<h2>How likely are you to recommend Meetbry to a friend?</h2>
+				<h2>{t('How likely are you to recommend Meetbry to a friend?')}</h2>
 				<button
 					className={s.close}
-					aria-label="Not now"
+					aria-label={t('Not now')}
 					onClick={() => {
 						analytics.capture('recommend_dismissed');
 						onDone();
@@ -45,7 +46,7 @@ export function RecommendCard({ onDone }: { onDone: () => void }) {
 					<Icon name="close" size={18} />
 				</button>
 			</div>
-			<div className={s.scale} role="radiogroup" aria-label="Score from 0 to 10">
+			<div className={s.scale} role="radiogroup" aria-label={t('Score from 0 to 10')}>
 				{Array.from({ length: 11 }, (_, n) => (
 					<button key={n} role="radio" aria-checked={score === n} onClick={() => setScore(n)}>
 						{n}
@@ -53,8 +54,8 @@ export function RecommendCard({ onDone }: { onDone: () => void }) {
 				))}
 			</div>
 			<div className={`${s.ends} muted`}>
-				<span>Not likely</span>
-				<span>Very likely</span>
+				<span>{t('Not likely')}</span>
+				<span>{t('Very likely')}</span>
 			</div>
 			{score !== null && (
 				<>
@@ -62,13 +63,13 @@ export function RecommendCard({ onDone }: { onDone: () => void }) {
 						className="field"
 						rows={2}
 						maxLength={2000}
-						aria-label="Why"
-						placeholder={score >= 9 ? 'What do you love most? (optional)' : 'What would make it a 10? (optional)'}
+						aria-label={t('Why')}
+						placeholder={score >= 9 ? t('What do you love most? (optional)') : t('What would make it a 10? (optional)')}
 						value={reason}
 						onChange={(e) => setReason(e.target.value)}
 					/>
 					<button className={`btn primary ${s.send}`} disabled={busy} onClick={send}>
-						{busy ? 'Sending…' : 'Send'}
+						{busy ? t('Sending…') : t('Send')}
 					</button>
 				</>
 			)}
