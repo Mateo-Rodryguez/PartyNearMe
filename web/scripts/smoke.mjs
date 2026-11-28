@@ -185,7 +185,11 @@ for (const scheme of ['dark', 'light']) {
 		})
 	);
 	const page = await context.newPage();
-	page.on('console', (m) => m.type() === 'error' && errors.push(`${scheme} ${page.url()}: ${m.text()}`));
+	// WebKit reports a request cut short by leaving the page (an analytics flush, a page still
+	// loading) as failing "due to access control checks". Each page's content is checked, so
+	// those are noise here; any other error still fails the run.
+	const leftPage = (text) => engine === 'webkit' && /due to access control checks/.test(text);
+	page.on('console', (m) => m.type() === 'error' && !leftPage(m.text()) && errors.push(`${scheme} ${page.url()}: ${m.text()}`));
 	page.on('pageerror', (e) => errors.push(`${scheme} ${page.url()}: ${e.message}`));
 
 	// Leaving a page sends its usage stats; Playwright's own navigation doesn't show that request.
