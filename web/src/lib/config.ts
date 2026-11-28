@@ -12,6 +12,13 @@ export const config = {
 	 * Apple sign-in doesn't need those, so the provider being on isn't enough.
 	 */
 	appleOnWeb: false,
+	/**
+	 * Shows "Email me a code" (sign in with a 6-digit code, no password) once
+	 * Supabase sends email through our own free sender and its Magic Link
+	 * template includes the code (docs/security.md). Supabase's built-in
+	 * sender only reaches the project's own team, so this waits for that setup.
+	 */
+	emailCodes: false,
 	/** The commit this build came from (set by vite.config.ts), sent with feedback so a bad release shows up. */
 	version: __APP_VERSION__,
 	/** The password reset email leads to this page on the API. */

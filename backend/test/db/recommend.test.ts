@@ -69,6 +69,7 @@ describe("GET /events/for-you", () => {
     const me = await ctx.createUser();
     const [friend, host, stranger] = [await ctx.createUser(), await ctx.createUser(), await ctx.createUser()];
     await ctx.as(me, { method: "PUT", url: `/users/${friend}/follow` });
+    await ctx.as(friend, { method: "PUT", url: `/users/${me}/follow` });
     await ctx.as(me, { method: "PUT", url: `/users/${host}/follow` });
     const plain = await party(stranger, { km: 0.3, interest: null });
     const withFriend = await party(stranger, { km: 8, interest: null });

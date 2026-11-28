@@ -208,11 +208,9 @@ export default function EventPage() {
 								<Link className="btn" to={`/e/${event.id}/edit`}>
 									Edit party
 								</Link>
-								{event.is_private && (
-									<Link className="btn" to={`/e/${event.id}/guests`}>
-										Guest list{event.requested_count ? ` (${event.requested_count} waiting)` : ''}
-									</Link>
-								)}
+								<Link className="btn" to={`/e/${event.id}/guests`}>
+									Guest list{event.requested_count ? ` (${event.requested_count} waiting)` : ''}
+								</Link>
 							</div>
 						)}
 						{isHost && event.status === 'published' && (

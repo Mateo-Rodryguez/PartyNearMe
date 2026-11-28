@@ -50,3 +50,28 @@ through a share link (no browsing), and RSVPing needs Google or an email code.
   the host has blocked.
 - **Old id links** (`/e/<id>`) can't be turned off, so for a private party they
   show nothing but "A private party".
+
+## Sign in with an email code (website)
+
+People who open a share link can sign in with Google, or with a 6-digit code
+sent to their email: no password and nothing to install. It makes a normal
+account, so hosts can block them and reports work as in the apps. The option
+stays hidden until `emailCodes` is `true` in `web/src/lib/config.ts`, because
+Supabase's built-in email sender only reaches the project's own team.
+
+One-time setup (Mateo, all free):
+
+1. **An email sender.** For example Resend (free: 3,000 emails a month,
+   100 a day): sign up, add the domain `meetbry.com`, and add the DNS
+   records it shows in Cloudflare (DNS > Records). Create an SMTP password.
+2. **Supabase > Authentication > Emails > SMTP settings:** turn on custom
+   SMTP with Resend's host `smtp.resend.com`, port `465`, user `resend`, the
+   password from step 1, sender `Meetbry <hello@meetbry.com>`.
+3. **Supabase > Authentication > Emails > Templates > Magic Link:** add the
+   code, for example `<p>Your Meetbry code is <strong>{{ .Token }}</strong></p>`.
+4. Tell Claude, which flips `emailCodes` to `true`.
+
+Supabase limits how many emails and sign-in attempts each address and IP can
+make (Authentication > Rate Limits), which is what slows down bots here.
+Cloudflare Turnstile would add a check, but Supabase applies it to every
+sign-in, including the phone apps, so it waits until the apps support it too.

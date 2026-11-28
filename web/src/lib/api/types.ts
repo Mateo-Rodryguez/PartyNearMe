@@ -206,6 +206,8 @@ export interface NewPost {
 /** Settings kept on the server: who can message the user and which pushes they get. */
 export interface AccountSettings {
 	messages_from: 'everyone' | 'following';
+	/** Who sees the parties you're going to: mutual follows (default), all followers, or nobody. */
+	rsvps_visible_to?: 'mutual' | 'followers' | 'nobody';
 	push_messages: boolean;
 	push_rsvps: boolean;
 	push_reminders: boolean;

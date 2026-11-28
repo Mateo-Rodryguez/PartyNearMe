@@ -182,14 +182,16 @@ export const eventSelect = (tx: Tx, me: string, base: string | undefined) => tx`
 
 /**
  * People the viewer follows who said they're going to event e, the social proof
- * event apps lead with ("Sam and 2 friends are going"). Blocked people are left out.
+ * event apps lead with ("Sam and 2 friends are going"). Only people whose
+ * "who sees my parties" setting lets the viewer see it (mutual follows by
+ * default); blocked people either way are left out.
  */
 const friendsGoing = (tx: Tx, me: string) => tx`
   public.rsvps r
   join public.follows fo on fo.followee_id = r.user_id and fo.follower_id = ${me}
   join public.profiles fp on fp.id = r.user_id
   where r.event_id = e.id and r.status = 'going'
-    and not exists (select 1 from public.blocks b where b.blocker_id = ${me} and b.blocked_id = r.user_id)
+    and public.rsvp_visible_to(r.user_id, ${me})
 `;
 
 export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string | undefined }> = async (
@@ -201,6 +203,8 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
       select ${eventSelect(tx, me, mediaBaseUrl)}
       from public.events e join public.profiles p on p.id = e.organiser_id
       where e.id = ${id}
+        -- A host who blocked you: their parties are gone for you.
+        and not public.has_blocked(e.organiser_id, ${me})
     `;
     if (!row) throw new HttpError(404, "Event not found");
     return row as Event;
@@ -258,7 +262,7 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
           and coalesce(e.ends_at, e.starts_at + interval '6 hours') >= ${from}::timestamptz
           and e.starts_at < ${to}::timestamptz
           ${q.interest_id ? tx`and e.interest_id = ${q.interest_id}` : tx``}
-          and not exists (select 1 from public.blocks b where b.blocker_id = ${me} and b.blocked_id = e.organiser_id)
+          and not public.is_blocked_between(${me}, e.organiser_id)
           ${after ? tx`and (e.starts_at, e.id) > (${after.startsAt}::timestamptz, ${after.id}::uuid)` : tx``}
         order by e.starts_at, e.id
         limit ${q.limit + 1}
@@ -398,7 +402,9 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
   }, (request) => {
     const me = request.userId;
     return asUser(db, me, async (tx) => {
-      const [visible] = await tx`select status from public.events where id = ${request.params.id}`;
+      const [visible] = await tx`
+        select status from public.events where id = ${request.params.id} and not public.has_blocked(organiser_id, ${me})
+      `;
       if (!visible) throw new HttpError(404, "Event not found");
       if (visible.status !== "published") throw new HttpError(409, "This event is not open for RSVPs");
       await tx`
