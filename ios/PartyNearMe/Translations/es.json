@@ -453,5 +453,7 @@
 	"Nobody": "Nadie",
 	"Friends": "Amigos",
 	"Asked. Only the host sees your request, and you'll get a notification when they let you in.": "Listo, lo pediste. Solo quien organiza ve tu solicitud, y te llegará una notificación cuando te deje entrar.",
-	"QR code for the party's invite link": "Código QR del enlace de invitación de la fiesta"
+	"QR code for the party's invite link": "Código QR del enlace de invitación de la fiesta",
+	"They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.": "Sale de esta lista y no podrá ver tus fiestas, confirmar asistencia, seguirte ni escribirte. No se le avisa.",
+	"{name} is blocked": "{name} está bloqueado"
 }

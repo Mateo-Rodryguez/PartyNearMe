@@ -489,5 +489,8 @@
 	"Hosts always see their own guest list. People without an account never see who's going.": "Los anfitriones siempre ven su lista de invitados. Quien no tiene cuenta nunca ve quién va.",
 	"People you follow who follow you back": "Personas que sigues y que te siguen",
 	"Anyone who follows you, even if you don't follow them": "Cualquiera que te siga, aunque tú no lo sigas",
-	"Only the host knows you're going": "Solo el anfitrión sabe que vas"
+	"Only the host knows you're going": "Solo el anfitrión sabe que vas",
+	"Block {name}": "Bloquear a {name}",
+	"They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.": "Sale de esta lista y no podrá ver tus fiestas, confirmar asistencia, seguirte ni escribirte. No se le avisa.",
+	"{name} is blocked": "{name} está bloqueado"
 }
