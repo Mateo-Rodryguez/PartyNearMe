@@ -9,6 +9,7 @@ import { Empty } from '#lib/ui/Empty.js';
 import { Skeleton } from '#lib/ui/Skeleton.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Notifications.module.css';
+import { t, tj } from '#lib/i18n/index.js';
 
 const known = new Set(['like', 'comment', 'tag', 'follow', 'rsvp', 'request', 'reminder']);
 
@@ -21,35 +22,23 @@ function href(n: Notification): string {
 }
 
 function Text({ n }: { n: Notification }) {
-	const who = <strong>{n.actor ? nameOf(n.actor) : 'Someone'}</strong>;
-	const party = <strong>{n.event_title ?? 'a party'}</strong>;
+	const who = <strong>{n.actor ? nameOf(n.actor) : t('Someone')}</strong>;
+	const party = <strong>{n.event_title ?? t('a party')}</strong>;
 	switch (n.type) {
 		case 'like':
-			return <>{who} liked your photo.</>;
+			return <>{tj('{name} liked your photo.', { name: who })}</>;
 		case 'comment':
-			return (
-				<>
-					{who} commented: {n.comment_text}
-				</>
-			);
+			return <>{tj('{name} commented: {comment}', { name: who, comment: n.comment_text })}</>;
 		case 'tag':
-			return <>{who} tagged you in a photo.</>;
+			return <>{tj('{name} tagged you in a photo.', { name: who })}</>;
 		case 'follow':
-			return <>{who} started following you.</>;
+			return <>{tj('{name} started following you.', { name: who })}</>;
 		case 'request':
-			return (
-				<>
-					{who} asked to come to {party}.
-				</>
-			);
+			return <>{tj('{name} asked to come to {party}.', { name: who, party })}</>;
 		case 'rsvp':
-			return (
-				<>
-					{who} is going to {party}.
-				</>
-			);
+			return <>{tj('{name} is going to {party}.', { name: who, party })}</>;
 		default:
-			return <>{party} is coming up soon. Get ready!</>;
+			return <>{tj('{party} is coming up soon. Get ready!', { party })}</>;
 	}
 }
 
@@ -65,20 +54,20 @@ export default function Notifications() {
 				if (page.unread_count)
 					void api.markNotificationsSeen().then(() => unread.clearNotifications(), () => undefined);
 			},
-			(e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong')
+			(e: unknown) => setError(e instanceof Error ? e.message : t('Something went wrong'))
 		);
 	}, []);
 
 	return (
 		<>
-			<title>Notifications · Meetbry</title>
-			<PageHeader title="Notifications" back />
+			<title>{`${t('Notifications')} · Meetbry`}</title>
+			<PageHeader title={t('Notifications')} back />
 			{error ? (
-				<Empty title="Couldn't load notifications">{error}</Empty>
+				<Empty title={t("Couldn't load notifications")}>{error}</Empty>
 			) : !items ? (
 				<Skeleton count={8} />
 			) : !items.length ? (
-				<Empty title="Nothing yet">Likes, comments, new followers and party reminders show up here.</Empty>
+				<Empty title={t('Nothing yet')}>{t('Likes, comments, new followers and party reminders show up here.')}</Empty>
 			) : (
 				<ul className={s.list}>
 					{items.map((n) => (

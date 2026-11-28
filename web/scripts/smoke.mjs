@@ -131,9 +131,11 @@ let newAccount = false;
 const browser = await chromium.launch();
 const errors = [];
 const events = [];
-for (const scheme of ['dark', 'light']) {
+// Two passes in English (dark and light), then one in Spanish: a phone set to Spanish (Ecuador).
+for (const scheme of ['dark', 'light', 'spanish']) {
+	const spanish = scheme === 'spanish';
 	const context = await browser.newContext({
-		viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: scheme,
+		viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: spanish ? 'dark' : scheme, locale: spanish ? 'es-EC' : 'en-GB',
 		geolocation: { latitude: 51.5, longitude: -0.12 }, permissions: ['geolocation']
 	});
 	const calls = new Map();
@@ -202,6 +204,27 @@ for (const scheme of ['dark', 'light']) {
 		await page.waitForTimeout(300);
 		await page.screenshot({ path: `${out}/${name}-${scheme}.png` });
 	};
+	if (spanish) {
+		// The whole site follows the browser's language, and Settings can switch it.
+		await shot('landing', '/', 'Crear una cuenta');
+		await shot('signin', '/signin', 'Continuar con Google');
+		await page.getByPlaceholder('Correo electrónico').fill('mateo@example.com');
+		await page.getByPlaceholder('Contraseña').fill('a-long-password');
+		await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+		await page.getByText('What a night').first().waitFor();
+		await page.getByRole('link', { name: 'Fiestas' }).first().waitFor();
+		await page.screenshot({ path: `${out}/feed-${scheme}.png` });
+		await shot('nearby', '/nearby', 'Fiestas cerca de ti');
+		await page.getByText('a 1,2 km').first().waitFor();
+		await shot('post', `/p/${post.id}`, 'Publicación');
+		await shot('settings', '/settings', 'Quién puede escribirte');
+		await page.getByText('Igual que el dispositivo (Español)').waitFor({ state: 'attached' });
+		if ((await page.evaluate(() => document.documentElement.lang)) !== 'es') errors.push('spanish: <html lang> is not es');
+		await Promise.all([page.waitForEvent('load'), page.getByRole('combobox').selectOption('en')]);
+		await page.getByText('Who can message you').waitFor();
+		await context.close();
+		continue;
+	}
 	await shot('landing', '/', 'Meetbry');
 	await shot('signin', '/signin', 'Continue with Google');
 

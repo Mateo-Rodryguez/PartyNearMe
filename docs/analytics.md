@@ -163,8 +163,26 @@ covered:
   `social_media`, `app_store`, `venue_or_event`, `other`.
 - `leaving`: optional reason in the delete-account dialog.
 
-Rows are private (no read access through the API) and are kept, unlinked from
+Rows are private (no read access through the Data API) and are kept, unlinked from
 the account, when an account is deleted.
+
+### Closing the loop with the sender
+
+People who write in Send feedback can follow what happened to it, so they know
+it was read. Nobody is promised anything in return; the app never mentions money.
+
+- `GET /feedback/mine`: the user's own `love`/`problem`/`idea` messages, with
+  `status` (`received`, `planned`, `shipped`), `helpful` and an optional short
+  `note` from us.
+- Moderators read and answer them in **Feedback** (next to Reports to review):
+  `GET /moderation/feedback?status=`, `PATCH /moderation/feedback/:id` with any of
+  `status`, `helpful`, `note`, `give_founding: true`.
+- Marking a message `shipped` sends the sender one push ("You asked, we built
+  it") and adds a `feedback_shipped` notification.
+- The **Founding member** badge (`founding_member` on profiles) is given by hand:
+  `PUT`/`DELETE /moderation/users/:id/founding`, or `give_founding` on a
+  helpful message. It sends one thank-you push and a `founding` notification,
+  and is logged in `moderation_actions`.
 
 ### Reading it (Supabase SQL editor)
 

@@ -11,6 +11,7 @@ import { Empty } from '#lib/ui/Empty.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { PageHeader } from './PageHeader.js';
 import s from './PeopleList.module.css';
+import { t, tc } from '#lib/i18n/index.js';
 
 /** Someone's followers or the people they follow, a page at a time, with a Follow button on each row like the apps. */
 export default function PeopleList({ userId, kind }: { userId: string; kind: 'followers' | 'following' }) {
@@ -35,25 +36,25 @@ export default function PeopleList({ userId, kind }: { userId: string; kind: 'fo
 			await api.follow(person.id, on);
 		} catch {
 			set(!on);
-			toast.show("Couldn't do that");
+			toast.show(t("Couldn't do that"));
 		}
 	}
 
-	const title = kind === 'followers' ? 'Followers' : 'Following';
+	const title = kind === 'followers' ? t('Followers') : t('Following');
 	return (
 		<>
 			<title>{`${title} · Meetbry`}</title>
 			<PageHeader title={owner ? `${title} · ${nameOf(owner)}` : title} back />
-			<nav className={s.tabs} aria-label="Followers and following">
+			<nav className={s.tabs} aria-label={t('Followers and following')}>
 				<Link to={`/u/${userId}/followers`} aria-current={kind === 'followers' ? 'page' : undefined}>
-					Followers{owner ? ` ${owner.followers}` : ''}
+					{t('Followers')}{owner ? ` ${owner.followers}` : ''}
 				</Link>
 				<Link to={`/u/${userId}/following`} aria-current={kind === 'following' ? 'page' : undefined}>
-					Following{owner ? ` ${owner.following}` : ''}
+					{t('Following')}{owner ? ` ${owner.following}` : ''}
 				</Link>
 			</nav>
 			{list.loadedOnce && !list.items.length && !list.error && (
-				<Empty title={kind === 'followers' ? 'No followers yet' : 'Not following anyone yet'} />
+				<Empty title={kind === 'followers' ? t('No followers yet') : t('Not following anyone yet')} />
 			)}
 			<ul className={s.list}>
 				{list.items.map((person) => (
@@ -67,7 +68,7 @@ export default function PeopleList({ userId, kind }: { userId: string; kind: 'fo
 						</Link>
 						{person.id !== session.userId && (
 							<button className={`btn ${person.is_following ? '' : 'primary'}`} onClick={() => toggle(person)}>
-								{person.is_following ? 'Following' : 'Follow'}
+								{person.is_following ? tc('button', 'Following') : t('Follow')}
 							</button>
 						)}
 					</li>

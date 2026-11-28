@@ -1,4 +1,5 @@
 import s from './Skeleton.module.css';
+import { t } from '#lib/i18n/index.js';
 
 type Kind = 'post' | 'party' | 'row' | 'profile';
 
@@ -14,7 +15,7 @@ const Bone = ({ w, h, round }: { w?: number; h?: number; round?: boolean }) => (
 export function Skeleton({ kind = 'row', count = 1 }: { kind?: Kind; count?: number }) {
 	const many = Array.from({ length: count }, (_, i) => i);
 	return (
-		<div className={`${s.skeleton} ${s[kind]}`} role="status" aria-label="Loading">
+		<div className={`${s.skeleton} ${s[kind]}`} role="status" aria-label={t('Loading')}>
 			{kind === 'profile' ? (
 				<>
 					<Bone w={88} h={88} round />

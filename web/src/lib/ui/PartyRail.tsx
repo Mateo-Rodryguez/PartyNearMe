@@ -9,6 +9,7 @@ import { readSaved, writeSaved } from '#lib/saved.js';
 import { useStore } from '#lib/store.js';
 import { Icon } from './Icon.js';
 import s from './PartyRail.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /**
  * Parties coming up near you as a row of rings above the feed, like Instagram
@@ -38,8 +39,8 @@ export function PartyRail() {
 
 	if (!events.length) return null;
 	return (
-		<section className={s.section} aria-label="Happening near you">
-			<p className="overline">Happening near you</p>
+		<section className={s.section} aria-label={t('Happening near you')}>
+			<p className="overline">{t('Happening near you')}</p>
 			<div className={s.rail}>
 				<Link className={s.item} to="/host">
 					<span className={`${s.ring} ${s.plain}`}>
@@ -47,7 +48,7 @@ export function PartyRail() {
 							<Icon name="add" size={28} />
 						</span>
 					</span>
-					<span className={s.label}>Start one</span>
+					<span className={s.label}>{t('Start one')}</span>
 				</Link>
 				{events.map((event) => (
 					<Link key={event.id} className={s.item} to={`/e/${event.id}`}>

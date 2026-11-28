@@ -3,7 +3,8 @@ import type { FastifyPluginAsyncZod, ZodTypeProvider } from "fastify-type-provid
 import { asUser, type Db } from "../../db.js";
 import { HttpError } from "../../errors.js";
 import { checkLimit } from "../../limits.js";
-import { clearPicture } from "../media.js";
+import { FEEDBACK_STATUSES, WRITTEN_KINDS } from "../feedback/routes.js";
+import { clearPicture, pictureUrl } from "../media.js";
 
 /** Posts reported by this many different people are hidden until a moderator looks. */
 export const AUTO_HIDE_REPORTS = 3;
@@ -56,6 +57,42 @@ const actionBody = z
   })
   .strict()
   .refine((b) => ACTIONS[b.target_type].includes(b.action), { message: "That action doesn't apply here", path: ["action"] });
+
+const feedbackItem = z.object({
+  id: z.guid(),
+  kind: z.enum(WRITTEN_KINDS),
+  body: z.string(),
+  screen: z.string().nullable(),
+  platform: z.string(),
+  app_version: z.string().nullable(),
+  status: z.enum(FEEDBACK_STATUSES),
+  helpful: z.boolean(),
+  note: z.string().nullable(),
+  created_at: z.date(),
+  /** Null when the sender deleted their account. */
+  sender: z
+    .object({
+      id: z.guid(),
+      username: z.string().nullable(),
+      display_name: z.string().nullable(),
+      avatar_url: z.string().nullable(),
+      founding_member: z.boolean(),
+    })
+    .nullable(),
+});
+
+const feedbackUpdate = z
+  .object({
+    status: z.enum(FEEDBACK_STATUSES),
+    helpful: z.boolean(),
+    /** A short reply the sender sees next to their message; null clears it. */
+    note: z.string().trim().min(1).max(300).nullable(),
+    /** Also gives the sender the founding member badge. */
+    give_founding: z.literal(true),
+  })
+  .partial()
+  .strict()
+  .refine((u) => Object.keys(u).length > 0, "Nothing to update");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -222,6 +259,100 @@ export const moderationRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: str
         `;
       });
       request.log.info({ target_type: type, target_id: id, action }, "moderation action");
+      return reply.status(204).send(null);
+    });
+
+    /**
+     * Gives someone the founding member badge, or takes it away; logged like
+     * other moderator actions. Giving it sends them a thank-you notification
+     * once: giving it again to someone who has it changes nothing.
+     */
+    const setFounding = async (moderatorId: string, userId: string, on: boolean) => {
+      const changed = on
+        ? (await db`update public.profiles set founding_member_at = now() where id = ${userId} and founding_member_at is null`).count
+        : (await db`update public.profiles set founding_member_at = null where id = ${userId} and founding_member_at is not null`).count;
+      if (changed === 0) return;
+      await db.begin(async (tx) => {
+        await tx`
+          insert into public.moderation_actions (moderator_id, target_type, target_id, action)
+          values (${moderatorId}, 'user', ${userId}, ${on ? "give_founding" : "remove_founding"})
+        `;
+        if (on) await tx`insert into public.outbox (topic, payload) values ('founding.given', ${tx.json({ user_id: userId })})`;
+      });
+    };
+
+    for (const on of [true, false]) {
+      mod.route({
+        method: on ? "PUT" : "DELETE",
+        url: "/moderation/users/:id/founding",
+        schema: { params: z.object({ id: z.guid() }), response: { 204: z.null() } },
+        handler: async (request, reply) => {
+          const [exists] = await db`select 1 from public.profiles where id = ${request.params.id}`;
+          if (!exists) throw new HttpError(404, "User not found");
+          await setFounding(request.userId, request.params.id, on);
+          return reply.status(204).send(null);
+        },
+      });
+    }
+
+    /** What people wrote in Send feedback, newest first, optionally only one status. */
+    mod.get("/moderation/feedback", {
+      schema: {
+        querystring: z.object({
+          status: z.enum(FEEDBACK_STATUSES).optional(),
+          /** created_at of the last item already shown, for the next page. */
+          before: z.coerce.date().optional(),
+        }),
+        response: { 200: z.object({ items: z.array(feedbackItem) }) },
+      },
+    }, async (request) => {
+      const { status, before } = request.query;
+      const items = await db<z.infer<typeof feedbackItem>[]>`
+        select f.id, f.kind, f.body, f.screen, f.platform, f.app_version, f.status,
+               f.helpful_at is not null as helpful, f.note, f.created_at,
+               case when p.id is null then null else json_build_object(
+                 'id', p.id, 'username', p.username, 'display_name', p.display_name,
+                 'avatar_url', ${pictureUrl(db, mediaBaseUrl, "p.avatar_variants", "150")},
+                 'founding_member', p.founding_member_at is not null) end as sender
+        from public.feedback f
+        left join public.profiles p on p.id = f.user_id
+        where f.kind in ${db(WRITTEN_KINDS)}
+          ${status ? db`and f.status = ${status}` : db``}
+          ${before ? db`and f.created_at < ${before}` : db``}
+        order by f.created_at desc
+        limit 50
+      `;
+      return { items: [...items] };
+    });
+
+    /**
+     * Changes what the sender sees about their message. Marking it shipped
+     * tells them, once ("You asked, we built it").
+     */
+    mod.patch("/moderation/feedback/:id", {
+      schema: { params: z.object({ id: z.guid() }), body: feedbackUpdate, response: { 204: z.null() } },
+    }, async (request, reply) => {
+      const { id } = request.params;
+      const { status, helpful, note, give_founding } = request.body;
+      const [before] = await db<{ status: string; user_id: string | null }[]>`
+        select status, user_id from public.feedback where id = ${id} and kind in ${db(WRITTEN_KINDS)}
+      `;
+      if (!before) throw new HttpError(404, "Not found");
+      if (give_founding && !before.user_id) throw new HttpError(400, "Their account was deleted");
+      await db.begin(async (tx) => {
+        await tx`
+          update public.feedback set
+            status = ${status ?? before.status},
+            status_changed_at = ${status && status !== before.status ? tx`now()` : tx`status_changed_at`},
+            helpful_at = ${helpful === undefined ? tx`helpful_at` : helpful ? tx`coalesce(helpful_at, now())` : null},
+            note = ${note === undefined ? tx`note` : note}
+          where id = ${id}
+        `;
+        if (status === "shipped" && before.status !== "shipped" && before.user_id) {
+          await tx`insert into public.outbox (topic, payload) values ('feedback.shipped', ${tx.json({ feedback_id: id })})`;
+        }
+      });
+      if (give_founding && before.user_id) await setFounding(request.userId, before.user_id, true);
       return reply.status(204).send(null);
     });
   });

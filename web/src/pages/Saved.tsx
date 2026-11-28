@@ -10,6 +10,7 @@ import { Photo } from '#lib/ui/Photo.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Saved.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** Posts and parties this person bookmarked. */
 export default function Saved() {
@@ -30,14 +31,14 @@ export default function Saved() {
 
 	return (
 		<>
-			<title>Saved · Meetbry</title>
-			<PageHeader title="Saved" back />
+			<title>{`${t('Saved')} · Meetbry`}</title>
+			<PageHeader title={t('Saved')} back />
 			<div className={s.tabs} role="tablist">
 				<button role="tab" aria-selected={tab === 'posts'} onClick={() => setTab('posts')}>
-					Posts
+					{t('Posts')}
 				</button>
 				<button role="tab" aria-selected={tab === 'parties'} onClick={() => setTab('parties')}>
-					Parties
+					{t('Parties')}
 				</button>
 			</div>
 			{tab === 'posts' ? (
@@ -46,14 +47,14 @@ export default function Saved() {
 						{posts.items.map(
 							(post) =>
 								post.media[0] && (
-									<Link key={post.id} to={`/p/${post.id}`} aria-label={post.caption ?? 'Photo'}>
+									<Link key={post.id} to={`/p/${post.id}`} aria-label={post.caption ?? t('Photo')}>
 										<Photo media={post.media[0]} sizes="210px" square />
 									</Link>
 								)
 						)}
 					</div>
 					{posts.loadedOnce && !posts.items.length ? (
-						<Empty title="No saved posts">Tap the bookmark on a post to keep it here.</Empty>
+						<Empty title={t('No saved posts')}>{t('Tap the bookmark on a post to keep it here.')}</Empty>
 					) : (
 						<LoadMore list={posts} />
 					)}
@@ -61,7 +62,7 @@ export default function Saved() {
 			) : !parties ? (
 				<Spinner />
 			) : !parties.length ? (
-				<Empty title="No saved parties">Tap the bookmark on a party to keep it here.</Empty>
+				<Empty title={t('No saved parties')}>{t('Tap the bookmark on a party to keep it here.')}</Empty>
 			) : (
 				<div className={s.list}>
 					{parties.map((event) => (

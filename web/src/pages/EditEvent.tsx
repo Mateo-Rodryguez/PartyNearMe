@@ -7,6 +7,7 @@ import { Empty } from '#lib/ui/Empty.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import { PartyForm } from './PartyForm.js';
+import { t } from '#lib/i18n/index.js';
 
 /** Editing a party you host, with cancel and delete below the form. */
 export default function EditEvent() {
@@ -16,37 +17,37 @@ export default function EditEvent() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		api.event(id).then(setEvent, (e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong'));
+		api.event(id).then(setEvent, (e: unknown) => setError(e instanceof Error ? e.message : t('Something went wrong')));
 	}, [id]);
 
 	async function cancelParty() {
-		if (!event || !confirm('Cancel this party? Everyone going gets a notification.')) return;
+		if (!event || !confirm(t('Cancel this party? Everyone going gets a notification.'))) return;
 		try {
 			await api.updateEvent(event.id, { status: 'cancelled' });
-			toast.show('Party cancelled');
+			toast.show(t('Party cancelled'));
 			await navigate(`/e/${event.id}`, { replace: true });
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't cancel it");
+			toast.show(e instanceof Error ? e.message : t("Couldn't cancel it"));
 		}
 	}
 
 	async function deleteParty() {
-		if (!event || !confirm('Delete this party for good? Its photos stay on their posts.')) return;
+		if (!event || !confirm(t('Delete this party for good? Its photos stay on their posts.'))) return;
 		try {
 			await api.deleteEvent(event.id);
-			toast.show('Party deleted');
+			toast.show(t('Party deleted'));
 			await navigate('/me', { replace: true });
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't delete it");
+			toast.show(e instanceof Error ? e.message : t("Couldn't delete it"));
 		}
 	}
 
 	return (
 		<>
-			<title>Edit party · Meetbry</title>
-			<PageHeader title="Edit party" back />
+			<title>{`${t('Edit party')} · Meetbry`}</title>
+			<PageHeader title={t('Edit party')} back />
 			{error ? (
-				<Empty title="Couldn't open this party">{error}</Empty>
+				<Empty title={t("Couldn't open this party")}>{error}</Empty>
 			) : !event ? (
 				<Spinner />
 			) : (
@@ -55,11 +56,11 @@ export default function EditEvent() {
 					<div style={{ display: 'grid', gap: 10, padding: '0 16px 32px' }}>
 						{event.status === 'published' && (
 							<button className="btn block outline" onClick={cancelParty}>
-								Cancel party
+								{t('Cancel party')}
 							</button>
 						)}
 						<button className="btn block danger outline" onClick={deleteParty}>
-							Delete party
+							{t('Delete party')}
 						</button>
 					</div>
 				</>

@@ -7,6 +7,7 @@ import { Avatar } from './Avatar.js';
 import { Icon } from './Icon.js';
 import { Spinner } from './Spinner.js';
 import s from './PeoplePicker.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /**
  * Picks people, as in the apps: the ones you follow first, or anyone by
@@ -66,14 +67,14 @@ export function PeoplePicker({
 
 	return (
 		<div className={s.picker}>
-			<input className="field" type="search" placeholder="Search people" aria-label="Search people" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
+			<input className="field" type="search" placeholder={t('Search people')} aria-label={t('Search people')} autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} />
 			<div className={s.list}>
 				{!loaded ? (
 					<Spinner />
 				) : !shown.length && !query.trim() ? (
-					<p className={`muted ${s.none}`}>Follow people to see them here, or search by name or username.</p>
+					<p className={`muted ${s.none}`}>{t('Follow people to see them here, or search by name or username.')}</p>
 				) : !shown.length ? (
-					<p className={`muted ${s.none}`}>Nobody matches "{query.trim()}".</p>
+					<p className={`muted ${s.none}`}>{t('Nobody matches "{query}".', { query: query.trim() })}</p>
 				) : (
 					shown.map((person) => (
 						<button key={person.id} className={s.row} aria-pressed={isPicked(person.id)} onClick={() => toggle(person)}>
@@ -90,7 +91,7 @@ export function PeoplePicker({
 				)}
 			</div>
 			<button className="btn primary block" disabled={(!picked.length && !initial.length) || busy} onClick={() => onDone(picked)}>
-				{busy ? 'Sending…' : picked.length ? `${button} (${picked.length})` : button}
+				{busy ? t('Sending…') : picked.length ? `${button} (${picked.length})` : button}
 			</button>
 		</div>
 	);

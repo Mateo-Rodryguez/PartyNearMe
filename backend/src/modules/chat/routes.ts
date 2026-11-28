@@ -5,6 +5,12 @@ import { HttpError } from "../../errors.js";
 import { checkLimit } from "../../limits.js";
 import { pictureUrl } from "../media.js";
 
+/** The first tag of an Accept-Language header; stored as is, matched to a language when sending. */
+const firstLanguage = (header: string | undefined) => {
+  const tag = header?.split(",")[0]?.split(";")[0]?.trim() ?? "";
+  return /^[A-Za-z0-9_-]{2,35}$/.test(tag) ? tag : "en";
+};
+
 const person = z.object({
   id: z.guid(),
   username: z.string().nullable(),
@@ -291,20 +297,24 @@ export const chatRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string | 
     return reply.status(204).send(null);
   });
 
-  /** Registers this phone for push. A token follows whoever signed in on it last. */
+    /** Registers this phone for push. A token follows whoever signed in on it last. */
   app.put("/devices/:token", {
     schema: {
       params: z.object({ token: z.string().min(10).max(4096) }),
-      body: z.object({ platform: z.enum(["android", "ios"]) }).strict(),
+      body: z.object({
+        platform: z.enum(["android", "ios"]),
+        /** The phone's app language (BCP 47, e.g. "es-419"), for push text. */
+        locale: z.string().trim().min(2).max(35).regex(/^[A-Za-z0-9_-]+$/).optional(),
+      }).strict(),
       response: { 204: z.null() },
     },
   }, async (request, reply) => {
     // Runs as the owner: the token may still belong to the previous user of this phone.
     await db`
-      insert into public.device_tokens (token, user_id, platform)
-      values (${request.params.token}, ${request.userId}, ${request.body.platform})
+      insert into public.device_tokens (token, user_id, platform, locale)
+      values (${request.params.token}, ${request.userId}, ${request.body.platform}, ${request.body.locale ?? firstLanguage(request.headers["accept-language"])})
       on conflict (token) do update
-        set user_id = excluded.user_id, platform = excluded.platform, updated_at = now()
+        set user_id = excluded.user_id, platform = excluded.platform, locale = excluded.locale, updated_at = now()
     `;
     return reply.status(204).send(null);
   });

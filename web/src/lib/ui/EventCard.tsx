@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { Event, Placement } from '#lib/api/types.js';
-import { calendarTile, clockTime, count, coverFor, dayLabel, distance, nameOf } from '#lib/format.js';
+import { calendarTile, clockTime, coverFor, dayLabel, distance, nameOf } from '#lib/format.js';
 import { interactions } from '#lib/interactions.js';
 import { prefs } from '#lib/prefs.js';
 import { useStore } from '#lib/store.js';
 import { Avatar } from './Avatar.js';
 import s from './EventCard.module.css';
+import { t, tn } from '#lib/i18n/index.js';
 
 /** A party in a list: cover with the date, title, place and who's going. */
 export function EventCard({
@@ -48,7 +49,7 @@ export function EventCard({
 					<small>{month}</small>
 					{day}
 				</span>
-				{event.status === 'cancelled' && <span className={s.badge}>Cancelled</span>}
+				{event.status === 'cancelled' && <span className={s.badge}>{t('Cancelled')}</span>}
 			</div>
 			<div className={s.body}>
 				<p className="overline">
@@ -57,7 +58,7 @@ export function EventCard({
 				{event.reason && (event.reason.kind !== 'friends_going' || !friends.length) && <p className={s.reason}>{event.reason.text}</p>}
 				<h3>{event.title}</h3>
 				<p className={`muted ${s.line}`}>
-					{event.details_hidden ? 'Venue shared with guests' : (event.venue_name ?? 'Venue on the map')}
+					{event.details_hidden ? t('Venue shared with guests') : (event.venue_name ?? t('Venue on the map'))}
 					{event.distance_m != null && ` · ${distance(event.distance_m, prefs.display.miles)}`}
 				</p>
 				<div className={s.foot}>
@@ -69,14 +70,15 @@ export function EventCard({
 								))}
 							</span>
 							<span className={`muted ${s.small}`}>
-								{nameOf(friends[0])}
-								{(event.friends_going_count ?? 0) > 1 ? ` and ${(event.friends_going_count ?? 0) - 1} more` : ''} going
+								{(event.friends_going_count ?? 0) > 1
+									? tn('{name} and {n} more going', '{name} and {n} more going', (event.friends_going_count ?? 0) - 1, { name: nameOf(friends[0]) })
+									: t('{name} going', { name: nameOf(friends[0]) })}
 							</span>
 						</>
 					) : (
-						<span className={`muted ${s.small}`}>{count(event.going_count, 'person', 'people')} going</span>
+						<span className={`muted ${s.small}`}>{tn('{n} person going', '{n} people going', event.going_count)}</span>
 					)}
-					{event.my_rsvp && <span className={s.mine}>{event.my_rsvp === 'requested' ? 'Asked' : event.my_rsvp === 'going' ? 'Going' : 'Interested'}</span>}
+					{event.my_rsvp && <span className={s.mine}>{event.my_rsvp === 'requested' ? t('Asked') : event.my_rsvp === 'going' ? t('Going') : t('Interested')}</span>}
 				</div>
 			</div>
 		</Link>

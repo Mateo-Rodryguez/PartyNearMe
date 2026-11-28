@@ -19,6 +19,8 @@ const ownProfile = z.object({
   interest_ids: z.array(z.number().int()),
   /** Shows the moderator tools in the app. */
   is_moderator: z.boolean(),
+  /** Has the founding member badge, given by a moderator to people who helped shape the app early on. */
+  founding_member: z.boolean(),
 });
 
 const publicProfile = z.object({
@@ -28,6 +30,8 @@ const publicProfile = z.object({
   bio: z.string().nullable(),
   avatar_url: z.string().nullable(),
   relationship_status: relationshipStatus,
+  /** Has the founding member badge. */
+  founding_member: z.boolean(),
   /** Parties hosted plus parties said "going" to, counted once each. */
   parties: z.number().int(),
   followers: z.number().int(),
@@ -114,6 +118,7 @@ export const usersRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string |
     asUser(db, userId, async (tx) => {
       const [row] = await tx`
         select p.id, p.username, p.display_name, p.bio, p.relationship_status, p.created_at,
+               p.founding_member_at is not null as founding_member,
                ${pictureUrl(tx, mediaBaseUrl, "p.avatar_variants", "640")} as avatar_url,
                coalesce(array_agg(ui.interest_id order by ui.interest_id)
                         filter (where ui.interest_id is not null), '{}') as interest_ids
@@ -196,6 +201,7 @@ export const usersRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string |
     const row = await asUser(db, me, async (tx) => {
       const [profile] = await tx`
         select p.id, p.username, p.display_name, p.bio, p.relationship_status,
+               p.founding_member_at is not null as founding_member,
                ${pictureUrl(tx, mediaBaseUrl, "p.avatar_variants", "640")} as avatar_url,
                (select count(*)::int from (
                   select e.id from public.events e where e.organiser_id = p.id and e.status = 'published'
