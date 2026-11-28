@@ -20,6 +20,8 @@ enum Route: Hashable {
     case settings
     case blocked
     case moderation
+    /// Moderators: what people wrote in Send feedback.
+    case moderationFeedback
     case feedback
 
     /// The name the screen is counted under in analytics. Part of the event contract
@@ -41,6 +43,7 @@ enum Route: Hashable {
         case .settings: return "settings"
         case .blocked: return "blocked"
         case .moderation: return "moderation"
+        case .moderationFeedback: return "moderation_feedback"
         case .feedback: return "feedback"
         }
     }
@@ -101,6 +104,7 @@ private func destination(_ route: Route) -> some View {
     case .settings: SettingsView()
     case .blocked: BlockedView()
     case .moderation: ModerationView()
+    case .moderationFeedback: ModerationFeedbackView()
     case .feedback: FeedbackView()
     }
 }
