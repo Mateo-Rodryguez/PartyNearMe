@@ -64,7 +64,7 @@ struct NewPostView: View {
                 Toggle(isOn: $addLocation) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show it to people nearby").font(.subheadline.weight(.semibold))
-                        Text("Adds where you are to the post").font(.caption).foregroundStyle(Color.appSecondaryText)
+                        Text("Adds the area you're in, never the exact spot").font(.caption).foregroundStyle(Color.appSecondaryText)
                     }
                 }
                 .tint(Color.appAccent)

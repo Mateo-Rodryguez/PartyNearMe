@@ -82,6 +82,8 @@ data class AccountSettings(
     @SerialName("push_rsvps") val pushRsvps: Boolean = true,
     @SerialName("push_reminders") val pushReminders: Boolean = true,
     @SerialName("push_comments") val pushComments: Boolean = true,
+    /** Who sees the parties the user is going to: "mutual" (people who follow each other), "followers" or "nobody". */
+    @SerialName("rsvps_visible_to") val rsvpsVisibleTo: String = "mutual",
 )
 
 /** Something people reported, with all its open reports, for moderators. */
@@ -196,6 +198,8 @@ data class Event(
     /** Requests waiting for your answer, on your own private party. */
     @SerialName("requested_count") val requestedCount: Int = 0,
     @SerialName("ticket_url") val ticketUrl: String? = null,
+    /** The party's share link token (meetbry.com/i/<token>); a private party's only reaches its host. Null when turned off. */
+    @SerialName("share_token") val shareToken: String? = null,
     @SerialName("saved_by_me") val savedByMe: Boolean = false,
     /** Up to three people the user follows who are going. */
     @SerialName("friends_going") val friendsGoing: List<Person> = emptyList(),
@@ -378,3 +382,7 @@ data class Interaction(
     /** Its place in that list, from 0. */
     val position: Int? = null,
 )
+
+/** A party's share link token after the host renews it or turns it off (null). */
+@Serializable
+data class ShareLinkState(@SerialName("share_token") val shareToken: String? = null)

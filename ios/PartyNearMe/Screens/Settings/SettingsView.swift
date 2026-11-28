@@ -166,7 +166,14 @@ struct SettingsView: View {
                 Text("People you follow").tag("following")
             }
             .disabled(account == nil)
+            Picker("Who sees the parties you're going to", selection: accountBinding(\.rsvpsVisibleTo)) {
+                Text("Friends").tag("mutual")
+                Text("All followers").tag("followers")
+                Text("Nobody").tag("nobody")
+            }
+            .disabled(account == nil)
             NavigationLink(value: Route.blocked) { Text("Blocked accounts") }
+            NavigationLink(value: Route.safety) { Label("How we keep you safe", systemImage: "lock.shield") }
         }
         .listRowBackground(Color.appField)
     }

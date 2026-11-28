@@ -33,6 +33,7 @@ fun screenName(route: Route?, tab: Tab): String = when (route) {
     is Route.Invite -> "invite"
     is Route.Guests -> "guest_list"
     Route.Feedback -> "feedback"
+    Route.Safety -> "safety"
 }
 
 /** Today as a day number (days since 1970, UTC), for the once-a-day counters in LocalPrefs. */

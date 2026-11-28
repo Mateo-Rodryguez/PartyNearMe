@@ -190,7 +190,7 @@ final class AnalyticsTests: XCTestCase {
 
     func testEveryActionMatchesAndroid() {
         // The same 28 actions as Android's Analytics.ACTIONS (docs/analytics.md).
-        XCTAssertEqual(Analytics.actions.count, 28)
+        XCTAssertEqual(Analytics.actions.count, 30)
         XCTAssertEqual(Analytics.actions["POST /events/:id/guests/:id/approve"], "guest_approved")
         XCTAssertEqual(Analytics.actions["PATCH /me/settings"], "account_setting_changed")
     }
@@ -231,5 +231,6 @@ final class AnalyticsTests: XCTestCase {
         XCTAssertEqual(Route.people(userId: "u", followers: false, title: "").screenName, "following")
         XCTAssertEqual(Route.guests(eventId: "e", title: "").screenName, "guest_list")
         XCTAssertEqual(Route.feedback.screenName, "feedback")
+        XCTAssertEqual(Route.safety.screenName, "safety")
     }
 }

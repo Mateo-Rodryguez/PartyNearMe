@@ -192,6 +192,8 @@ final class Analytics {
         "PATCH /events/:id": "party_edited",
         "DELETE /events/:id": "party_deleted",
         "PUT /events/:id/cover": "party_cover_set",
+        "POST /events/:id/share-link": "share_link_renewed",
+        "DELETE /events/:id/share-link": "share_link_turned_off",
         "POST /events/:id/guests/:id/approve": "guest_approved",
         "DELETE /events/:id/guests/:id": "guest_removed",
         "PUT /users/:id/follow": "user_followed",

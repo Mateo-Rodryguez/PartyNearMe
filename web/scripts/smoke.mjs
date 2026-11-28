@@ -253,6 +253,8 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		await page.getByText('a 1,2 km').first().waitFor();
 		await shot('post', `/p/${post.id}`, 'Publicación');
 		await shot('settings', '/settings', 'Quién puede escribirte');
+		await shot('safety', '/safety', 'Bloquear corta todos los lazos');
+		await page.goto(`${site}/settings`);
 		await page.getByText('Igual que el dispositivo (Español)').waitFor({ state: 'attached' });
 		if ((await page.evaluate(() => document.documentElement.lang)) !== 'es') errors.push('spanish: <html lang> is not es');
 		await Promise.all([page.waitForEvent('load'), page.getByRole('combobox').selectOption('en')]);
@@ -263,6 +265,8 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await shot('landing', '/', 'Meetbry');
 	// A share link opened without an account: the flyer only, never who's going or where.
 	await shot('share-link', `/i/${token}`, 'Ask to join');
+	// The safety page, open to everyone and linked from share links and Settings.
+	await shot('safety', '/safety', 'Blocking cuts every tie');
 	if (await page.getByText('Skyline Bar').count()) errors.push(`${scheme}: the share link page shows the venue`);
 	await shot('signin', '/signin', 'Continue with Google');
 

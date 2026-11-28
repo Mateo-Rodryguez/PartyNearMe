@@ -146,7 +146,7 @@ private fun LocationStep(platform: Platform, onDone: (allowed: Boolean) -> Unit)
         Text("Find parties near you", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 24.dp))
         Text(
             "Meetbry uses your location only while you use it, to show what's on nearby. " +
-                "It never keeps a history of where you go.",
+                "It never keeps a history of where you go, and nobody else sees where you are.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )

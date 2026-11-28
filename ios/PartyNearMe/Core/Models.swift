@@ -284,6 +284,8 @@ struct Event: Codable, Equatable, Identifiable {
     var friendsGoingCount: Int
     /// The party's group chat, when you're in it (the host and people going).
     var chatId: String?
+    /// The party's invite link token (meetbry.com/i/<token>); only the host sees a private party's.
+    var shareToken: String?
     let createdAt: String
     var distanceM: Int?
     /// Why For you recommends it, ready to show; only from GET /events/for-you.
@@ -350,9 +352,15 @@ struct Event: Codable, Equatable, Identifiable {
         friendsGoing = try c.decodeIfPresent([Person].self, forKey: .friendsGoing) ?? []
         friendsGoingCount = try c.decodeIfPresent(Int.self, forKey: .friendsGoingCount) ?? 0
         chatId = try c.decodeIfPresent(String.self, forKey: .chatId)
+        shareToken = try c.decodeIfPresent(String.self, forKey: .shareToken)
         createdAt = try c.decode(String.self, forKey: .createdAt)
         distanceM = try c.decodeIfPresent(Int.self, forKey: .distanceM)
     }
+}
+
+/// A party's invite link after the host renewed it or turned it off.
+struct ShareLinkState: Decodable {
+    let shareToken: String?
 }
 
 /// "Because you like Music", "2 people you follow are going"... written by the server.
@@ -570,6 +578,8 @@ struct NotificationPage: Decodable {
 struct AccountSettings: Codable, Equatable {
     /// "everyone" or "following".
     var messagesFrom = "everyone"
+    /// Who sees the parties you're going to: "mutual" (friends), "followers" or "nobody".
+    var rsvpsVisibleTo = "mutual"
     var pushMessages = true
     var pushRsvps = true
     var pushReminders = true
@@ -580,6 +590,7 @@ struct AccountSettings: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         messagesFrom = try c.decodeIfPresent(String.self, forKey: .messagesFrom) ?? "everyone"
+        rsvpsVisibleTo = try c.decodeIfPresent(String.self, forKey: .rsvpsVisibleTo) ?? "mutual"
         pushMessages = try c.decodeIfPresent(Bool.self, forKey: .pushMessages) ?? true
         pushRsvps = try c.decodeIfPresent(Bool.self, forKey: .pushRsvps) ?? true
         pushReminders = try c.decodeIfPresent(Bool.self, forKey: .pushReminders) ?? true

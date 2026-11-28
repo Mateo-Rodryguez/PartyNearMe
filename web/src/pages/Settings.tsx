@@ -362,6 +362,9 @@ export default function Settings() {
 						<Link className={s.row} to="/saved">
 							{t('Saved posts and parties')}
 						</Link>
+						<Link className={s.row} to="/safety">
+							{t('How we keep you safe')}
+						</Link>
 						{blocked.length > 0 && (
 							<>
 								<h3 className="overline">{t('Blocked')}</h3>

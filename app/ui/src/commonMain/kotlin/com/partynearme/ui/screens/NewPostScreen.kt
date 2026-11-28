@@ -223,7 +223,7 @@ fun NewPostScreen(ui: Ui, preset: PartyRef? = null, onPosted: () -> Unit) {
                 InfoRow(
                     Icons.Filled.LocationOn,
                     "Show it to people nearby",
-                    detail = "Adds where you are to the post",
+                    detail = "Adds the area you're in, never the exact spot",
                     onClick = { tagLocation = !tagLocation },
                     trailing = { Switch(tagLocation, { tagLocation = it }) },
                 )

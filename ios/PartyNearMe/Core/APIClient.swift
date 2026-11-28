@@ -67,6 +67,8 @@ protocol PartyAPI: AnyObject {
     /// The cover shows once the server has checked the photo.
     func setCover(_ eventId: String, uploadId: String) async throws
     func removeCover(_ eventId: String) async throws
+    /// Host only: a new invite link (the old one and its QR code stop working at once), or nil to turn it off.
+    func setShareLink(_ eventId: String, on: Bool) async throws -> String?
     func guests(_ eventId: String) async throws -> GuestList
     func approveGuest(_ eventId: String, userId: String) async throws
     /// Declines a request, or takes someone off the guest list.
@@ -329,6 +331,11 @@ final class APIClient: PartyAPI {
     }
 
     func removeCover(_ eventId: String) async throws { try await callUnit("DELETE", "/events/\(eventId.pathEscaped)/cover") }
+
+    func setShareLink(_ eventId: String, on: Bool) async throws -> String? {
+        let state: ShareLinkState = try await call(on ? "POST" : "DELETE", "/events/\(eventId.pathEscaped)/share-link")
+        return state.shareToken
+    }
 
     func guests(_ eventId: String) async throws -> GuestList { try await call("GET", "/events/\(eventId.pathEscaped)/guests") }
 

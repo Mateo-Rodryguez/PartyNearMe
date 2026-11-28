@@ -346,7 +346,7 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                 InfoRow(
                     Icons.Filled.Lock,
                     "Private party",
-                    detail = "Not on Nearby. You approve who comes, and only they see the venue.",
+                    detail = "Not on Nearby. You approve who comes, and only they see the venue. Everyone else sees just the area.",
                     onClick = { isPrivate = !isPrivate },
                     trailing = { Switch(isPrivate, { isPrivate = it }) },
                 )

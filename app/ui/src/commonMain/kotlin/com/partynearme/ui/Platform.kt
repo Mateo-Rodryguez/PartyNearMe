@@ -40,6 +40,9 @@ interface Platform {
     /** Opens the phone's share sheet with [text] and a link. */
     fun share(text: String, url: String) {}
 
+    /** The modules of a QR code for [text] (rows of dark or light), or null where the platform can't make one. */
+    fun qrCode(text: String): List<BooleanArray>? = null
+
     /** The platform name the server expects with a push token: "android" or "ios". */
     val pushPlatform: String
 }
