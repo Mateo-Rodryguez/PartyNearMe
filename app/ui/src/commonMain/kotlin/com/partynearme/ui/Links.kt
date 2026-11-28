@@ -26,7 +26,7 @@ private val LINK = Regex(
 
 /** Opens the share sheet with a party's link, and notes the share for ranking. */
 fun shareParty(ui: Ui, scope: CoroutineScope, event: Event) {
-    ui.platform.share("${event.title} on Meetbry", ui.app.config.partyLink(event.id))
+    ui.platform.share("${event.title} on Meetbry", ui.app.config.partyLink(event.id, event.shareToken))
     scope.launch { ui.app.interactions.share(eventId = event.id) }
     ui.track("link_shared", "kind" to "party")
 }

@@ -57,7 +57,7 @@ add a new name instead, or the history splits.
 `onboarding_location`, `home`, `nearby`, `new_post`, `inbox`, `my_profile`,
 `party`, `new_party`, `edit_party`, `profile`, `chat`, `post`, `comments`,
 `notifications`, `moderation`, `settings`, `search`, `followers`, `following`,
-`saved`, `blocked`, `invite`, `guest_list`, `party_insights`, `feedback`.
+`saved`, `blocked`, `invite`, `guest_list`, `party_insights`, `feedback`, `safety`.
 
 ## Events
 
@@ -114,6 +114,7 @@ covered:
 | `PATCH /events/:id` | `party_edited` |
 | `DELETE /events/:id` | `party_deleted` |
 | `PUT /events/:id/cover` | `party_cover_set` |
+| `POST` / `DELETE /events/:id/share-link` | `share_link_renewed` / `share_link_turned_off` |
 | `POST /events/:id/guests/:id/approve` | `guest_approved` |
 | `DELETE /events/:id/guests/:id` | `guest_removed` |
 | `PUT` / `DELETE /events/:id/guests/:id/check-in` | `guest_checked_in` / `guest_check_in_undone` |

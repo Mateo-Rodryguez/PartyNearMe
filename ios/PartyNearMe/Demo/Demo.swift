@@ -451,6 +451,9 @@ final class DemoAPI: PartyAPI {
     }
     func setCover(_ eventId: String, uploadId: String) async throws {}
     func removeCover(_ eventId: String) async throws {}
+    func setShareLink(_ eventId: String, on: Bool) async throws -> String? {
+        on ? UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased() : nil
+    }
     func guests(_ eventId: String) async throws -> GuestList { Demo.guests }
     func insights(_ eventId: String) async throws -> Insights { Demo.insights }
     func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event {

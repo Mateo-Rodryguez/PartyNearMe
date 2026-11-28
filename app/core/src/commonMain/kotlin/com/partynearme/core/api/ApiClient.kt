@@ -40,6 +40,7 @@ import com.partynearme.core.model.FeedbackItemPage
 import com.partynearme.core.model.MyFeedback
 import com.partynearme.core.model.MyFeedbackPage
 import com.partynearme.core.model.ReportedItem
+import com.partynearme.core.model.ShareLinkState
 import com.partynearme.core.model.UploadId
 import com.partynearme.core.model.UploadTicket
 import io.ktor.client.HttpClient
@@ -206,6 +207,12 @@ class ApiClient(
     /** Declines a request, or takes someone off the guest list. */
     suspend fun removeGuest(id: String, userId: String) =
         callUnit(HttpMethod.Delete, "/events/${id.path()}/guests/${userId.path()}")
+    /** Host only: a new share link (the old one and its QR code stop working at once). */
+    suspend fun renewShareLink(id: String): String? =
+        call<ShareLinkState>(HttpMethod.Post, "/events/${id.path()}/share-link").shareToken
+    /** Host only: turns the party's share link off. */
+    suspend fun turnOffShareLink(id: String): String? =
+        call<ShareLinkState>(HttpMethod.Delete, "/events/${id.path()}/share-link").shareToken
     suspend fun deleteEvent(id: String) = callUnit(HttpMethod.Delete, "/events/${id.path()}")
     suspend fun saveEvent(id: String, saved: Boolean) =
         callUnit(if (saved) HttpMethod.Put else HttpMethod.Delete, "/events/${id.path()}/save")

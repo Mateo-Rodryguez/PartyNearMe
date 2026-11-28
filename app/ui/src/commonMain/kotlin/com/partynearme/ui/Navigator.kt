@@ -46,6 +46,8 @@ sealed interface Route {
     data class Insights(val eventId: String) : Route
     /** Telling us what you love, what isn't working, or an idea, from settings. */
     data object Feedback : Route
+    /** What Meetbry does to keep people safe, from settings. */
+    data object Safety : Route
 }
 
 /** A back stack per tab, like Instagram: switching tabs keeps where you were. */

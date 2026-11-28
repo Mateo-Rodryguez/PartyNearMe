@@ -40,6 +40,9 @@ interface Platform {
     /** Opens the phone's share sheet with [text] and a link. */
     fun share(text: String, url: String) {}
 
+    /** The modules of a QR code for [text] (rows of dark or light), or null where the platform can't make one. */
+    fun qrCode(text: String): List<BooleanArray>? = null
+
     /** The language picked in Settings ("es"), or null to follow the phone's. */
     val languageChoice: String? get() = null
 

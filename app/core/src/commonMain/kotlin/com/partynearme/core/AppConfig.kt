@@ -23,5 +23,13 @@ data class AppConfig(
 
     /** Share links: public pages with a preview and an "Open in Meetbry" button. */
     fun partyLink(id: String): String = "$apiBaseUrl/e/$id"
+
+    /**
+     * A party's own share link, which its host can turn off or renew
+     * (docs/security.md); the id link when there is none.
+     */
+    fun partyLink(id: String, shareToken: String?): String =
+        if (shareToken != null) inviteLink(shareToken) else partyLink(id)
+    fun inviteLink(token: String): String = "https://meetbry.com/i/$token"
     fun postLink(id: String): String = "$apiBaseUrl/p/$id"
 }

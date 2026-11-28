@@ -51,6 +51,15 @@ through a share link (no browsing), and RSVPing needs Google or an email code.
 - **Old id links** (`/e/<id>`) can't be turned off, so for a private party they
   show nothing but "A private party".
 
+## Post locations are only the area
+
+The apps add where you are to a new post (on by default) so the feed can
+favour nearby photos. The trigger `posts_round_location`
+(`20261128530000_round_post_locations.sql`) rounds it to two decimals, about a
+kilometre, before it's stored, so nobody can tell where someone lives from
+what they post. The apps never show a post's coordinates; the feed only needs
+the area.
+
 ## Sign in with an email code (website)
 
 People who open a share link can sign in with Google, or with a 6-digit code

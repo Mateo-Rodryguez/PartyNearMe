@@ -207,6 +207,9 @@ struct EventView: View {
                         .background(Capsule().fill(Color.appRaised))
                 }
             }
+            if isHost && event.isPublished {
+                InviteLinkCard(event: event) { self.event?.shareToken = $0 }
+            }
             if guestList {
                 NavigationLink(value: Route.guests(eventId: event.id, title: event.title)) {
                     HStack {
@@ -346,7 +349,7 @@ struct EventView: View {
                     Image(systemName: event.savedByMe ? "bookmark.fill" : "bookmark")
                 }
                 .accessibilityLabel(event.savedByMe ? "Unsave" : "Save")
-                ShareLink(item: AppConfig.partyLink(event.id), subject: Text(event.title),
+                ShareLink(item: AppConfig.partyLink(event), subject: Text(event.title),
                           message: Text("\(event.title) on Meetbry")) {
                     Image(systemName: "square.and.arrow.up")
                 }
@@ -449,7 +452,14 @@ struct EventView: View {
             do {
                 event = try await app.api.rsvp(id, status: status)
                 app.analytics.capture("rsvp_changed", ["status": status ?? "none"])
-                if status == "going", event?.myRsvp == "requested" { app.show("Asked. You'll get a notification when the host lets you in.") }
+                // A short word on who sees it, at the moment it matters (the full list is in Settings).
+                switch (status, event?.myRsvp) {
+                case ("going", "requested"):
+                    app.show(t("Asked. Only the host sees your request, and you'll get a notification when they let you in."))
+                case ("going", "going"):
+                    app.show(t("You're going. Only friends see that by default, and you choose in Settings."))
+                default: break
+                }
             } catch {
                 app.show(error.userMessage)
             }

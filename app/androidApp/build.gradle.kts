@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.sentry.android)
+    implementation(libs.zxing.core)
     // Demo mode (debug builds only): sample data for screenshots on an emulator.
     debugImplementation(project(":demo"))
 }

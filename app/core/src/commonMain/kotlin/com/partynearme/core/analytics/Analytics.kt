@@ -200,6 +200,8 @@ class Analytics(
             "PATCH /events/:id" to "party_edited",
             "DELETE /events/:id" to "party_deleted",
             "PUT /events/:id/cover" to "party_cover_set",
+            "POST /events/:id/share-link" to "share_link_renewed",
+            "DELETE /events/:id/share-link" to "share_link_turned_off",
             "POST /events/:id/guests/:id/approve" to "guest_approved",
             "DELETE /events/:id/guests/:id" to "guest_removed",
             "PUT /events/:id/guests/:id/check-in" to "guest_checked_in",

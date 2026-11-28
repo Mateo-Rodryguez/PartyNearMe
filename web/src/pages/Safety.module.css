@@ -1,0 +1,32 @@
+.points {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 12px;
+}
+.points li {
+	display: flex;
+	gap: 14px;
+	padding: 16px;
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	border: 1px solid var(--outline-variant);
+}
+.points p {
+	margin: 4px 0 0;
+	font-size: 14px;
+}
+.icon {
+	flex: none;
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--primary) 15%, transparent);
+	font-size: 18px;
+}
+.emergency {
+	font-weight: 600;
+}
