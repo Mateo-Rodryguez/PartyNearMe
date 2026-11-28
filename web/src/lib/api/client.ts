@@ -20,6 +20,7 @@ import type {
 	MyFeedback,
 	ForYouPage,
 	GuestList,
+	InviteFlyer,
 	NewEvent,
 	Interaction,
 	Interest,
@@ -103,6 +104,15 @@ function errorMessage(status: number, text: string) {
 	return t('Request failed ({status})', { status });
 }
 
+/** A share link's flyer, for anyone: no sign-in, no token sent. */
+export async function inviteFlyer(token: string): Promise<InviteFlyer> {
+	const response = await fetch(url(`/public/invites/${id(token)}`));
+	analytics.apiResult('GET', '/public/invites', response.status);
+	const text = await response.text();
+	if (!response.ok) throw new ApiError(response.status, errorMessage(response.status, text));
+	return JSON.parse(text) as InviteFlyer;
+}
+
 export const api = {
 	// Feed
 	feed: (lat: number | null, lng: number | null, cursor?: string | null) =>
@@ -169,6 +179,11 @@ export const api = {
 	setCover: (eventId: string, uploadId: string) => call<void>('PUT', `/events/${id(eventId)}/cover`, { body: { upload_id: uploadId } }),
 	removeCover: (eventId: string) => call<void>('DELETE', `/events/${id(eventId)}/cover`),
 	/** Who asked to come and who's going, for the host of a private party. */
+	/** The party a share link leads to, for someone signed in. */
+	openInvite: (token: string) => call<{ event_id: string }>('GET', `/invites/${id(token)}`),
+	/** Host only: a new share link (the old one stops working), or none. */
+	renewShareLink: (eventId: string) => call<{ share_token: string | null }>('POST', `/events/${id(eventId)}/share-link`),
+	turnOffShareLink: (eventId: string) => call<{ share_token: string | null }>('DELETE', `/events/${id(eventId)}/share-link`),
 	guests: (eventId: string) => call<GuestList>('GET', `/events/${id(eventId)}/guests`),
 	approveGuest: (eventId: string, userId: string) => call<void>('POST', `/events/${id(eventId)}/guests/${id(userId)}/approve`),
 	/** Declines a request, or takes someone off the guest list. */

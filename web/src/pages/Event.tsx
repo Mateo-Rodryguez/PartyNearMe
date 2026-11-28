@@ -14,6 +14,7 @@ import { Icon } from '#lib/ui/Icon.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Photo } from '#lib/ui/Photo.js';
 import { Spinner } from '#lib/ui/Spinner.js';
+import { ShareLinkCard } from '#lib/ui/ShareLinkCard.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Event.module.css';
 
@@ -62,7 +63,7 @@ export default function EventPage() {
 
 	async function shareParty() {
 		if (!event) return;
-		const result = await share(`${event.title} on Meetbry`, partyLink(event.id), { eventId: event.id });
+		const result = await share(`${event.title} on Meetbry`, partyLink(event), { eventId: event.id });
 		if (result) analytics.capture('link_shared', { kind: 'party' });
 		if (result === 'copied') toast.show('Link copied');
 	}
@@ -154,39 +155,6 @@ export default function EventPage() {
 							</div>
 						</div>
 
-						{event.status === 'published' && !isHost && (
-							<div className={s.rsvp} role="group" aria-label="Your RSVP">
-								{event.my_rsvp === 'requested' ? (
-									<button className="btn block" disabled={busy} onClick={() => rsvp(null)}>
-										Asked · Cancel request
-									</button>
-								) : event.is_private && !event.my_rsvp ? (
-									<button className="btn primary block" disabled={busy} onClick={() => rsvp('going')}>
-										Ask to join
-									</button>
-								) : (
-									<>
-										<button
-											className={`btn block ${event.my_rsvp === 'going' ? 'primary' : ''}`}
-											aria-pressed={event.my_rsvp === 'going'}
-											disabled={busy}
-											onClick={() => rsvp(event.my_rsvp === 'going' ? null : 'going')}
-										>
-											{event.my_rsvp === 'going' && <Icon name="check" size={20} />} Going
-										</button>
-										<button
-											className={`btn block ${event.my_rsvp === 'interested' ? 'primary' : ''}`}
-											aria-pressed={event.my_rsvp === 'interested'}
-											disabled={busy}
-											onClick={() => rsvp(event.my_rsvp === 'interested' ? null : 'interested')}
-										>
-											<Icon name={event.my_rsvp === 'interested' ? 'star' : 'starOutline'} size={20} /> Interested
-										</button>
-									</>
-								)}
-							</div>
-						)}
-
 						{(event.status === 'published' || event.chat_id) && (
 							<div className={s['host-actions']}>
 								{event.status === 'published' && (
@@ -207,12 +175,13 @@ export default function EventPage() {
 								<Link className="btn" to={`/e/${event.id}/edit`}>
 									Edit party
 								</Link>
-								{event.is_private && (
-									<Link className="btn" to={`/e/${event.id}/guests`}>
-										Guest list{event.requested_count ? ` (${event.requested_count} waiting)` : ''}
-									</Link>
-								)}
+								<Link className="btn" to={`/e/${event.id}/guests`}>
+									Guest list{event.requested_count ? ` (${event.requested_count} waiting)` : ''}
+								</Link>
 							</div>
+						)}
+						{isHost && event.status === 'published' && (
+							<ShareLinkCard event={event} onChange={(token) => setEvent({ ...event, share_token: token })} />
 						)}
 						{event.status === 'published' && (isHost || event.my_rsvp === 'going') && (
 							<Link className="btn outline block" to={`/new?party=${event.id}`}>
@@ -248,6 +217,41 @@ export default function EventPage() {
 								</div>
 								<LoadMore list={photos} />
 							</section>
+						)}
+
+						{/* Last on the page and pinned to the bottom, so it's in reach from the top down. */}
+						{event.status === 'published' && !isHost && (
+							<div className={s.rsvp} role="group" aria-label="Your RSVP">
+								{event.my_rsvp === 'requested' ? (
+									<button className="btn block" disabled={busy} onClick={() => rsvp(null)}>
+										Asked · Cancel request
+									</button>
+								) : event.is_private && !event.my_rsvp ? (
+									<button className="btn primary block" disabled={busy} onClick={() => rsvp('going')}>
+										Ask to join
+									</button>
+								) : (
+									<>
+										<button
+											// The main thing to do here, so it leads until another answer is picked.
+											className={`btn block ${event.my_rsvp !== 'interested' ? 'primary' : ''}`}
+											aria-pressed={event.my_rsvp === 'going'}
+											disabled={busy}
+											onClick={() => rsvp(event.my_rsvp === 'going' ? null : 'going')}
+										>
+											{event.my_rsvp === 'going' && <Icon name="check" size={20} />} Going
+										</button>
+										<button
+											className={`btn block ${event.my_rsvp === 'interested' ? 'primary' : ''}`}
+											aria-pressed={event.my_rsvp === 'interested'}
+											disabled={busy}
+											onClick={() => rsvp(event.my_rsvp === 'interested' ? null : 'interested')}
+										>
+											<Icon name={event.my_rsvp === 'interested' ? 'star' : 'starOutline'} size={20} /> Interested
+										</button>
+									</>
+								)}
+							</div>
 						)}
 					</div>
 				</article>

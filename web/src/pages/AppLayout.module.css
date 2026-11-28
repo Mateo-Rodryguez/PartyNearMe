@@ -1,4 +1,6 @@
 .shell {
+	/* How much of the screen's bottom the tab bar covers, for anything pinned above it. */
+	--tab-bar: calc(65px + env(safe-area-inset-bottom));
 	min-height: 100dvh;
 }
 .main {
@@ -56,6 +58,9 @@
 }
 /* Wider screens: a rail down the left, Instagram-style, with the content centred. */
 @media (min-width: 900px) {
+	.shell {
+		--tab-bar: 0px;
+	}
 	.nav {
 		top: 0;
 		right: auto;

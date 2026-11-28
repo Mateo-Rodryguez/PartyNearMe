@@ -119,6 +119,14 @@ export default function Settings() {
 		}
 	}
 
+	async function setRsvpsVisibleTo(value: NonNullable<AccountSettings['rsvps_visible_to']>) {
+		try {
+			setSettings(await api.updateSettings({ rsvps_visible_to: value }));
+		} catch {
+			toast.show("Couldn't save that");
+		}
+	}
+
 	async function unblock(person: ListedPerson) {
 		try {
 			await api.block(person.id, false);
@@ -297,6 +305,34 @@ export default function Settings() {
 									{t('People I follow')}
 								</button>
 							</div>
+						</section>
+					)}
+
+					{settings && (
+						<section>
+							<h2>{t("Who sees the parties you're going to")}</h2>
+							<div className={s.chips} role="radiogroup" aria-label={t("Who sees the parties you're going to")}>
+								{(
+									[
+										['mutual', t('Friends')],
+										['followers', t('All followers')],
+										['nobody', t('Nobody')]
+									] as const
+								).map(([value, label]) => (
+									<button
+										key={value}
+										className="chip"
+										role="radio"
+										aria-checked={(settings.rsvps_visible_to ?? 'mutual') === value}
+										onClick={() => setRsvpsVisibleTo(value)}
+									>
+										{label}
+									</button>
+								))}
+							</div>
+							<p className="muted">
+								{t("Friends are people you follow who follow you back. Hosts always see their own guest list, and strangers never see who's going.")}
+							</p>
 						</section>
 					)}
 

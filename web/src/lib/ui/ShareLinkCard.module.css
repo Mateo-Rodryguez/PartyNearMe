@@ -1,0 +1,32 @@
+.card {
+	display: grid;
+	gap: 12px;
+	padding: 16px;
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	border: 1px solid var(--outline-variant);
+}
+.card h2 {
+	margin: 0;
+	font-size: 17px;
+}
+.link {
+	margin: 0;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.qr {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	text-align: center;
+}
+.note {
+	margin: 0;
+	font-size: 14px;
+}

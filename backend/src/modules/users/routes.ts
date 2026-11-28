@@ -68,6 +68,8 @@ const settings = z.object({
   push_rsvps: z.boolean(),
   push_reminders: z.boolean(),
   push_comments: z.boolean(),
+  /** Who sees the parties the user is going to: mutual follows (default), all followers, or nobody. */
+  rsvps_visible_to: z.enum(["mutual", "followers", "nobody"]),
 });
 const DEFAULT_SETTINGS: z.infer<typeof settings> = {
   messages_from: "everyone",
@@ -75,6 +77,7 @@ const DEFAULT_SETTINGS: z.infer<typeof settings> = {
   push_rsvps: true,
   push_reminders: true,
   push_comments: true,
+  rsvps_visible_to: "mutual",
 };
 
 const userParams = z.object({ id: z.guid() });
@@ -312,7 +315,7 @@ export const usersRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string |
 
   const loadSettings = async (me: string) => {
     const [row] = await asUser(db, me, (tx) => tx`
-      select messages_from, push_messages, push_rsvps, push_reminders, push_comments from public.user_settings where user_id = ${me}
+      select messages_from, push_messages, push_rsvps, push_reminders, push_comments, rsvps_visible_to from public.user_settings where user_id = ${me}
     `);
     return (row ?? DEFAULT_SETTINGS) as z.infer<typeof settings>;
   };
