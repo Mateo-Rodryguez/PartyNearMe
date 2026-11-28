@@ -11,12 +11,16 @@ import { PageHeader } from './PageHeader.js';
 import s from './Notifications.module.css';
 import { t, tj } from '#lib/i18n/index.js';
 
-const known = new Set(['like', 'comment', 'tag', 'follow', 'rsvp', 'request', 'reminder']);
+const known = new Set(['like', 'comment', 'tag', 'follow', 'rsvp', 'request', 'reminder', 'feedback_shipped', 'founding']);
+/** Notes from us rather than from another person: shown with the app's mark instead of an avatar. */
+const fromUs = new Set(['feedback_shipped', 'founding']);
 
 function href(n: Notification): string {
 	if ((n.type === 'like' || n.type === 'tag' || n.type === 'comment') && n.post_id)
 		return `/p/${n.post_id}${n.type === 'comment' ? '#comments' : ''}`;
 	if (n.type === 'follow' && n.actor) return `/u/${n.actor.id}`;
+	if (n.type === 'feedback_shipped') return '/feedback';
+	if (n.type === 'founding') return '/me';
 	if (n.event_id) return `/e/${n.event_id}`;
 	return '/notifications';
 }
@@ -35,6 +39,18 @@ function Text({ n }: { n: Notification }) {
 			return <>{tj('{name} started following you.', { name: who })}</>;
 		case 'request':
 			return <>{tj('{name} asked to come to {party}.', { name: who, party })}</>;
+		case 'feedback_shipped':
+			return (
+				<>
+					<strong>{t('You asked, we built it.')}</strong> {t('What you suggested is in Meetbry now: “{idea}”', { idea: n.comment_text ?? '' })}
+				</>
+			);
+		case 'founding':
+			return (
+				<>
+					<strong>{t("You're a founding member.")}</strong> {t('Thanks for helping shape Meetbry. Your badge is on your profile now.')}
+				</>
+			);
 		case 'rsvp':
 			return <>{tj('{name} is going to {party}.', { name: who, party })}</>;
 		default:
@@ -73,7 +89,15 @@ export default function Notifications() {
 					{items.map((n) => (
 						<li key={n.id} className={n.unread ? s.unread : undefined}>
 							<Link to={href(n)}>
-								{n.actor ? <Avatar person={n.actor} size={44} /> : <span className={s.cover} style={{ background: coverFor(n.event_id ?? n.id) }} />}
+								{fromUs.has(n.type) ? (
+									<span className={`${s.cover} ${s.us}`} aria-hidden="true">
+										✦
+									</span>
+								) : n.actor ? (
+									<Avatar person={n.actor} size={44} />
+								) : (
+									<span className={s.cover} style={{ background: coverFor(n.event_id ?? n.id) }} />
+								)}
 								<p>
 									<Text n={n} />
 									<span className="muted"> {timeAgo(n.created_at)}</span>

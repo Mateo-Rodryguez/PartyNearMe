@@ -43,6 +43,7 @@
 .about h1 {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 6px;
 	font-size: 18px;
 	letter-spacing: 0;

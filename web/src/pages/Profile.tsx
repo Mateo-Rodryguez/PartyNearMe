@@ -5,7 +5,9 @@ import type { Event, Post, PublicProfile } from '#lib/api/types.js';
 import { nameOf } from '#lib/format.js';
 import { usePaged } from '#lib/paged.js';
 import { readSaved, writeSaved } from '#lib/saved.js';
+import { me } from '#lib/me.js';
 import { session } from '#lib/session.js';
+import { useStore } from '#lib/store.js';
 import { toast } from '#lib/toast.js';
 import { Avatar } from '#lib/ui/Avatar.js';
 import { Empty } from '#lib/ui/Empty.js';
@@ -13,6 +15,7 @@ import { EventCard } from '#lib/ui/EventCard.js';
 import { Icon } from '#lib/ui/Icon.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Photo } from '#lib/ui/Photo.js';
+import { FoundingBadge } from '#lib/ui/FoundingBadge.js';
 import { RelationshipHeart } from '#lib/ui/RelationshipHeart.js';
 import { ReportSheet } from '#lib/ui/ReportSheet.js';
 import { Sheet } from '#lib/ui/Sheet.js';
@@ -25,6 +28,7 @@ import { t } from '#lib/i18n/index.js';
 /** Someone's profile, or your own at /me. Remounted per person, so state starts fresh. */
 export default function Profile({ userId }: { userId: string }) {
 	const own = userId === session.userId;
+	const moderator = !!useStore(me).current?.is_moderator;
 	const navigate = useNavigate();
 	// Last visit's copy shows at once while the fresh one loads.
 	const [profile, setProfile] = useState(() => readSaved<PublicProfile>(`profile.${userId}`));
@@ -85,6 +89,20 @@ export default function Profile({ userId }: { userId: string }) {
 		}
 	}
 
+	/** Moderators only: the badge for people who helped shape Meetbry early on. */
+	async function toggleFounding() {
+		if (!profile) return;
+		setMenu(false);
+		const on = !profile.founding_member;
+		try {
+			await api.setFounding(profile.id, on);
+			setProfile({ ...profile, founding_member: on });
+			toast.show(on ? t('Founding badge given. They get a thank-you notification.') : t('Founding badge taken away'));
+		} catch (err) {
+			toast.show(err instanceof Error ? err.message : t("Couldn't do that"));
+		}
+	}
+
 	async function toggleBlock() {
 		if (!profile) return;
 		setMenu(false);
@@ -133,6 +151,11 @@ export default function Profile({ userId }: { userId: string }) {
 							>
 								{t('Report')}
 							</button>
+							{moderator && (
+								<button className="btn block" onClick={toggleFounding}>
+									{profile.founding_member ? t('Take away founding badge') : t('Give founding badge')}
+								</button>
+							)}
 							<button className="btn block danger" onClick={toggleBlock}>
 								{profile.is_blocked ? t('Unblock') : t('Block')}
 							</button>
@@ -177,7 +200,8 @@ export default function Profile({ userId }: { userId: string }) {
 					</section>
 					<section className={s.about}>
 						<h1>
-							{nameOf(profile)} <RelationshipHeart status={profile.relationship_status} size={18} />
+							{nameOf(profile)} <RelationshipHeart status={profile.relationship_status} size={18} />{' '}
+							<FoundingBadge show={profile.founding_member} />
 						</h1>
 						{profile.bio && <p className={s.bio}>{profile.bio}</p>}
 						{!own && profile.is_blocked ? (
