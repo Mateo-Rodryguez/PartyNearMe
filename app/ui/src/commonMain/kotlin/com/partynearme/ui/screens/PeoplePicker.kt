@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.ListedPerson
 import com.partynearme.core.model.Post
 import com.partynearme.ui.Brand
@@ -91,18 +93,18 @@ fun PeoplePicker(
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onClick = onBack)
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, t("Back"), onClick = onBack)
             Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
         }
         PartyField(
             query,
             { query = it.take(60) },
-            "Search people",
+            t("Search people"),
             Modifier.padding(horizontal = 16.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             trailing = {
                 if (query.isNotEmpty()) {
-                    IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "Clear") }
+                    IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, t("Clear")) }
                 } else {
                     Icon(Icons.Filled.Search, null)
                 }
@@ -113,10 +115,10 @@ fun PeoplePicker(
                 !loaded -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 shown.isEmpty() && query.isBlank() -> EmptyState(
                     Icons.Filled.AccountCircle,
-                    "Search for people",
-                    body = "Follow people to see them here, or search by name or username.",
+                    t("Search for people"),
+                    body = t("Follow people to see them here, or search by name or username."),
                 )
-                shown.isEmpty() -> Message("Nobody matches \"${query.trim()}\".", null)
+                shown.isEmpty() -> Message(t("Nobody matches \"{query}\".", "query" to query.trim()), null)
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                     items(shown.filter { it.id != ui.myId }, key = { it.id }) { person ->
                         val chosen = picked.any { it.id == person.id }
@@ -156,7 +158,7 @@ private fun PickRow(person: ListedPerson, chosen: Boolean, onClick: () -> Unit) 
                 .background(if (chosen) Brand.gradient else SolidBrush(MaterialTheme.colorScheme.surfaceContainerHigh)),
             contentAlignment = Alignment.Center,
         ) {
-            if (chosen) Icon(Icons.Filled.Check, "Picked", Modifier.size(18.dp), tint = Color.White)
+            if (chosen) Icon(Icons.Filled.Check, t("Picked"), Modifier.size(18.dp), tint = Color.White)
         }
     }
 }
@@ -168,8 +170,8 @@ fun InviteScreen(ui: Ui, eventId: String, eventTitle: String) {
     var sending by remember { mutableStateOf(false) }
     PeoplePicker(
         ui,
-        title = "Invite to $eventTitle",
-        button = "Send invites",
+        title = t("Invite to {party}", "party" to eventTitle),
+        button = t("Send invites"),
         busy = sending,
         onBack = { ui.nav.back() },
     ) { people ->
@@ -189,14 +191,12 @@ fun InviteScreen(ui: Ui, eventId: String, eventTitle: String) {
 
 internal fun inviteResultText(sent: Int, skipped: Int): String {
     val done = when (sent) {
-        0 -> "No invites sent"
-        1 -> "Invite sent"
-        else -> "$sent invites sent"
+        0 -> t("No invites sent")
+        else -> tn("Invite sent", "{n} invites sent", sent)
     }
     return when (skipped) {
         0 -> done
-        1 -> "$done. 1 person can't get messages from you."
-        else -> "$done. $skipped people can't get messages from you."
+        else -> done + ". " + tn("1 person can't get messages from you.", "{n} people can't get messages from you.", skipped)
     }
 }
 
@@ -208,8 +208,8 @@ fun TagPeopleDialog(ui: Ui, post: Post, onDismiss: () -> Unit, onSaved: (Post) -
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         PeoplePicker(
             ui,
-            title = "Tag people",
-            button = "Save",
+            title = t("Tag people"),
+            button = t("Save"),
             initial = post.tags.map { ListedPerson(it.id, it.username, it.displayName) },
             busy = saving,
             onBack = onDismiss,

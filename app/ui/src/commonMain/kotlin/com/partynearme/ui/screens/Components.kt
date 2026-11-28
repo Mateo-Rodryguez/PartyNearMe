@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
 
 // The app's building blocks, so every screen shares one look.
@@ -254,7 +255,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
 fun Cover(url: String?, key: String, modifier: Modifier = Modifier) {
     Box(modifier.background(Brand.coverFor(key))) {
         if (url != null) {
-            AsyncImage(url, contentDescription = "Cover photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            AsyncImage(url, contentDescription = t("Cover photo"), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     }
 }

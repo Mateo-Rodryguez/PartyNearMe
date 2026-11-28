@@ -22,6 +22,8 @@ jobs:
         working-directory: ios
     steps:
       - uses: actions/checkout@v4
+      - name: Every text has its translations
+        run: node scripts/check-i18n.mjs
       - name: Generate the Xcode project
         run: |
           xcodebuild -version

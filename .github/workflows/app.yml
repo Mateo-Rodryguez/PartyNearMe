@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Every text has its translations
+        run: node scripts/check-i18n.mjs
       - name: Shared code tests
         run: ./gradlew --no-configuration-cache :core:jvmTest
       - name: Build the Android app

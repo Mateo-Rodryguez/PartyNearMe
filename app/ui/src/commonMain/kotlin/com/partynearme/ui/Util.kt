@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.partynearme.core.ApiException
 import com.partynearme.core.SignedOutException
+import com.partynearme.core.i18n.I18n
+import com.partynearme.core.i18n.t
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,8 +23,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** Like runCatching, but never swallows coroutine cancellation. */
 suspend fun <T> attempt(block: suspend () -> T): Result<T> =
@@ -34,8 +36,8 @@ suspend fun <T> attempt(block: suspend () -> T): Result<T> =
 
 val Throwable.userMessage: String
     get() = when (this) {
-        is ApiException, is SignedOutException -> message ?: "Something went wrong"
-        else -> "Can't reach Meetbry. Check your connection and try again."
+        is ApiException, is SignedOutException -> message ?: t("Something went wrong")
+        else -> t("Can't reach Meetbry. Check your connection and try again.")
     }
 
 /** A list that loads page by page; [load] gets the cursor and returns items plus the next cursor. */
@@ -124,19 +126,22 @@ fun timeAgo(iso: String, now: Instant = Clock.System.now()): String {
     val then = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
     val minutes = (now - then).inWholeMinutes
     return when {
-        minutes < 1 -> "now"
-        minutes < 60 -> "${minutes}m"
-        minutes < 24 * 60 -> "${minutes / 60}h"
-        minutes < 7 * 24 * 60 -> "${minutes / (24 * 60)}d"
-        else -> then.toLocalDateTime(zone).date.let { "${it.day} ${monthName(it.month.ordinal)}" }
+        minutes < 1 -> t("now")
+        minutes < 60 -> t("{n}m", "n" to minutes)
+        minutes < 24 * 60 -> t("{n}h", "n" to minutes / 60)
+        minutes < 7 * 24 * 60 -> t("{n}d", "n" to minutes / (24 * 60))
+        else -> then.toLocalDateTime(zone).date.let { t("{day} {month}", "day" to it.day, "month" to monthName(it.month.ordinal)) }
     }
 }
 
 /** "Sat 14 Oct, 21:00" in the phone's time zone. */
 fun eventTime(iso: String): String {
-    val t = runCatching { Instant.parse(iso) }.getOrNull()?.toLocalDateTime(zone) ?: return ""
-    val day = t.date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-    return "$day ${t.date.day} ${monthName(t.date.month.ordinal)}, ${t.hour.pad()}:${t.minute.pad()}"
+    val at = parseInstant(iso)?.toLocalDateTime(zone) ?: return ""
+    return t(
+        "{weekday} {day} {month}, {time}",
+        "weekday" to weekdayName(at.date.dayOfWeek.isoDayNumber), "day" to at.date.day,
+        "month" to monthName(at.date.month.ordinal), "time" to "${at.hour.pad()}:${at.minute.pad()}",
+    )
 }
 
 /** "Tonight", "Tomorrow", or "Wed 21 Oct": how people talk about when a party is. */
@@ -144,9 +149,12 @@ fun dayLabel(iso: String, now: Instant = Clock.System.now()): String {
     val day = parseInstant(iso)?.toLocalDateTime(zone)?.date ?: return ""
     val today = now.toLocalDateTime(zone).date
     return when ((day.toEpochDays() - today.toEpochDays()).toInt()) {
-        0 -> "Tonight"
-        1 -> "Tomorrow"
-        else -> "${day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${day.day} ${monthName(day.month.ordinal)}"
+        0 -> t("Tonight")
+        1 -> t("Tomorrow")
+        else -> t(
+            "{weekday} {day} {month}",
+            "weekday" to weekdayName(day.dayOfWeek.isoDayNumber), "day" to day.day, "month" to monthName(day.month.ordinal),
+        )
     }
 }
 
@@ -170,8 +178,8 @@ fun weekendWindow(now: Instant = Clock.System.now(), tz: TimeZone = zone): Pair<
 
 /** "21:00" in the phone's time zone. */
 fun clockTime(iso: String): String {
-    val t = parseInstant(iso)?.toLocalDateTime(zone) ?: return ""
-    return "${t.hour.pad()}:${t.minute.pad()}"
+    val at = parseInstant(iso)?.toLocalDateTime(zone) ?: return ""
+    return "${at.hour.pad()}:${at.minute.pad()}"
 }
 
 /** The two lines of a calendar tile: "OCT" and "19". */
@@ -183,14 +191,18 @@ fun calendarTile(iso: String): Pair<String, String> {
 /** "650 m away", "2.3 km away", or in [miles] "0.4 mi away". */
 fun distance(meters: Int?, miles: Boolean = false): String = when {
     meters == null -> ""
-    miles -> "${(maxOf(1, (meters / 160.934 + 0.5).toInt())) / 10.0} mi away".replace(".0 ", " ")
-    meters < 1000 -> "${(meters / 50 + 1) * 50} m away"
-    else -> "${(meters + 50) / 100 / 10.0} km away".replace(".0 ", " ")
+    miles -> t("{distance} mi away", "distance" to I18n.decimal(maxOf(1, (meters / 160.934 + 0.5).toInt()) / 10.0))
+    meters < 1000 -> t("{distance} m away", "distance" to I18n.number(((meters / 50 + 1) * 50).toLong()))
+    else -> t("{distance} km away", "distance" to I18n.decimal((meters + 50) / 100 / 10.0))
 }
 
 /** A search radius as people say it: "25 km", or "16 mi" in [miles]. */
-fun radiusLabel(km: Int, miles: Boolean): String = if (miles) "${(km / 1.609 + 0.5).toInt()} mi" else "$km km"
+fun radiusLabel(km: Int, miles: Boolean): String = if (miles) "${I18n.number((km / 1.609 + 0.5).toLong())} mi" else "${I18n.number(km.toLong())} km"
 
 private fun Int.pad() = toString().padStart(2, '0')
+/** "Mon"... from ISO day 1 (Monday) to 7. */
+private fun weekdayName(isoDay: Int) =
+    listOf(t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun"))[isoDay - 1]
+
 private fun monthName(index: Int) =
-    listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")[index]
+    listOf(t("Jan"), t("Feb"), t("Mar"), t("Apr"), t("May"), t("Jun"), t("Jul"), t("Aug"), t("Sep"), t("Oct"), t("Nov"), t("Dec"))[index]

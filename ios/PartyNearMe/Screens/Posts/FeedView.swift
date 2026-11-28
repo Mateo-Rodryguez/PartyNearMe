@@ -59,7 +59,7 @@ struct FeedView: View {
                             .foregroundStyle(Color.appText)
                             .frame(width: 42, height: 42)
                     }
-                    .accessibilityLabel("Search people")
+                    .accessibilityLabel(t("Search people"))
                     NavigationLink(value: Route.notifications) {
                         Image(systemName: "bell")
                             .font(.title3.weight(.semibold))
@@ -77,7 +77,7 @@ struct FeedView: View {
                                 }
                             }
                     }
-                    .accessibilityLabel(app.unreadNotifications > 0 ? "Notifications, \(app.unreadNotifications) new" : "Notifications")
+                    .accessibilityLabel(app.unreadNotifications > 0 ? tn("Notifications, {n} new", "Notifications, {n} new", app.unreadNotifications) : t("Notifications"))
                 }
                 .padding(.horizontal, 20)
                 .frame(height: 52)
@@ -95,7 +95,7 @@ struct FeedView: View {
                     PostCard(post: $post, onDeleted: { paged.remove { $0.id == post.id } }, onNotInterested: {
                         withAnimation { paged.remove { $0.id == post.id } }
                         app.interactions.notInterested(post.id)
-                        app.show("Got it. You'll see fewer posts like this.")
+                        app.show(t("Got it. You'll see fewer posts like this."))
                     })
                     .modifier(TrackView(postId: post.id, serveId: serveId,
                                         position: paged.items.firstIndex { $0.id == post.id } ?? 0))
@@ -128,9 +128,9 @@ struct FeedView: View {
                 ListMessage(text: error) { Task { await paged.refresh() } }
             } else {
                 ContentUnavailableView {
-                    Label("Your feed is warming up", systemImage: "sparkles")
+                    Label(t("Your feed is warming up"), systemImage: "sparkles")
                 } description: {
-                    Text("Post the first photo, or follow people to see their nights out here.")
+                    Text(t("Post the first photo, or follow people to see their nights out here."))
                 }
             }
         }
@@ -152,7 +152,7 @@ private struct PartyRail: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("HAPPENING NEAR YOU")
+            Text(t("Happening near you").uppercased())
                 .font(.overline)
                 .tracking(1)
                 .foregroundStyle(Color.appSecondaryText)
@@ -160,7 +160,7 @@ private struct PartyRail: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: 6) {
                     Button(action: onStart) {
-                        RailItem(label: "Start one", ring: false) {
+                        RailItem(label: t("Start one"), ring: false) {
                             ZStack {
                                 Color.appRaised
                                 Image(systemName: "plus").font(.title2.weight(.semibold)).foregroundStyle(Color.appText)

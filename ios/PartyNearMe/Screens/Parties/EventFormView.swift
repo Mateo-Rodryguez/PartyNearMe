@@ -68,14 +68,14 @@ struct EventFormView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 coverPicker
-                PartyField("Title", text: $title, prompt: "What's the party?")
+                PartyField(t("Title"), text: $title, prompt: t("What's the party?"))
                     .textInputAutocapitalization(.words)
                     .onChange(of: title) { _, new in if new.count > 120 { title = String(new.prefix(120)) } }
-                PartyField("Venue (optional)", text: $venue, prompt: "e.g. The Roof, Peckham")
+                PartyField(t("Venue (optional)"), text: $venue, prompt: "e.g. The Roof, Peckham")
                     .textInputAutocapitalization(.words)
                     .onChange(of: venue) { _, new in if new.count > 120 { venue = String(new.prefix(120)) } }
                 if !kinds.isEmpty {
-                    label("What kind of party?")
+                    label(t("What kind of party?"))
                     FlowLayout(spacing: 8) {
                         ForEach(kinds) { interest in
                             ChoiceChip(title: interest.name, selected: kind == interest.id) {
@@ -84,34 +84,34 @@ struct EventFormView: View {
                         }
                     }
                 }
-                label("When")
-                DatePicker("Starts", selection: $start, in: Date().addingTimeInterval(-3600)..., displayedComponents: [.date, .hourAndMinute])
+                label(t("When"))
+                DatePicker(t("Starts"), selection: $start, in: Date().addingTimeInterval(-3600)..., displayedComponents: [.date, .hourAndMinute])
                     .font(.subheadline.weight(.semibold))
                     .tint(Color.appAccent)
                     .padding(.horizontal, 16)
                     .frame(minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
-                Text("Lasts about \(hours) hours").font(.footnote).foregroundStyle(Color.appSecondaryText)
+                Text(tn("Lasts about {n} hour", "Lasts about {n} hours", hours)).font(.footnote).foregroundStyle(Color.appSecondaryText)
                 HStack(spacing: 8) {
                     ForEach(Self.durations, id: \.self) { h in
-                        ChoiceChip(title: "\(h)h", selected: hours == h) { hours = h }
+                        ChoiceChip(title: t("{n}h", ["n": h]), selected: hours == h) { hours = h }
                     }
                 }
-                label("Where")
+                label(t("Where"))
                 Button { pickingSpot = true } label: { spotRow }
                     .buttonStyle(.plain)
-                label("Details")
-                PartyField("About (optional)", text: $about, prompt: "Dress code, music, what to bring")
+                label(t("Details"))
+                PartyField(t("About (optional)"), text: $about, prompt: t("Dress code, music, what to bring"))
                     .onChange(of: about) { _, new in if new.count > 2000 { about = String(new.prefix(2000)) } }
-                PartyField("Ticket link (optional)", text: $tickets, prompt: "https://",
-                           footnote: ticketsInvalid ? "Starts with https://" : nil, isError: ticketsInvalid)
+                PartyField(t("Ticket link (optional)"), text: $tickets, prompt: "https://",
+                           footnote: ticketsInvalid ? t("Starts with https://") : nil, isError: ticketsInvalid)
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Toggle(isOn: $isPrivate) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Private party").font(.subheadline.weight(.semibold))
-                        Text("Not on Nearby. You approve who comes, and only they see the venue.")
+                        Text(t("Private party")).font(.subheadline.weight(.semibold))
+                        Text(t("Not on Nearby. You approve who comes, and only they see the venue."))
                             .font(.caption).foregroundStyle(Color.appSecondaryText)
                     }
                 }
@@ -123,13 +123,13 @@ struct EventFormView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(AppBackground())
-        .navigationTitle(editing == nil ? "New party" : "Edit party")
+        .navigationTitle(editing == nil ? t("New party") : t("Edit party"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } }
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(editing == nil ? "Publish party" : "Save changes", busy: busy, action: submit)
+            PrimaryButton(editing == nil ? t("Publish party") : t("Save changes"), busy: busy, action: submit)
                 .disabled(!canSave && !busy)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -156,16 +156,16 @@ struct EventFormView: View {
                 if let cover {
                     Image(uiImage: cover.preview).resizable().scaledToFill()
                 } else {
-                    PartyCover(url: editing?.coverUrl, title: title.isEmpty ? "New party" : title, showsTitle: false)
+                    PartyCover(url: editing?.coverUrl, title: title.isEmpty ? t("New party") : title, showsTitle: false)
                 }
                 Brand.scrim
                 VStack(alignment: .leading, spacing: 6) {
                     Spacer()
-                    Text(title.trimmingCharacters(in: .whitespaces).isEmpty ? "Your party" : title)
+                    Text(title.trimmingCharacters(in: .whitespaces).isEmpty ? t("Your party") : title)
                         .font(.headline2)
                         .foregroundStyle(.white)
                         .lineLimit(2)
-                    Label(cover != nil || editing?.coverUrl != nil ? "Change cover" : "Add a cover photo", systemImage: "photo")
+                    Label(cover != nil || editing?.coverUrl != nil ? t("Change cover") : t("Add a cover photo"), systemImage: "photo")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.85))
                 }
@@ -188,7 +188,7 @@ struct EventFormView: View {
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.appRaised))
             VStack(alignment: .leading, spacing: 2) {
                 Text(spotTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
-                Text(spot == nil ? "Tap to search or pick a different spot" : "Tap to change it")
+                Text(spot == nil ? t("Tap to search or pick a different spot") : t("Tap to change it"))
                     .font(.caption).foregroundStyle(Color.appSecondaryText)
             }
             Spacer()
@@ -199,9 +199,9 @@ struct EventFormView: View {
     }
 
     private var spotTitle: String {
-        guard let spot else { return "Where you are now" }
-        if let editing, spot.latitude == editing.lat, spot.longitude == editing.lng { return editing.venueName ?? "The party's spot" }
-        return spotName ?? "The spot you picked"
+        guard let spot else { return t("Where you are now") }
+        if let editing, spot.latitude == editing.lat, spot.longitude == editing.lng { return editing.venueName ?? t("The party's spot") }
+        return spotName ?? t("The spot you picked")
     }
 
     private func label(_ text: String) -> some View {
@@ -241,7 +241,7 @@ struct EventFormView: View {
         var here = spot
         if here == nil { here = await app.location.current() }
         guard let here else {
-            error = "Turn on location, or pick the spot on the map, so people can find your party."
+            error = t("Turn on location, or pick the spot on the map, so people can find your party.")
             return nil
         }
         let made = try await app.api.createEvent(NewEvent(
@@ -257,8 +257,8 @@ struct EventFormView: View {
             lng: here.longitude
         ))
         app.analytics.capture("party_created", ["has_cover": cover != nil, "has_kind": made.interestId != nil])
-        await uploadCover(to: made.id, failure: "Your party is live, but the cover didn't upload. Try again from its page.")
-        app.show("Your party is live")
+        await uploadCover(to: made.id, failure: t("Your party is live, but the cover didn't upload. Try again from its page."))
+        app.show(t("Your party is live"))
         return made
     }
 
@@ -278,8 +278,8 @@ struct EventFormView: View {
             lng: here.longitude
         ))
         if kind == nil, event.interestId != nil, let cleared = try? await app.api.clearEventKind(event.id) { saved = cleared }
-        await uploadCover(to: event.id, failure: "Saved, but the cover didn't upload. Try again from the party's menu.")
-        app.show("Changes saved")
+        await uploadCover(to: event.id, failure: t("Saved, but the cover didn't upload. Try again from the party's menu."))
+        app.show(t("Changes saved"))
         return saved
     }
 
@@ -348,8 +348,8 @@ struct MapPinPicker: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
-                Text("Search above, or move the map to put the pin on the party").font(.footnote).foregroundStyle(Color.appSecondaryText)
-                PrimaryButton("Use this spot", systemImage: "checkmark") {
+                Text(t("Search above, or move the map to put the pin on the party")).font(.footnote).foregroundStyle(Color.appSecondaryText)
+                PrimaryButton(t("Use this spot"), systemImage: "checkmark") {
                     chosen = center
                     onName(nameIfStillThere)
                     dismiss()
@@ -361,13 +361,13 @@ struct MapPinPicker: View {
             .padding(.bottom, 8)
             .background(.bar)
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search a place or address")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: t("Search a place or address"))
         .searchSuggestions {
             ForEach(results, id: \.self) { item in
                 Button { pick(item) } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.name ?? "Place").foregroundStyle(Color.appText)
+                            Text(item.name ?? t("Place")).foregroundStyle(Color.appText)
                             if let detail = Self.detail(of: item) {
                                 Text(detail).font(.footnote).foregroundStyle(Color.appSecondaryText).lineLimit(1)
                             }
@@ -380,10 +380,10 @@ struct MapPinPicker: View {
         }
         .onSubmit(of: .search) { if let first = results.first { pick(first) } }
         .task(id: query) { await search(query) }
-        .navigationTitle("Pick the spot")
+        .navigationTitle(t("Pick the spot"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } }
         }
     }
 

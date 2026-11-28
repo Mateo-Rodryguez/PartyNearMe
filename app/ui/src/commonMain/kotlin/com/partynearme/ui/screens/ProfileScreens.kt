@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.partynearme.core.FeedbackKind
 import com.partynearme.core.api.ReportTarget
+import com.partynearme.core.i18n.I18n
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tc
 import com.partynearme.core.model.OwnProfile
 import com.partynearme.core.model.Post
 import com.partynearme.core.model.PublicProfile
@@ -84,10 +87,10 @@ fun MeScreen(ui: Ui) {
 
     Column {
         TitleBar(
-            me?.username?.let { "@$it" } ?: "Profile",
-            leading = { RoundIconButton(Icons.Filled.Settings, "Settings") { ui.nav.open(Route.Settings()) } },
+            me?.username?.let { "@$it" } ?: t("Profile"),
+            leading = { RoundIconButton(Icons.Filled.Settings, t("Settings")) { ui.nav.open(Route.Settings()) } },
         ) {
-            RoundIconButton(PartyIcons.BookmarkBorder, "Saved") { ui.nav.open(Route.Saved) }
+            RoundIconButton(PartyIcons.BookmarkBorder, t("Saved")) { ui.nav.open(Route.Saved) }
         }
         PostGrid(ui, posts) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -102,8 +105,8 @@ fun MeScreen(ui: Ui) {
                     onAvatar = pickAvatar,
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SecondaryButton("Edit profile", { editing = true }, Modifier.weight(1f), icon = Icons.Filled.Edit)
-                        SecondaryButton("Find people", { ui.nav.open(Route.Search()) }, Modifier.weight(1f), icon = Icons.Filled.Search)
+                        SecondaryButton(t("Edit profile"), { editing = true }, Modifier.weight(1f), icon = Icons.Filled.Edit)
+                        SecondaryButton(t("Find people"), { ui.nav.open(Route.Search()) }, Modifier.weight(1f), icon = Icons.Filled.Search)
                     }
                 }
             }
@@ -125,7 +128,7 @@ fun rememberAvatarPicker(ui: Ui, onUpdated: (OwnProfile) -> Unit): () -> Unit {
         scope.launch {
             attempt { ui.api.setAvatar(ui.api.uploadPhoto(photo.contentType, photo.bytes)) }
                 .onSuccess {
-                    ui.toast("Your new picture shows once it's been checked")
+                    ui.toast(t("Your new picture shows once it's been checked"))
                     delay(PICTURE_CHECK_DELAY)
                     attempt { ui.api.me() }.onSuccess(onUpdated)
                 }
@@ -142,15 +145,14 @@ fun DeleteAccountDialog(ui: Ui, onDismiss: () -> Unit) {
     var reason by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Delete your account?") },
+        title = { Text(t("Delete your account?")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "This permanently deletes your profile, posts, photos, parties, messages and follows. " +
-                        "It can't be undone."
+                    t("This permanently deletes your profile, posts, photos, parties, messages and follows. It can't be undone.")
                 )
                 // The one moment someone tells us what we got wrong; kept without their account.
-                PartyField(reason, { reason = it.take(2000) }, "What made you leave? (optional)", singleLine = false, minLines = 2)
+                PartyField(reason, { reason = it.take(2000) }, t("What made you leave? (optional)"), singleLine = false, minLines = 2)
             }
         },
         confirmButton = {
@@ -161,9 +163,9 @@ fun DeleteAccountDialog(ui: Ui, onDismiss: () -> Unit) {
                     // On success the session ends and the app returns to sign-in by itself.
                     attempt { ui.app.deleteAccount() }.onFailure { ui.toast(it.userMessage); busy = false }
                 }
-            }) { Text(if (busy) "Deleting…" else "Delete", color = MaterialTheme.colorScheme.error) }
+            }) { Text(if (busy) t("Deleting…") else t("Delete"), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -182,26 +184,26 @@ fun UserScreen(ui: Ui, id: String) {
         posts.refresh()
     }
     val p = profile
-    val title = p?.username?.let { "@$it" } ?: "Profile"
+    val title = p?.username?.let { "@$it" } ?: t("Profile")
 
     Column {
         BackBar(ui, title) {
             if (id != ui.myId) {
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, t("More")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Report") }, onClick = { menu = false; reporting = true })
+                        DropdownMenuItem(text = { Text(t("Report")) }, onClick = { menu = false; reporting = true })
                         if (p?.isBlocked == true) {
-                            DropdownMenuItem(text = { Text("Unblock") }, onClick = {
+                            DropdownMenuItem(text = { Text(t("Unblock")) }, onClick = {
                                 menu = false
                                 scope.launch {
                                     attempt { ui.api.unblock(id) }
-                                        .onSuccess { profile = profile?.copy(isBlocked = false); ui.toast("Unblocked") }
+                                        .onSuccess { profile = profile?.copy(isBlocked = false); ui.toast(t("Unblocked")) }
                                         .onFailure { ui.toast(it.userMessage) }
                                 }
                             })
                         } else {
-                            DropdownMenuItem(text = { Text("Block") }, onClick = { menu = false; confirmBlock = true })
+                            DropdownMenuItem(text = { Text(t("Block")) }, onClick = { menu = false; confirmBlock = true })
                         }
                     }
                 }
@@ -223,11 +225,11 @@ fun UserScreen(ui: Ui, id: String) {
                                     Unit
                                 }
                                 if (p.isFollowing) {
-                                    SecondaryButton("Following", follow, Modifier.weight(1f).height(52.dp), icon = Icons.Filled.Check)
+                                    SecondaryButton(tc("button", "Following"), follow, Modifier.weight(1f).height(52.dp), icon = Icons.Filled.Check)
                                 } else {
-                                    PrimaryButton("Follow", follow, Modifier.weight(1f), icon = Icons.Filled.Add)
+                                    PrimaryButton(t("Follow"), follow, Modifier.weight(1f), icon = Icons.Filled.Add)
                                 }
-                                SecondaryButton("Message", {
+                                SecondaryButton(t("Message"), {
                                     scope.launch {
                                         attempt { ui.api.startConversation(id) }
                                             .onSuccess { ui.nav.open(Route.Chat(it.id, title)) }
@@ -247,19 +249,19 @@ fun UserScreen(ui: Ui, id: String) {
     if (confirmBlock) {
         AlertDialog(
             onDismissRequest = { confirmBlock = false },
-            title = { Text("Block $title?") },
-            text = { Text("They won't be able to see your posts or message you, and you won't see theirs.") },
+            title = { Text(t("Block {name}?", "name" to title)) },
+            text = { Text(t("They won't be able to see your posts or message you, and you won't see theirs.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmBlock = false
                     scope.launch {
                         attempt { ui.api.block(id) }
-                            .onSuccess { profile = profile?.copy(isBlocked = true); ui.toast("Blocked"); ui.nav.back() }
+                            .onSuccess { profile = profile?.copy(isBlocked = true); ui.toast(t("Blocked")); ui.nav.back() }
                             .onFailure { ui.toast(it.userMessage) }
                     }
-                }) { Text("Block") }
+                }) { Text(t("Block")) }
             },
-            dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmBlock = false }) { Text(t("Cancel")) } },
         )
     }
     if (reporting) ReportDialog(ui, ReportTarget.User, id) { reporting = false }
@@ -291,14 +293,14 @@ private fun Header(
             }
         }
         stats?.let {
-            val handle = it.username?.let { u -> "@$u" } ?: "Profile"
+            val handle = it.username?.let { u -> "@$u" } ?: t("Profile")
             // Parties first: the thing this app is about, read before the social numbers.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Stat(it.parties, "Parties")
+                Stat(it.parties, t("Parties"))
                 StatDivider()
-                Stat(it.followers, "Followers") { ui.nav.open(Route.People(userId, followers = true, title = handle)) }
+                Stat(it.followers, t("Followers")) { ui.nav.open(Route.People(userId, followers = true, title = handle)) }
                 StatDivider()
-                Stat(it.following, "Following") { ui.nav.open(Route.People(userId, followers = false, title = handle)) }
+                Stat(it.following, t("Following")) { ui.nav.open(Route.People(userId, followers = false, title = handle)) }
             }
         }
         bio?.takeIf { it.isNotBlank() }?.let {
@@ -318,7 +320,7 @@ private fun StatDivider() {
 private fun Stat(count: Int, label: String, onClick: (() -> Unit)? = null) {
     Column(
         Modifier.clip(RoundedCornerShape(12.dp))
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Show $label", onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = t("Show {list}", "list" to label), onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -329,10 +331,9 @@ private fun Stat(count: Int, label: String, onClick: (() -> Unit)? = null) {
 
 /** 1890 -> "1,890", 12500 -> "12.5K": how social apps show big numbers. */
 fun compactCount(n: Int): String = when {
-    n >= 1_000_000 -> "${(n / 100_000) / 10.0}M".replace(".0M", "M")
-    n >= 10_000 -> "${(n / 100) / 10.0}K".replace(".0K", "K")
-    n >= 1_000 -> "${n / 1000},${(n % 1000).toString().padStart(3, '0')}"
-    else -> n.toString()
+    n >= 1_000_000 -> t("{n}M", "n" to I18n.decimal((n / 100_000) / 10.0))
+    n >= 10_000 -> t("{n}K", "n" to I18n.decimal((n / 100) / 10.0))
+    else -> I18n.number(n.toLong())
 }
 
 /** Posts as a three-column grid of square photos, loading more near the end. [empty] shows when there are none. */
@@ -341,7 +342,7 @@ fun PostGrid(
     ui: Ui,
     posts: Paged<Post>,
     empty: @Composable () -> Unit = {
-        EmptyState(Icons.Filled.Face, "No posts yet", body = "Photos from nights out show up here.")
+        EmptyState(Icons.Filled.Face, t("No posts yet"), body = t("Photos from nights out show up here."))
     },
     header: LazyGridScope.() -> Unit,
 ) {
@@ -376,7 +377,7 @@ fun PostGrid(
                 if (thumb != null) {
                     AsyncImage(thumb, contentDescription = post.caption, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
-                    Text("Checking…", Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodySmall)
+                    Text(t("Checking…"), Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -393,13 +394,13 @@ fun EditProfileDialog(ui: Ui, profile: OwnProfile, onDismiss: () -> Unit, onSave
     var busy by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit profile") },
+        title = { Text(t("Edit profile")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(username, { username = it.lowercase().take(30) }, label = { Text("Username") },
+                OutlinedTextField(username, { username = it.lowercase().take(30) }, label = { Text(t("Username")) },
                     singleLine = true, isError = !USERNAME.matches(username))
-                OutlinedTextField(displayName, { displayName = it.take(60) }, label = { Text("Name") }, singleLine = true)
-                OutlinedTextField(bio, { bio = it.take(300) }, label = { Text("Bio") }, minLines = 2)
+                OutlinedTextField(displayName, { displayName = it.take(60) }, label = { Text(t("Name")) }, singleLine = true)
+                OutlinedTextField(bio, { bio = it.take(300) }, label = { Text(t("Bio")) }, minLines = 2)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -412,9 +413,9 @@ fun EditProfileDialog(ui: Ui, profile: OwnProfile, onDismiss: () -> Unit, onSave
                         .onFailure { error = it.userMessage }
                     busy = false
                 }
-            }) { Text("Save") }
+            }) { Text(t("Save")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 

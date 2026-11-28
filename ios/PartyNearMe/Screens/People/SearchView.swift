@@ -22,20 +22,20 @@ struct SearchView: View {
         .overlay {
             let text = query.trimmingCharacters(in: .whitespaces)
             if text.isEmpty {
-                ContentUnavailableView("Find your people", systemImage: "magnifyingglass",
-                                       description: Text("Search by username or name to follow friends, hosts and DJs."))
+                ContentUnavailableView(t("Find your people"), systemImage: "magnifyingglass",
+                                       description: Text(t("Search by username or name to follow friends, hosts and DJs.")))
             } else if let error, results.isEmpty {
                 ListMessage(text: error)
             } else if results.isEmpty && searched == text {
-                ContentUnavailableView("No one found", systemImage: "person.fill.questionmark",
-                                       description: Text("Nobody matches \"\(text)\". Check the spelling or try their name."))
+                ContentUnavailableView(t("No one found"), systemImage: "person.fill.questionmark",
+                                       description: Text(t("Nobody matches \"{query}\". Check the spelling or try their name.", ["query": text])))
             }
         }
         .background(AppBackground())
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: t("Search people"))
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
-        .navigationTitle("Search")
+        .navigationTitle(t("Search"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: query) {
             let text = query.trimmingCharacters(in: .whitespaces)
@@ -70,7 +70,7 @@ struct BlockedView: View {
             ForEach(people ?? []) { person in
                 HStack {
                     PersonRow(person: person)
-                    Button("Unblock") { unblock(person) }
+                    Button(t("Unblock")) { unblock(person) }
                         .buttonStyle(.bordered)
                         .tint(Color.appText)
                         .controlSize(.small)
@@ -86,12 +86,12 @@ struct BlockedView: View {
             } else if people == nil {
                 ProgressView()
             } else if people?.isEmpty == true {
-                ContentUnavailableView("No one blocked", systemImage: "hand.raised",
-                                       description: Text("People you block can't see your posts or message you. They show up here so you can undo it."))
+                ContentUnavailableView(t("No one blocked"), systemImage: "hand.raised",
+                                       description: Text(t("People you block can't see your posts or message you. They show up here so you can undo it.")))
             }
         }
         .background(AppBackground())
-        .navigationTitle("Blocked accounts")
+        .navigationTitle(t("Blocked accounts"))
         .navigationBarTitleDisplayMode(.inline)
         .task { if people == nil { await load() } }
     }
@@ -111,7 +111,7 @@ struct BlockedView: View {
             do {
                 try await app.api.setBlocked(person.id, blocked: false)
                 withAnimation { people?.removeAll { $0.id == person.id } }
-                app.show("Unblocked \(person.name)")
+                app.show(t("Unblocked {name}", ["name": person.name]))
             } catch {
                 app.show(error.userMessage)
             }
@@ -131,9 +131,9 @@ struct SavedView: View {
 
     var body: some View {
         ScrollView {
-            Picker("Show", selection: $showParties) {
-                Text("Posts").tag(false)
-                Text("Parties").tag(true)
+            Picker(t("Show"), selection: $showParties) {
+                Text(t("Posts")).tag(false)
+                Text(t("Parties")).tag(true)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -152,8 +152,8 @@ struct SavedView: View {
                     if let error = posts.error {
                         ListMessage(text: error) { Task { await posts.refresh() } }
                     } else {
-                        ContentUnavailableView("No saved posts yet", systemImage: "bookmark",
-                                               description: Text("Tap the bookmark under a post to keep it here. Only you can see what you save."))
+                        ContentUnavailableView(t("No saved posts yet"), systemImage: "bookmark",
+                                               description: Text(t("Tap the bookmark under a post to keep it here. Only you can see what you save.")))
                     }
                 } else if !posts.loadedOnce {
                     ProgressView().padding(48)
@@ -164,7 +164,7 @@ struct SavedView: View {
             if showParties { await loadEvents() } else { await posts?.refresh() }
         }
         .background(AppBackground())
-        .navigationTitle("Saved")
+        .navigationTitle(t("Saved"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard posts == nil else { return }
@@ -184,8 +184,8 @@ struct SavedView: View {
     @ViewBuilder private var parties: some View {
         if let events {
             if events.isEmpty {
-                ContentUnavailableView("No saved parties yet", systemImage: "bookmark",
-                                       description: Text("Tap the bookmark on a party to keep it here for later."))
+                ContentUnavailableView(t("No saved parties yet"), systemImage: "bookmark",
+                                       description: Text(t("Tap the bookmark on a party to keep it here for later.")))
             } else {
                 LazyVStack(spacing: 20) {
                     ForEach(events) { event in

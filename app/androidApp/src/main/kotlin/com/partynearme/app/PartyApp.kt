@@ -29,6 +29,7 @@ class PartyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Languages.apply(this)
         val settings = SharedPreferencesSettings(getSharedPreferences("partynearme", Context.MODE_PRIVATE))
         core = PartyNearMe(
             CONFIG, SettingsSessionStore(settings), OkHttp.create(),

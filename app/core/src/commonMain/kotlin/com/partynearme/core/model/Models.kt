@@ -1,5 +1,6 @@
 package com.partynearme.core.model
 
+import com.partynearme.core.i18n.t
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +14,7 @@ data class Person(
     /** Small profile picture, once one is set and checked. */
     @SerialName("avatar_url") val avatarUrl: String? = null,
 ) {
-    val name: String get() = displayName ?: username?.let { "@$it" } ?: "Someone"
+    val name: String get() = displayName ?: username?.let { "@$it" } ?: t("Someone")
 }
 
 /**
@@ -67,7 +68,7 @@ data class ListedPerson(
     @SerialName("relationship_status") val relationshipStatus: String? = null,
     @SerialName("is_following") val isFollowing: Boolean = false,
 ) {
-    val name: String get() = displayName ?: username?.let { "@$it" } ?: "Someone"
+    val name: String get() = displayName ?: username?.let { "@$it" } ?: t("Someone")
 }
 
 @Serializable
@@ -159,7 +160,7 @@ data class TaggedPerson(
     val username: String? = null,
     @SerialName("display_name") val displayName: String? = null,
 ) {
-    val name: String get() = displayName ?: username?.let { "@$it" } ?: "Someone"
+    val name: String get() = displayName ?: username?.let { "@$it" } ?: t("Someone")
 }
 
 @Serializable

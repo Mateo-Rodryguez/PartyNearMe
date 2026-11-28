@@ -22,13 +22,13 @@ struct CommentsView: View {
         }
         .background(AppBackground())
         .safeAreaInset(edge: .bottom) { composer }
-        .navigationTitle("Comments")
+        .navigationTitle(t("Comments"))
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Delete comment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+        .confirmationDialog(t("Delete comment?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible, presenting: deleting) { comment in
-            Button("Delete", role: .destructive) { delete(comment) }
+            Button(t("Delete"), role: .destructive) { delete(comment) }
         } message: { _ in
-            Text("It disappears for everyone.")
+            Text(t("It disappears for everyone."))
         }
         .reportDialog($reporting, app: app)
         .task {
@@ -55,10 +55,10 @@ struct CommentsView: View {
                         .onAppear { paged.onAppear(comment) }
                         .contextMenu {
                             if comment.canDelete == true {
-                                Button("Delete comment", systemImage: "trash", role: .destructive) { deleting = comment }
+                                Button(t("Delete comment"), systemImage: "trash", role: .destructive) { deleting = comment }
                             }
                             if comment.author.id != app.myId {
-                                Button("Report comment", systemImage: "exclamationmark.bubble") { reporting = (.comment, comment.id) }
+                                Button(t("Report comment"), systemImage: "exclamationmark.bubble") { reporting = (.comment, comment.id) }
                             }
                         }
                 }
@@ -78,7 +78,7 @@ struct CommentsView: View {
                 } else if let error = paged.error {
                     ListMessage(text: error) { Task { await paged.refresh() } }
                 } else {
-                    ContentUnavailableView("No comments yet", systemImage: "bubble.right", description: Text("Start the conversation."))
+                    ContentUnavailableView(t("No comments yet"), systemImage: "bubble.right", description: Text(t("Start the conversation.")))
                 }
             }
         }
@@ -87,7 +87,7 @@ struct CommentsView: View {
     private var composer: some View {
         let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !sending
         return HStack(alignment: .bottom, spacing: 8) {
-            TextField("Add a comment…", text: $draft, axis: .vertical)
+            TextField(t("Add a comment…"), text: $draft, axis: .vertical)
                 .lineLimit(1...4)
                 .focused($typing)
                 .padding(.horizontal, 16)
@@ -104,7 +104,7 @@ struct CommentsView: View {
                     }
             }
             .disabled(!canSend)
-            .accessibilityLabel("Post comment")
+            .accessibilityLabel(t("Post comment"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -155,7 +155,7 @@ private struct CommentRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Color.appText)
                 if comment.status == "hidden" {
-                    Text("Only you can see this. It was hidden for breaking the community rules.")
+                    Text(t("Only you can see this. It was hidden for breaking the community rules."))
                         .font(.caption)
                         .foregroundStyle(Color.appError)
                 } else {

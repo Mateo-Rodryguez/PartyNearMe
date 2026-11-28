@@ -72,6 +72,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImage
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tn
 import com.partynearme.core.model.Media
 import com.partynearme.core.model.Post
 import com.partynearme.ui.LocalAppPrefs
@@ -135,24 +137,24 @@ fun PostCard(
             }
             Box {
                 IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Filled.MoreVert, "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Filled.MoreVert, t("More"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (isMine) {
                         if (onEditCaption != null) {
-                            DropdownMenuItem(text = { Text(if (post.caption.isNullOrBlank()) "Add caption" else "Edit caption") },
+                            DropdownMenuItem(text = { Text(if (post.caption.isNullOrBlank()) t("Add caption") else t("Edit caption")) },
                                 onClick = { menu = false; editing = true })
                         }
                         if (onEditTags != null) {
-                            DropdownMenuItem(text = { Text(if (post.tags.isEmpty()) "Tag people" else "Edit tags") },
+                            DropdownMenuItem(text = { Text(if (post.tags.isEmpty()) t("Tag people") else t("Edit tags")) },
                                 onClick = { menu = false; onEditTags() })
                         }
-                        DropdownMenuItem(text = { Text("Delete post") }, onClick = { menu = false; onDelete() })
+                        DropdownMenuItem(text = { Text(t("Delete post")) }, onClick = { menu = false; onDelete() })
                     } else {
                         if (onNotInterested != null) {
-                            DropdownMenuItem(text = { Text("Not interested") }, onClick = { menu = false; onNotInterested() })
+                            DropdownMenuItem(text = { Text(t("Not interested")) }, onClick = { menu = false; onNotInterested() })
                         }
-                        DropdownMenuItem(text = { Text("Report") }, onClick = { menu = false; onReport() })
+                        DropdownMenuItem(text = { Text(t("Report")) }, onClick = { menu = false; onReport() })
                     }
                 }
             }
@@ -195,27 +197,27 @@ fun PostCard(
             IconButton(onClick = { like(!post.likedByMe) }, enabled = visible) {
                 Icon(
                     if (post.likedByMe) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    if (post.likedByMe) "Unlike" else "Like",
+                    if (post.likedByMe) t("Unlike") else t("Like"),
                     modifier = Modifier.size(26.dp),
                     tint = if (post.likedByMe) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
             }
             if (onComments != null) {
                 IconButton(onClick = onComments, enabled = visible) {
-                    Icon(PartyIcons.ChatBubbleOutline, "Comments", modifier = Modifier.size(24.dp),
+                    Icon(PartyIcons.ChatBubbleOutline, t("Comments"), modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
             if (onShare != null) {
                 IconButton(onClick = onShare, enabled = visible) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "Share", modifier = Modifier.size(24.dp),
+                    Icon(Icons.AutoMirrored.Filled.Send, t("Share"), modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
             // People can hide counts on others' posts in settings; your own always show.
             if (isMine || !LocalAppPrefs.current.hideLikeCounts) {
                 Text(
-                    when (post.likeCount) { 0 -> "Be the first to like this"; 1 -> "1 like"; else -> "${post.likeCount} likes" },
+                    if (post.likeCount == 0) t("Be the first to like this") else tn("{n} like", "{n} likes", post.likeCount),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (post.likeCount == 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
@@ -225,7 +227,7 @@ fun PostCard(
                 IconButton(onClick = { onSave(!post.savedByMe) }, enabled = visible) {
                     Icon(
                         if (post.savedByMe) PartyIcons.Bookmark else PartyIcons.BookmarkBorder,
-                        if (post.savedByMe) "Remove from saved" else "Save",
+                        if (post.savedByMe) t("Remove from saved") else t("Save"),
                         modifier = Modifier.size(26.dp),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
@@ -240,7 +242,7 @@ fun PostCard(
             ) {
                 Icon(Icons.Filled.Person, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "with ${taggedText(post.tags.map { it.name })}",
+                    t("with {people}", "people" to taggedText(post.tags.map { it.name })),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = 6.dp),
                     maxLines = 1,
@@ -262,9 +264,8 @@ fun PostCard(
         if (onComments != null && visible) {
             Text(
                 when (post.commentCount) {
-                    0 -> "Add a comment…"
-                    1 -> "View 1 comment"
-                    else -> "View all ${post.commentCount} comments"
+                    0 -> t("Add a comment…")
+                    else -> tn("View {n} comment", "View all {n} comments", post.commentCount)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -290,8 +291,8 @@ fun PostCard(
 fun taggedText(names: List<String>): String = when (names.size) {
     0 -> ""
     1 -> names[0]
-    2 -> "${names[0]} and ${names[1]}"
-    else -> "${names[0]} and ${names.size - 1} others"
+    2 -> t("{first} and {second}", "first" to names[0], "second" to names[1])
+    else -> tn("{first} and {n} other", "{first} and {n} others", names.size - 1, "first" to names[0])
 }
 
 /** Who is tagged, each opening their profile, and a way to take yourself off. */
@@ -299,7 +300,7 @@ fun taggedText(names: List<String>): String = when (names.size) {
 private fun TagsDialog(post: Post, canRemoveMe: Boolean, onDismiss: () -> Unit, onPerson: (String) -> Unit, onRemoveMe: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("In this photo") },
+        title = { Text(t("In this photo")) },
         text = {
             Column {
                 post.tags.forEach { person ->
@@ -319,9 +320,9 @@ private fun TagsDialog(post: Post, canRemoveMe: Boolean, onDismiss: () -> Unit, 
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },
         dismissButton = {
-            if (canRemoveMe) TextButton(onClick = onRemoveMe) { Text("Remove me", color = MaterialTheme.colorScheme.error) }
+            if (canRemoveMe) TextButton(onClick = onRemoveMe) { Text(t("Remove me"), color = MaterialTheme.colorScheme.error) }
         },
     )
 }
@@ -331,12 +332,12 @@ private fun EditCaptionDialog(current: String, onDismiss: () -> Unit, onSave: (S
     var text by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit caption") },
+        title = { Text(t("Edit caption")) },
         text = {
-            OutlinedTextField(text, { text = it.take(2200) }, placeholder = { Text("Write a caption…") }, minLines = 3)
+            OutlinedTextField(text, { text = it.take(2200) }, placeholder = { Text(t("Write a caption…")) }, minLines = 3)
         },
-        confirmButton = { TextButton(onClick = { onSave(text.trim()) }, enabled = text.trim() != current) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onSave(text.trim()) }, enabled = text.trim() != current) { Text(t("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -374,7 +375,7 @@ private fun Photos(media: List<Media>, pending: Boolean, bursts: Int, onDoubleTa
             ) {
                 CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 Text(
-                    "Checking your photo. It appears for everyone once it's approved.",
+                    t("Checking your photo. It appears for everyone once it's approved."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -384,7 +385,7 @@ private fun Photos(media: List<Media>, pending: Boolean, bursts: Int, onDoubleTa
             HorizontalPager(pager) { page ->
                 AsyncImage(
                     model = media[page].urlFor(1080),
-                    contentDescription = "Photo ${page + 1}",
+                    contentDescription = t("Photo {n}", "n" to page + 1),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(ratio),
                 )

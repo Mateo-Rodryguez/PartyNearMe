@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.partynearme.core.FeedbackKind
 import com.partynearme.core.PartyNearMe
+import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
 import com.partynearme.ui.Ui
 import com.partynearme.ui.attempt
@@ -58,40 +59,41 @@ fun FeedbackScreen(ui: Ui) {
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        BackBar(ui, "Send feedback")
+        BackBar(ui, t("Send feedback"))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                "We read every message. Tell us what you love, what got in your way, or what you wish " +
-                    "Meetbry did, and we'll keep making it better.",
+                t(
+                    "We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it better.",
+                ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip("I love something", kind == FeedbackKind.Love, { kind = FeedbackKind.Love })
-                ChoiceChip("Something's wrong", kind == FeedbackKind.Problem, { kind = FeedbackKind.Problem })
-                ChoiceChip("I have an idea", kind == FeedbackKind.Idea, { kind = FeedbackKind.Idea })
+                ChoiceChip(t("I love something"), kind == FeedbackKind.Love, { kind = FeedbackKind.Love })
+                ChoiceChip(t("Something's wrong"), kind == FeedbackKind.Problem, { kind = FeedbackKind.Problem })
+                ChoiceChip(t("I have an idea"), kind == FeedbackKind.Idea, { kind = FeedbackKind.Idea })
             }
             PartyField(
                 text,
                 { text = it.take(2000) },
                 when (kind) {
-                    FeedbackKind.Problem -> "What happened, and what were you trying to do?"
-                    FeedbackKind.Idea -> "What should Meetbry do?"
-                    else -> "What do you love?"
+                    FeedbackKind.Problem -> t("What happened, and what were you trying to do?")
+                    FeedbackKind.Idea -> t("What should Meetbry do?")
+                    else -> t("What do you love?")
                 },
                 singleLine = false,
                 minLines = 5,
             )
         }
         PrimaryButton(
-            "Send",
+            t("Send"),
             {
                 busy = true
                 scope.launch {
                     attempt { ui.app.sendFeedback(kind, text) }
-                        .onSuccess { ui.toast("Thanks! We read every one."); ui.nav.back() }
+                        .onSuccess { ui.toast(t("Thanks! We read every one.")); ui.nav.back() }
                         .onFailure { ui.toast(it.userMessage) }
                     busy = false
                 }
@@ -123,7 +125,7 @@ fun RecommendCard(ui: Ui, onDone: () -> Unit) {
         scope.launch {
             attempt { ui.app.sendFeedback(FeedbackKind.Recommend, reason, score = picked) }
                 .onSuccess {
-                    ui.toast(if (picked >= 9) "Thank you! Tell a friend tonight" else "Thanks, this helps us improve")
+                    ui.toast(if (picked >= 9) t("Thank you! Tell a friend tonight") else t("Thanks, this helps us improve"))
                     onDone()
                 }
                 .onFailure { ui.toast(it.userMessage) }
@@ -138,12 +140,12 @@ fun RecommendCard(ui: Ui, onDone: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Text(
-                "How likely are you to recommend Meetbry to a friend?",
+                t("How likely are you to recommend Meetbry to a friend?"),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f).padding(top = 4.dp),
             )
             IconButton(onClick = { ui.track("recommend_dismissed"); onDone() }, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.Close, "Not now", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.Close, t("Not now"), Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -165,34 +167,34 @@ fun RecommendCard(ui: Ui, onDone: () -> Unit) {
             }
         }
         Row {
-            Text("Not likely", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("Not likely"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))
-            Text("Very likely", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("Very likely"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (score != null) {
             PartyField(
                 reason,
                 { reason = it.take(2000) },
-                if ((score ?: 0) >= 9) "What do you love most? (optional)" else "What would make it a 10? (optional)",
+                if ((score ?: 0) >= 9) t("What do you love most? (optional)") else t("What would make it a 10? (optional)"),
                 singleLine = false,
                 minLines = 2,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = ::send, enabled = !busy) { Text(if (busy) "Sending…" else "Send", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = ::send, enabled = !busy) { Text(if (busy) t("Sending…") else t("Send"), fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
 /** The answers to "How did you hear about Meetbry?"; the wire values match the backend's HEARD_FROM. */
-val HEARD_FROM = listOf(
-    "friend" to "A friend told me",
-    "shared_link" to "Someone shared a party or post",
-    "social_media" to "Social media",
-    "venue_or_event" to "At a venue or party",
-    "app_store" to "Browsing the app store",
-    "other" to "Somewhere else",
+val HEARD_FROM get() = listOf(
+    "friend" to t("A friend told me"),
+    "shared_link" to t("Someone shared a party or post"),
+    "social_media" to t("Social media"),
+    "venue_or_event" to t("At a venue or party"),
+    "app_store" to t("Browsing the app store"),
+    "other" to t("Somewhere else"),
 )
 
 /** A step in onboarding: how did you find us? Word of mouth is how this app means to grow, so we measure it. */
@@ -201,8 +203,8 @@ fun HeardFromStep(app: PartyNearMe, scope: CoroutineScope, onNext: () -> Unit) {
     var picked by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("How did you hear about Meetbry?", style = MaterialTheme.typography.headlineMedium)
-            Text("It helps us know what's working.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(t("How did you hear about Meetbry?"), style = MaterialTheme.typography.headlineMedium)
+            Text(t("It helps us know what's working."), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HEARD_FROM.forEach { (wire, label) ->
                     ChoiceChip(label, picked == wire, { picked = wire }, Modifier.fillMaxWidth())
@@ -210,7 +212,7 @@ fun HeardFromStep(app: PartyNearMe, scope: CoroutineScope, onNext: () -> Unit) {
             }
         }
         PrimaryButton(
-            if (picked == null) "Skip" else "Continue",
+            if (picked == null) t("Skip") else t("Continue"),
             {
                 val answer = picked
                 if (answer != null) {

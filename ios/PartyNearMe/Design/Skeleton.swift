@@ -26,7 +26,7 @@ struct Shimmer: ViewModifier {
                 withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Loading")
+            .accessibilityLabel(t("Loading"))
     }
 }
 

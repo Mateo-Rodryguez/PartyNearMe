@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Again here: a language picked in Settings restarts the activity, not the app.
+        Languages.apply(this)
         // The app follows the system's light or dark setting, and so do the bar icons.
         enableEdgeToEdge()
         val demo = Demo.setUp(intent)
