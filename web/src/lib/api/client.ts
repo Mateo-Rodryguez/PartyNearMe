@@ -14,7 +14,10 @@ import type {
 	Event,
 	EventPage,
 	EventUpdate,
+	FeedbackItem,
 	FeedbackKind,
+	FeedbackStatus,
+	MyFeedback,
 	ForYouPage,
 	GuestList,
 	NewEvent,
@@ -207,6 +210,14 @@ export const api = {
 	/** Acts on a reported thing and closes its reports. Moderators only. */
 	moderate: (targetType: string, targetId: string, action: ModerationAction, note?: string) =>
 		call<void>('POST', '/moderation/actions', { body: { target_type: targetType, target_id: targetId, action, note: note || undefined } }),
+	/** Send feedback messages, newest first, optionally one status only. Moderators only. */
+	moderationFeedback: async (status?: FeedbackStatus, before?: string) =>
+		(await call<{ items: FeedbackItem[] }>('GET', '/moderation/feedback', { query: { status, before } })).items,
+	/** Changes what the sender sees about their message; shipped tells them once. Moderators only. */
+	updateFeedback: (feedbackId: string, fields: { status?: FeedbackStatus; helpful?: boolean; note?: string | null; give_founding?: true }) =>
+		call<void>('PATCH', `/moderation/feedback/${id(feedbackId)}`, { body: fields }),
+	/** Gives or takes away the founding member badge. Moderators only. */
+	setFounding: (userId: string, on: boolean) => call<void>(on ? 'PUT' : 'DELETE', `/moderation/users/${id(userId)}/founding`),
 	blockedUsers: async () => (await call<PeoplePage>('GET', '/me/blocks')).users,
 
 	// Chat
@@ -238,5 +249,7 @@ export const api = {
 			}
 		});
 		analytics.capture('feedback_sent', { kind, score: fields.score, has_text: !!fields.body?.trim() });
-	}
+	},
+	/** What the user wrote in Send feedback and what happened to each. */
+	myFeedback: async () => (await call<{ items: MyFeedback[] }>('GET', '/feedback/mine')).items
 };

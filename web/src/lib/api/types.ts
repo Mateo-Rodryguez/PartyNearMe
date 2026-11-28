@@ -14,11 +14,15 @@ export interface OwnProfile extends Person {
 	created_at: string;
 	interest_ids: number[];
 	is_moderator?: boolean;
+	/** Has the founding member badge. */
+	founding_member?: boolean;
 }
 
 export interface PublicProfile extends Person {
 	bio?: string | null;
 	relationship_status?: string | null;
+	/** Has the founding member badge, given by hand to people who helped shape Meetbry early on. */
+	founding_member?: boolean;
 	/** Parties hosted plus parties said "going" to. */
 	parties: number;
 	followers: number;
@@ -212,7 +216,11 @@ export interface AccountSettings {
 
 export interface Notification {
 	id: string;
-	/** "like", "comment", "tag", "follow", "rsvp", "request" or "reminder"; others are skipped. */
+	/**
+	 * "like", "comment", "tag", "follow", "rsvp", "request", "reminder",
+	 * "feedback_shipped" (something they asked for is in the app; comment_text
+	 * is what they wrote) or "founding" (they got the badge); others are skipped.
+	 */
 	type: string;
 	actor?: Person | null;
 	comment_text?: string | null;
@@ -318,6 +326,31 @@ export interface ReportedItem {
 	first_reported_at: string;
 	/** Null when it was deleted after being reported. */
 	preview?: { title: string; body?: string | null; image_url?: string | null; status?: string | null; user_id?: string | null } | null;
+}
+
+export type FeedbackStatus = 'received' | 'planned' | 'shipped';
+
+/** Something the user wrote in Send feedback, and what happened to it (GET /feedback/mine). */
+export interface MyFeedback {
+	id: string;
+	kind: 'love' | 'problem' | 'idea';
+	body: string;
+	status: FeedbackStatus;
+	status_changed_at?: string | null;
+	/** We marked it as one of the most helpful messages. */
+	helpful: boolean;
+	/** A short reply from us. */
+	note?: string | null;
+	created_at: string;
+}
+
+/** A Send feedback message in the moderators' list (GET /moderation/feedback). */
+export interface FeedbackItem extends MyFeedback {
+	screen?: string | null;
+	platform: string;
+	app_version?: string | null;
+	/** Null when the sender deleted their account. */
+	sender?: (Person & { founding_member: boolean }) | null;
 }
 
 export type ModerationAction = 'remove' | 'restore' | 'dismiss' | 'remove_picture' | 'delete_account';
