@@ -162,7 +162,7 @@ export async function rankParties(db: Db, me: string, q: PartyQuery): Promise<Sc
       (select count(*)::int from public.rsvps r where r.event_id = e.id and r.status = 'interested') as interested,
       (select count(*)::int from public.rsvps r
        join public.follows fo on fo.followee_id = r.user_id and fo.follower_id = ${me}
-       where r.event_id = e.id and r.status = 'going') as friends_going,
+       where r.event_id = e.id and r.status = 'going' and public.rsvp_visible_to(r.user_id, ${me})) as friends_going,
       coalesce((select ia.affinity from ia where ia.interest_id = e.interest_id), 0)::float8 as interest_affinity,
       coalesce((select aa.affinity from aa where aa.author_id = e.organiser_id), 0)::float8 as host_affinity,
       exists (select 1 from public.follows fo where fo.follower_id = ${me} and fo.followee_id = e.organiser_id) as follows_host,

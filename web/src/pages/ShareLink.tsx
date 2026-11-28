@@ -35,7 +35,7 @@ export default function ShareLink() {
 		}
 	}, [token, signedIn, navigate]);
 
-	const next = `/signin?next=${encodeURIComponent(`/i/${token}`)}`;
+	const next = `/signin?mode=code&next=${encodeURIComponent(`/i/${token}`)}`;
 	return (
 		<main className={s.main}>
 			<title>{`${flyer?.title ?? t('A party')} · Meetbry`}</title>

@@ -181,11 +181,11 @@ describe("settings", () => {
   it("starts with the defaults and changes only what is sent", async () => {
     const alice = await ctx.createUser();
     const defaults = await ctx.as(alice, { method: "GET", url: "/me/settings" });
-    expect(defaults.json()).toEqual({ messages_from: "everyone", push_messages: true, push_rsvps: true, push_reminders: true, push_comments: true });
+    expect(defaults.json()).toEqual({ messages_from: "everyone", push_messages: true, push_rsvps: true, push_reminders: true, push_comments: true, rsvps_visible_to: "mutual" });
 
     await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { push_rsvps: false } });
     const changed = await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { messages_from: "following" } });
-    expect(changed.json()).toEqual({ messages_from: "following", push_messages: true, push_rsvps: false, push_reminders: true, push_comments: true });
+    expect(changed.json()).toEqual({ messages_from: "following", push_messages: true, push_rsvps: false, push_reminders: true, push_comments: true, rsvps_visible_to: "mutual" });
 
     expect((await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: {} })).statusCode).toBe(400);
     expect((await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { user_id: alice } })).statusCode).toBe(400);
@@ -214,5 +214,68 @@ describe("settings", () => {
 
     await follow(alice, bob);
     expect((await start(bob, alice)).statusCode).toBe(200);
+  });
+});
+
+describe("blocking keeps you out of sight", () => {
+  async function partyBy(organiser: string) {
+    const [row] = await ctx.db<{ id: string }[]>`
+      insert into public.events (organiser_id, title, starts_at, location, status)
+      values (${organiser}, 'Party', now() + interval '1 day', extensions.st_point(-0.1, 51.5)::extensions.geography, 'published')
+      returning id
+    `;
+    return row?.id ?? "";
+  }
+
+  it("hides your RSVP from someone you blocked, even if they had followed you", async () => {
+    const host = await ctx.createUser();
+    const alice = await ctx.createUser();
+    const stalker = await ctx.createUser();
+    const id = await partyBy(host);
+    await ctx.as(stalker, { method: "PUT", url: `/users/${alice}/follow` });
+    await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { rsvps_visible_to: "followers" } });
+    await ctx.as(alice, { method: "PUT", url: `/events/${id}/rsvp`, payload: { status: "going" } });
+    expect((await ctx.as(stalker, { method: "GET", url: `/events/${id}` })).json().friends_going_count).toBe(1);
+
+    await ctx.as(alice, { method: "PUT", url: `/users/${stalker}/block` });
+    expect((await ctx.as(stalker, { method: "GET", url: `/events/${id}` })).json().friends_going_count).toBe(0);
+    expect((await ctx.as(stalker, { method: "PUT", url: `/users/${alice}/follow` })).statusCode).not.toBe(204);
+  });
+
+  it("hides a host's parties from someone they blocked, and takes them off the guest list", async () => {
+    const host = await ctx.createUser();
+    const guest = await ctx.createUser();
+    const id = await partyBy(host);
+    await ctx.as(guest, { method: "PUT", url: `/events/${id}/rsvp`, payload: { status: "going" } });
+    await ctx.as(host, { method: "PUT", url: `/users/${guest}/block` });
+    expect((await ctx.as(host, { method: "GET", url: `/events/${id}/guests` })).json().going).toEqual([]);
+    expect((await ctx.as(guest, { method: "GET", url: `/events/${id}` })).statusCode).toBe(404);
+    expect((await ctx.as(guest, { method: "PUT", url: `/events/${id}/rsvp`, payload: { status: "going" } })).statusCode).toBe(404);
+  });
+});
+
+describe("who sees the parties you're going to", () => {
+  it("shows your RSVP to mutual follows by default, to all followers or nobody if you choose", async () => {
+    const host = await ctx.createUser();
+    const alice = await ctx.createUser();
+    const friend = await ctx.createUser();
+    const stranger = await ctx.createUser();
+    const [row] = await ctx.db<{ id: string }[]>`
+      insert into public.events (organiser_id, title, starts_at, location, status)
+      values (${host}, 'Party', now() + interval '1 day', extensions.st_point(-0.1, 51.5)::extensions.geography, 'published')
+      returning id
+    `;
+    const id = row?.id ?? "";
+    await ctx.as(friend, { method: "PUT", url: `/users/${alice}/follow` });
+    await ctx.as(alice, { method: "PUT", url: `/users/${friend}/follow` });
+    await ctx.as(stranger, { method: "PUT", url: `/users/${alice}/follow` });
+    await ctx.as(alice, { method: "PUT", url: `/events/${id}/rsvp`, payload: { status: "going" } });
+    const seen = async (viewer: string) => (await ctx.as(viewer, { method: "GET", url: `/events/${id}` })).json().friends_going_count;
+
+    expect([await seen(friend), await seen(stranger)]).toEqual([1, 0]);
+    await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { rsvps_visible_to: "followers" } });
+    expect([await seen(friend), await seen(stranger)]).toEqual([1, 1]);
+    await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { rsvps_visible_to: "nobody" } });
+    expect([await seen(friend), await seen(stranger)]).toEqual([0, 0]);
   });
 });

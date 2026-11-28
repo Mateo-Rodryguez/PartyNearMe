@@ -77,6 +77,18 @@ export async function signUp(email: string, password: string): Promise<Session |
 	return 'access_token' in json ? toSession(json as unknown as TokenResponse) : null;
 }
 
+/**
+ * Emails a 6-digit sign-in code, making the account if it's new: no password
+ * to choose. The email template must include {{ .Token }} (docs/security.md).
+ */
+export async function sendCode(email: string): Promise<void> {
+	await post('/otp', { email, create_user: true });
+}
+
+export async function verifyCode(email: string, code: string): Promise<Session> {
+	return toSession((await post('/verify', { type: 'email', email, token: code })) as unknown as TokenResponse);
+}
+
 /** Supabase answers the same whether or not the address has an account. */
 export async function recover(email: string): Promise<void> {
 	await post(`/recover?redirect_to=${encodeURIComponent(config.resetPasswordPage)}`, { email });

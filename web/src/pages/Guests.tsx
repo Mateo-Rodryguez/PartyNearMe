@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { api } from '#lib/api/client.js';
 import type { GuestList, Person } from '#lib/api/types.js';
 import { nameOf } from '#lib/format.js';
+import { t } from '#lib/i18n/index.js';
 import { toast } from '#lib/toast.js';
 import { Avatar } from '#lib/ui/Avatar.js';
 import { Empty } from '#lib/ui/Empty.js';
@@ -10,7 +11,7 @@ import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Guests.module.css';
 
-/** A private party's guest list: approve or decline requests, remove guests. */
+/** A private party's guest list: approve or decline requests, remove or block guests. */
 export default function Guests() {
 	const id = useParams().id ?? '';
 	const [list, setList] = useState<GuestList | null>(null);
@@ -41,6 +42,28 @@ export default function Guests() {
 		}
 	}
 
+	async function block(person: Person) {
+		const ok = confirm(
+			t("Block {name}? They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.", { name: nameOf(person) })
+		);
+		if (!ok) return;
+		try {
+			await api.block(person.id, true);
+			setList(
+				(l) => l && { requested: l.requested.filter((p) => p.id !== person.id), going: l.going.filter((p) => p.id !== person.id) }
+			);
+			toast.show(t('{name} is blocked', { name: nameOf(person) }));
+		} catch {
+			toast.show(t("Couldn't block them"));
+		}
+	}
+
+	const blockButton = (person: Person) => (
+		<button className="btn outline danger" onClick={() => block(person)} aria-label={t('Block {name}', { name: nameOf(person) })}>
+			{t('Block')}
+		</button>
+	);
+
 	const who = (person: Person) => (
 		<Link to={`/u/${person.id}`}>
 			<Avatar person={person} size={40} /> <span>{nameOf(person)}</span>
@@ -63,6 +86,7 @@ export default function Guests() {
 							list.requested.map((person) => (
 								<div key={person.id} className={s.row}>
 									{who(person)}
+									{blockButton(person)}
 									<button className="btn" onClick={() => remove(person, true)}>
 										Decline
 									</button>
@@ -81,6 +105,7 @@ export default function Guests() {
 							list.going.map((person) => (
 								<div key={person.id} className={s.row}>
 									{who(person)}
+									{blockButton(person)}
 									<button className="btn outline" onClick={() => remove(person, false)}>
 										Remove
 									</button>
