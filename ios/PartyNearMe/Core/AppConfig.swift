@@ -25,6 +25,9 @@ enum AppConfig {
 
     /// The web page a shared party opens; it links back into the app.
     static func partyLink(_ id: String) -> URL { URL(string: "\(apiBase)/e/\(id)")! }
+    /// A party's own invite link, which its host can turn off or renew (docs/security.md); the id link when there is none.
+    static func partyLink(_ event: Event) -> URL { event.shareToken.map(inviteLink) ?? partyLink(event.id) }
+    static func inviteLink(_ token: String) -> URL { URL(string: "https://meetbry.com/i/\(token)")! }
     static let privacyURL = URL(string: "\(apiBase)/privacy")!
     static let termsURL = URL(string: "\(apiBase)/terms")!
 }

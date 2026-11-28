@@ -84,6 +84,7 @@ export default function ShareLink() {
 							<li>{flyer.is_private ? t('Where it is goes only to the guests the host approves.') : t('Where it is shows only once you sign in.')}</li>
 							<li>{t('Hosts can block anyone and turn this link off at any time.')}</li>
 						</ul>
+						<Link to="/safety">{t('How we keep you safe')}</Link>
 					</aside>
 				</article>
 			)}

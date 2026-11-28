@@ -25,6 +25,7 @@ import Profile from './pages/Profile.js';
 import Root from './pages/Root.js';
 import Saved from './pages/Saved.js';
 import Search from './pages/Search.js';
+import Safety from './pages/Safety.js';
 import Settings from './pages/Settings.js';
 import ShareLink from './pages/ShareLink.js';
 import SignIn from './pages/SignIn.js';
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
 			{ path: '/auth/callback', element: <Callback /> },
 			// Party share links, open to people without an account (docs/security.md).
 			{ path: '/i/:token', element: <ShareLink /> },
+			{ path: '/safety', element: <Safety /> },
 			{
 				element: <AppLayout />,
 				children: [

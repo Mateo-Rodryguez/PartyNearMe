@@ -40,8 +40,10 @@ final class SettingsTests: XCTestCase {
         let settings = try JSON.decoder.decode(AccountSettings.self, from: Data(#"{"messages_from":"following"}"#.utf8))
         XCTAssertEqual(settings.messagesFrom, "following")
         XCTAssertTrue(settings.pushMessages)
+        XCTAssertEqual(settings.rsvpsVisibleTo, "mutual")
         let json = try XCTUnwrap(String(data: JSON.encoder.encode(settings), encoding: .utf8))
         XCTAssertTrue(json.contains(#""push_comments":true"#))
+        XCTAssertTrue(json.contains(#""rsvps_visible_to":"mutual""#))
     }
 
     func testReportedItemsDecode() throws {

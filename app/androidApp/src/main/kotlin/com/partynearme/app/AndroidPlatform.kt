@@ -29,21 +29,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.core.content.FileProvider
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.partynearme.core.model.LatLng
 import com.partynearme.ui.LocationProvider
 import com.partynearme.ui.PickedPhoto
 import com.partynearme.ui.Platform
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.math.max
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Photos are shrunk to this on the phone, which keeps uploads quick on mobile data. */
 private const val MAX_EDGE = 2048
@@ -157,6 +161,13 @@ class AndroidPlatform(private val context: Context) : Platform {
         val chooser = Intent.createChooser(send, null)
         if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
+    }
+
+    override fun qrCode(text: String): List<BooleanArray> {
+        // ZXing (Apache 2.0) draws the code; medium error correction survives a creased print-out.
+        val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0)
+        val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
+        return List(matrix.height) { y -> BooleanArray(matrix.width) { x -> matrix.get(x, y) } }
     }
 
     override val pushPlatform = "android"

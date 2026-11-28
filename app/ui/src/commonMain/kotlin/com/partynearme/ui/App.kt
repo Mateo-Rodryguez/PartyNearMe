@@ -97,6 +97,7 @@ import com.partynearme.ui.screens.PartyRef
 import com.partynearme.ui.screens.PeopleScreen
 import com.partynearme.ui.screens.PostScreen
 import com.partynearme.ui.screens.ProfileSetupScreen
+import com.partynearme.ui.screens.SafetyScreen
 import com.partynearme.ui.screens.SavedScreen
 import com.partynearme.ui.screens.SearchScreen
 import com.partynearme.ui.screens.SettingsScreen
@@ -278,6 +279,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                 is Route.Invite -> InviteScreen(ui, route.eventId, route.eventTitle)
                 is Route.Guests -> GuestListScreen(ui, route.eventId, route.eventTitle)
                 Route.Feedback -> FeedbackScreen(ui)
+                Route.Safety -> SafetyScreen(ui)
                 null -> when (nav.tab) {
                     Tab.Feed -> FeedScreen(ui, feed, nearby)
                     Tab.Nearby -> NearbyScreen(ui, nearby)

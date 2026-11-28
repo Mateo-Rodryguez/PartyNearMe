@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,7 +78,7 @@ import com.partynearme.ui.radiusLabel
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
-private enum class Sheet { Relationship, Interests, Messages, Language }
+private enum class Sheet { Relationship, Interests, Messages, Language, Rsvps }
 
 /**
  * Everything you can change, grouped like iOS settings: your account, privacy,
@@ -186,8 +187,19 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                     trailing = { Chevron() },
                 )
                 Divider()
+                InfoRow(
+                    Icons.Filled.Person,
+                    t("Who sees the parties you're going to"),
+                    detail = rsvpsLabel(account?.rsvpsVisibleTo ?: "mutual"),
+                    onClick = { if (account != null) sheet = Sheet.Rsvps },
+                    trailing = { Chevron() },
+                )
+                Divider()
                 InfoRow(PartyIcons.Block, t("Blocked accounts"), detail = t("See and unblock people"),
                     onClick = { ui.nav.open(Route.Blocked) }, trailing = { Chevron() })
+                Divider()
+                InfoRow(Icons.Filled.Lock, t("How we keep you safe"), detail = t("What strangers can and can't see"),
+                    onClick = { ui.nav.open(Route.Safety) }, trailing = { Chevron() })
                 if (ui.app.config.posthogKey != null) {
                     Divider()
                     // Kept on this phone, like the other display choices. Counted just before it
@@ -316,6 +328,12 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                         .onSuccess { me = it }
                         .onFailure { ui.toast(it.userMessage) }
                 }
+            }
+        }
+        Sheet.Rsvps -> account?.let { settings ->
+            RsvpsSheet(settings.rsvpsVisibleTo, onDismiss = { sheet = null }) { picked ->
+                sheet = null
+                changeAccount { it.copy(rsvpsVisibleTo = picked) }
             }
         }
         Sheet.Messages -> account?.let { settings ->
@@ -482,6 +500,37 @@ private fun MessagesSheet(current: String, onDismiss: () -> Unit, onPick: (Strin
             listOf(
                 "everyone" to (t("Everyone") to t("Anyone on Meetbry can start a chat")),
                 "following" to (t("People you follow") to t("Others can't start a new chat with you")),
+            ).forEach { (value, text) ->
+                OptionRow(current == value, { onPick(value) }) {
+                    Column {
+                        Text(text.first, style = MaterialTheme.typography.titleSmall)
+                        Text(text.second, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun rsvpsLabel(value: String) = when (value) {
+    "followers" -> t("All followers")
+    "nobody" -> t("Nobody")
+    else -> t("Friends")
+}
+
+/** Who sees that you're going to a party. Following needs no approval, so the default is mutual follows. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RsvpsSheet(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        SheetBody(
+            t("Who sees the parties you're going to"),
+            t("Hosts always see their own guest list. People without an account never see who's going."),
+        ) {
+            listOf(
+                "mutual" to (t("Friends") to t("People you follow who follow you back")),
+                "followers" to (t("All followers") to t("Anyone who follows you, even if you don't follow them")),
+                "nobody" to (t("Nobody") to t("Only the host knows you're going")),
             ).forEach { (value, text) ->
                 OptionRow(current == value, { onPick(value) }) {
                     Column {

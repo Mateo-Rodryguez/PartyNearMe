@@ -50,6 +50,17 @@ describe("POST /uploads", () => {
 });
 
 describe("posts", () => {
+  it("keeps only the area a post was made from, about a kilometre, never the exact spot", async () => {
+    const alice = await ctx.createUser();
+    const p = await createPost(alice, { lat: 51.512345, lng: -0.123456 });
+    expect(p).toMatchObject({ lat: 51.51, lng: -0.12 });
+    const [row] = await ctx.db<{ lat: number; lng: number }[]>`
+      select extensions.st_y(location::extensions.geometry) as lat, extensions.st_x(location::extensions.geometry) as lng
+      from public.posts where id = ${p.id as string}
+    `;
+    expect(row).toEqual({ lat: 51.51, lng: -0.12 });
+  });
+
   it("creates a pending post that only the author sees, without image URLs", async () => {
     const alice = await ctx.createUser();
     const bob = await ctx.createUser();

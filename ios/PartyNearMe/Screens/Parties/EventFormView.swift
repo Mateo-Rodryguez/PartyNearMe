@@ -111,7 +111,7 @@ struct EventFormView: View {
                 Toggle(isOn: $isPrivate) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t("Private party")).font(.subheadline.weight(.semibold))
-                        Text(t("Not on Nearby. You approve who comes, and only they see the venue."))
+                        Text(t("Not on Nearby. You approve who comes, and only they see the venue. Everyone else sees just the area."))
                             .font(.caption).foregroundStyle(Color.appSecondaryText)
                     }
                 }
