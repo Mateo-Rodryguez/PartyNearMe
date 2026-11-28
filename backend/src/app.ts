@@ -14,6 +14,7 @@ import { commentsRoutes } from "./modules/comments/routes.js";
 import { eventsRoutes } from "./modules/events/routes.js";
 import { feedRoutes } from "./modules/feed/routes.js";
 import { feedbackRoutes } from "./modules/feedback/routes.js";
+import { insightsRoutes } from "./modules/insights/routes.js";
 import { legalRoutes } from "./modules/legal/routes.js";
 import { moderationRoutes } from "./modules/moderation/routes.js";
 import { notificationsRoutes } from "./modules/notifications/routes.js";
@@ -82,6 +83,7 @@ export async function buildApp({ config, db, verifyToken, storage, reportError }
     await authed.register(moderationRoutes, { db, mediaBaseUrl: config.MEDIA_BASE_URL });
     await authed.register(notificationsRoutes, { db, mediaBaseUrl: config.MEDIA_BASE_URL });
     await authed.register(feedbackRoutes, { db });
+    await authed.register(insightsRoutes, { db, proForEveryone: config.HOST_INSIGHTS_PRO_FOR_EVERYONE });
   });
 
   return app;

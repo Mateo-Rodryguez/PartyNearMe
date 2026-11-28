@@ -66,6 +66,10 @@ const configSchema = z.object({
   SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
   // Public base URL photos are served from (R2 public bucket or custom domain).
   MEDIA_BASE_URL: z.url({ protocol: /^https$/ }).transform((url) => url.replace(/\/+$/, "")).optional(),
+  // Party insights: give every host the deeper sections (arrivals, sources, repeat
+  // guests, comparisons) while there are no paid plans. Turn off to keep them for
+  // "pro" hosts only (src/modules/insights/tier.ts).
+  HOST_INSIGHTS_PRO_FOR_EVERYONE: z.stringbool().default(true),
   // Web app addresses allowed to call the API from a browser (CORS), comma separated.
   // "https://*.example.pages.dev" also allows that site's preview builds.
   WEB_ORIGINS: z
