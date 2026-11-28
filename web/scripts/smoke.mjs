@@ -62,6 +62,16 @@ const flyer = {
 };
 const hosted = { ...party, id: '88888888-8888-4888-8888-888888888888', organiser: me, is_private: true, share_token: token };
 const routes = [
+	// Before /feed, which would match these too.
+	[/\/feedback\/mine$/, { items: [
+		{ id: 'f1', kind: 'idea', body: 'Let me filter parties by music', status: 'shipped', helpful: true, note: 'Added this week, thank you!', created_at: soon },
+		{ id: 'f2', kind: 'problem', body: 'The map was slow on my old phone', status: 'planned', helpful: false, note: null, created_at: soon },
+		{ id: 'f3', kind: 'love', body: 'Love the party chats', status: 'received', helpful: false, note: null, created_at: soon }
+	] }],
+	[/\/moderation\/feedback\/[^/]+$/, null],
+	[/\/moderation\/feedback$/, { items: [
+		{ id: 'f1', kind: 'idea', body: 'Let me filter parties by music', status: 'received', helpful: false, note: null, created_at: soon, platform: 'ios', app_version: '1.0', screen: 'feedback', sender: { ...ana, founding_member: false } }
+	] }],
 	[/^\/public\/invites\//, flyer],
 	[/^\/invites\//, { event_id: party.id }],
 	[/\/events\/8{8}-8{4}-4888-8888-8{12}\/share-link$/, { share_token: 'fedcba9876543210fedcba9876543210' }],
@@ -113,7 +123,7 @@ const routes = [
 	}],
 	[/\/users\/search/, { users: [{ ...ana, is_following: true }] }],
 	[/\/users\/[^/]+\/posts/, { posts: [post, post].map((p, i) => ({ ...p, id: `${p.id.slice(0, -1)}${i}` })), next_cursor: null }],
-	[/\/users\/[^/]+$/, { ...ana, bio: 'Out every weekend', relationship_status: 'single', parties: 9, followers: 120, following: 80, is_following: false }],
+	[/\/users\/[^/]+$/, { ...ana, bio: 'Out every weekend', relationship_status: 'single', founding_member: true, parties: 9, followers: 120, following: 80, is_following: false }],
 	[/\/me\/events/, [party]],
 	[/\/me\/saved\/posts/, { posts: [post], next_cursor: null }],
 	[/\/me\/saved\/events/, { events: [party] }],
@@ -125,7 +135,9 @@ const routes = [
 	[/\/notifications$/, { unread_count: 1, notifications: [
 		{ id: 'n1', type: 'like', actor: ana, post_id: post.id, post_thumbnail_url: photo('#ff3d7f'), created_at: soon, unread: true },
 		{ id: 'n2', type: 'comment', actor: ana, post_id: post.id, comment_text: 'Amazing!', created_at: soon },
-		{ id: 'n3', type: 'reminder', event_id: party.id, event_title: party.title, event_cover_url: party.cover_url, created_at: soon }
+		{ id: 'n3', type: 'reminder', event_id: party.id, event_title: party.title, event_cover_url: party.cover_url, created_at: soon },
+		{ id: 'n4', type: 'feedback_shipped', comment_text: 'Let me filter parties by music', created_at: soon },
+		{ id: 'n5', type: 'founding', created_at: soon }
 	] }],
 	[/\/uploads$/, { upload_id: 'u1', upload_url: 'https://630c8ac9872f11e09ffed9fe3cb05b0c.r2.cloudflarestorage.com/partynearme-media/uploads/x.jpg', headers: { 'content-type': 'image/jpeg' } }],
 	[/\/partynearme-media\//, null],
@@ -233,7 +245,7 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		calls.clear(); // Counts are per page load.
 		await leave();
 		await page.goto(site + path);
-		await page.getByText(waitFor).first().waitFor({ timeout: 10_000 });
+		await page.getByText(waitFor).first().waitFor({ timeout: 10_000 }).catch(async (e) => { await page.screenshot({ path: `${out}/FAILED-${name}.png` }); throw e; });
 		await page.waitForTimeout(300);
 		await page.screenshot({ path: `${out}/${name}-${scheme}.png` });
 	};
@@ -264,6 +276,8 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		await shot('nearby', '/nearby', 'Fiestas cerca de ti');
 		await page.getByText('a 1,2 km').first().waitFor();
 		await shot('post', `/p/${post.id}`, 'Publicación');
+		await shot('feedback', '/feedback', 'Mateo, el fundador, lee cada mensaje');
+		await shot('profile', `/u/${ana.id}`, 'Miembro fundador');
 		await shot('settings', '/settings', 'Quién puede escribirte');
 		await page.getByText('Igual que el dispositivo (Español)').waitFor({ state: 'attached' });
 		if ((await page.evaluate(() => document.documentElement.lang)) !== 'es') errors.push('spanish: <html lang> is not es');
@@ -406,6 +420,10 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.goto(`${site}/settings`);
 	await page.getByRole('radio', { name: 'Kilometres' }).click();
 	await page.getByRole('switch', { name: /Hide like counts/ }).uncheck();
+	await shot('moderation-feedback', '/moderation/feedback', 'Let me filter parties by music');
+	await page.getByRole('button', { name: 'Shipped' }).click();
+	await page.getByText(/You asked, we built it/).first().waitFor();
+	await page.goto(`${site}/settings`);
 	await page.getByRole('link', { name: 'Reports to review' }).click();
 	await page.getByText('Post by @ana').waitFor();
 	await page.screenshot({ path: `${out}/moderation-${scheme}.png` });
@@ -415,12 +433,13 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.getByText('Post by @ana').waitFor({ state: 'hidden' });
 	await page.goBack();
 	await page.getByRole('link', { name: 'Send feedback' }).click();
-	await page.getByText('We read every message').waitFor();
-	await page.screenshot({ path: `${out}/feedback-${scheme}.png` });
+	await page.getByText('Every message is read by Mateo').waitFor();
+	await page.getByText('Added this week, thank you!').waitFor();
+	await page.screenshot({ path: `${out}/feedback-${scheme}.png`, fullPage: true });
 	await page.getByRole('radio', { name: 'I have an idea' }).click();
 	await page.getByLabel('Your feedback').fill('A dark map');
 	await page.getByRole('button', { name: 'Send' }).click();
-	await page.getByText('Thanks! We read every one.').waitFor();
+	await page.getByText('Thanks! Mateo will read it.').waitFor();
 	await shot('saved', '/saved', 'Parties');
 	await shot('new-post', '/new', 'Choose photos');
 	await page.locator('input[type=file]').first().setInputFiles({

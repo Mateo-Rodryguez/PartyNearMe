@@ -15,6 +15,7 @@ import Inbox from './pages/Inbox.js';
 import Invite from './pages/Invite.js';
 import Landing from './pages/Landing.js';
 import Moderation from './pages/Moderation.js';
+import ModerationFeedback from './pages/ModerationFeedback.js';
 import Nearby from './pages/Nearby.js';
 import NewPost from './pages/NewPost.js';
 import NotFound from './pages/NotFound.js';
@@ -84,6 +85,7 @@ export const router = createBrowserRouter([
 					{ path: '/settings', element: <Settings /> },
 					{ path: '/feedback', element: <Feedback /> },
 					{ path: '/moderation', element: <Moderation /> },
+					{ path: '/moderation/feedback', element: <ModerationFeedback /> },
 					{ path: '*', element: <NotFound /> }
 				]
 			}
