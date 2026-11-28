@@ -218,12 +218,14 @@ describe("GET /events/nearby", () => {
 });
 
 describe("friends going", () => {
-  it("shows the people you follow who are going, newest first", async () => {
+  it("shows the people you follow (and who follow you back) who are going, newest first", async () => {
     const [host, me, sam, alex, jo, stranger] = (await Promise.all(Array.from({ length: 6 }, () => ctx.createUser()))) as [
       string, string, string, string, string, string,
     ];
+    // Mutual follows: by default people only show their RSVPs to people they follow back.
     for (const friend of [sam, alex, jo]) {
       await ctx.as(me, { method: "PUT", url: `/users/${friend}/follow` });
+      await ctx.as(friend, { method: "PUT", url: `/users/${me}/follow` });
     }
     const ev = await createEvent(host);
     for (const guest of [sam, alex, jo, stranger]) {

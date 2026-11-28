@@ -27,7 +27,7 @@ export interface SharedPost {
 }
 
 /** Shown in UK time: the app is launching in London and previews can't know the reader's zone. */
-const when = (date: Date) =>
+export const when = (date: Date) =>
   new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     weekday: "short",
@@ -37,7 +37,7 @@ const when = (date: Date) =>
     minute: "2-digit",
   }).format(date);
 
-const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+export const shorten = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 export function sharePage(o: {
   title: string;
@@ -46,6 +46,8 @@ export function sharePage(o: {
   url: string;
   appLink: string;
   body: string;
+  /** The button's words; "Open in Meetbry" when left out. */
+  action?: string;
 }): string {
   const t = escapeHtml(o.title);
   const d = escapeHtml(o.description);
@@ -86,12 +88,27 @@ ${meta}
 <div class="brand">Meetbry</div>
 ${o.image ? `<img src="${escapeHtml(o.image)}" alt="">` : ""}
 ${o.body}
-<a class="open" href="${escapeHtml(o.appLink)}">Open in Meetbry</a>
+<a class="open" href="${escapeHtml(o.appLink)}">${escapeHtml(o.action ?? "Open in Meetbry")}</a>
 <p class="muted">Don't have the app yet? Use Meetbry on the web at <a href="https://meetbry.com">meetbry.com</a>. The Android and iPhone apps are coming soon.</p>
 </main>
 </body>
 </html>`;
 }
+
+/**
+ * A private party behind its id link (/e/<id>) shows nothing about itself:
+ * that link can't be turned off, so the host's own share link (/i/<token>)
+ * is the only way in for people without an account.
+ */
+export const privatePartyPage = (id: string) =>
+  sharePage({
+    title: "A private party on Meetbry",
+    description: "Ask the host for their invite link.",
+    image: null,
+    url: "",
+    appLink: `partynearme://party/${id}`,
+    body: `<h1>A private party</h1><p class="muted">Its details are only for the people the host invites. Ask the host for their invite link.</p>`,
+  });
 
 export function partyPage(p: SharedParty, url: string): string {
   const cancelled = p.status === "cancelled";

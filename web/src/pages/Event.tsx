@@ -4,6 +4,7 @@ import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Event as Party, Post } from '#lib/api/types.js';
 import { count, coverFor, eventTime, nameOf } from '#lib/format.js';
+import { t } from '#lib/i18n/index.js';
 import { canCheckIn } from '#lib/insights.js';
 import { currentLocation } from '#lib/location.js';
 import { usePaged } from '#lib/paged.js';
@@ -16,6 +17,7 @@ import { Icon } from '#lib/ui/Icon.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Photo } from '#lib/ui/Photo.js';
 import { Spinner } from '#lib/ui/Spinner.js';
+import { ShareLinkCard } from '#lib/ui/ShareLinkCard.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Event.module.css';
 
@@ -56,13 +58,13 @@ export default function EventPage() {
 		try {
 			const here = await currentLocation();
 			if (!here) {
-				toast.show("Allow location so we can see you're at the party");
+				toast.show(t("Allow location so we can see you're at the party"));
 				return;
 			}
 			setEvent(await api.checkIn(event.id, here));
-			toast.show("You're checked in");
+			toast.show(t("You're checked in"));
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't check you in");
+			toast.show(e instanceof Error ? e.message : t("Couldn't check you in"));
 		} finally {
 			setBusy(false);
 		}
@@ -82,7 +84,7 @@ export default function EventPage() {
 
 	async function shareParty() {
 		if (!event) return;
-		const result = await share(`${event.title} on Meetbry`, partyLink(event.id), { eventId: event.id });
+		const result = await share(`${event.title} on Meetbry`, partyLink(event), { eventId: event.id });
 		if (result) analytics.capture('link_shared', { kind: 'party' });
 		if (result === 'copied') toast.show('Link copied');
 	}
@@ -174,47 +176,14 @@ export default function EventPage() {
 							</div>
 						</div>
 
-						{event.status === 'published' && !isHost && (
-							<div className={s.rsvp} role="group" aria-label="Your RSVP">
-								{event.my_rsvp === 'requested' ? (
-									<button className="btn block" disabled={busy} onClick={() => rsvp(null)}>
-										Asked · Cancel request
-									</button>
-								) : event.is_private && !event.my_rsvp ? (
-									<button className="btn primary block" disabled={busy} onClick={() => rsvp('going')}>
-										Ask to join
-									</button>
-								) : (
-									<>
-										<button
-											className={`btn block ${event.my_rsvp === 'going' ? 'primary' : ''}`}
-											aria-pressed={event.my_rsvp === 'going'}
-											disabled={busy}
-											onClick={() => rsvp(event.my_rsvp === 'going' ? null : 'going')}
-										>
-											{event.my_rsvp === 'going' && <Icon name="check" size={20} />} Going
-										</button>
-										<button
-											className={`btn block ${event.my_rsvp === 'interested' ? 'primary' : ''}`}
-											aria-pressed={event.my_rsvp === 'interested'}
-											disabled={busy}
-											onClick={() => rsvp(event.my_rsvp === 'interested' ? null : 'interested')}
-										>
-											<Icon name={event.my_rsvp === 'interested' ? 'star' : 'starOutline'} size={20} /> Interested
-										</button>
-									</>
-								)}
-							</div>
-						)}
-
 						{canCheckIn(event, session.userId) && (
 							<button className="btn primary block" disabled={busy} onClick={checkIn}>
-								<Icon name="place_check" size={20} /> I'm here
+								<Icon name="place_check" size={20} /> {t("I'm here")}
 							</button>
 						)}
 						{event.checked_in_by_me && event.organiser.id !== session.userId && (
 							<p className={s.checkedIn}>
-								<Icon name="check" size={18} /> You're checked in
+								<Icon name="check" size={18} /> {t("You're checked in")}
 							</p>
 						)}
 
@@ -245,8 +214,11 @@ export default function EventPage() {
 						)}
 						{isHost && event.status !== 'draft' && (
 							<Link className="btn outline block" to={`/e/${event.id}/insights`}>
-								<Icon name="insights" size={18} /> Insights
+								<Icon name="insights" size={18} /> {t('Insights')}
 							</Link>
+						)}
+						{isHost && event.status === 'published' && (
+							<ShareLinkCard event={event} onChange={(token) => setEvent({ ...event, share_token: token })} />
 						)}
 						{event.status === 'published' && (isHost || event.my_rsvp === 'going') && (
 							<Link className="btn outline block" to={`/new?party=${event.id}`}>
@@ -282,6 +254,41 @@ export default function EventPage() {
 								</div>
 								<LoadMore list={photos} />
 							</section>
+						)}
+
+						{/* Last on the page and pinned to the bottom, so it's in reach from the top down. */}
+						{event.status === 'published' && !isHost && (
+							<div className={s.rsvp} role="group" aria-label="Your RSVP">
+								{event.my_rsvp === 'requested' ? (
+									<button className="btn block" disabled={busy} onClick={() => rsvp(null)}>
+										Asked · Cancel request
+									</button>
+								) : event.is_private && !event.my_rsvp ? (
+									<button className="btn primary block" disabled={busy} onClick={() => rsvp('going')}>
+										Ask to join
+									</button>
+								) : (
+									<>
+										<button
+											// The main thing to do here, so it leads until another answer is picked.
+											className={`btn block ${event.my_rsvp !== 'interested' ? 'primary' : ''}`}
+											aria-pressed={event.my_rsvp === 'going'}
+											disabled={busy}
+											onClick={() => rsvp(event.my_rsvp === 'going' ? null : 'going')}
+										>
+											{event.my_rsvp === 'going' && <Icon name="check" size={20} />} Going
+										</button>
+										<button
+											className={`btn block ${event.my_rsvp === 'interested' ? 'primary' : ''}`}
+											aria-pressed={event.my_rsvp === 'interested'}
+											disabled={busy}
+											onClick={() => rsvp(event.my_rsvp === 'interested' ? null : 'interested')}
+										>
+											<Icon name={event.my_rsvp === 'interested' ? 'star' : 'starOutline'} size={20} /> Interested
+										</button>
+									</>
+								)}
+							</div>
 						)}
 					</div>
 				</article>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Db } from "../../db.js";
 import { pictureUrl } from "../media.js";
 import { resetPasswordCsp, resetPasswordPage } from "./resetPassword.js";
-import { isPreviewBot, notFoundPage, partyPage, postPage, shareCsp, type SharedParty, type SharedPost } from "./share.js";
+import { isPreviewBot, notFoundPage, partyPage, postPage, privatePartyPage, shareCsp, type SharedParty, type SharedPost } from "./share.js";
 
 const idParams = z.object({ id: z.guid() });
 
@@ -66,6 +66,7 @@ export const webRoutes: FastifyPluginAsync<{
       : [];
     if (!party) return html(reply, 404, notFoundPage("party"));
     await countView(request, "party", party.id);
+    if (party.is_private) return html(reply, 200, privatePartyPage(party.id));
     return html(reply, 200, partyPage(party, selfUrl(request)));
   });
 

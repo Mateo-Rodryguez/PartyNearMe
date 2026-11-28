@@ -18,6 +18,7 @@ import type {
 	ForYouPage,
 	GuestList,
 	Insights,
+	InviteFlyer,
 	NewEvent,
 	Interaction,
 	Interest,
@@ -101,6 +102,15 @@ function errorMessage(status: number, text: string) {
 	return t('Request failed ({status})', { status });
 }
 
+/** A share link's flyer, for anyone: no sign-in, no token sent. */
+export async function inviteFlyer(token: string): Promise<InviteFlyer> {
+	const response = await fetch(url(`/public/invites/${id(token)}`));
+	analytics.apiResult('GET', '/public/invites', response.status);
+	const text = await response.text();
+	if (!response.ok) throw new ApiError(response.status, errorMessage(response.status, text));
+	return JSON.parse(text) as InviteFlyer;
+}
+
 export const api = {
 	// Feed
 	feed: (lat: number | null, lng: number | null, cursor?: string | null) =>
@@ -173,6 +183,11 @@ export const api = {
 	/** The host ticks a guest off at the door, or takes the tick back. */
 	setGuestCheckIn: (eventId: string, userId: string, arrived: boolean) =>
 		call<void>(arrived ? 'PUT' : 'DELETE', `/events/${id(eventId)}/guests/${id(userId)}/check-in`),
+	/** The party a share link leads to, for someone signed in. */
+	openInvite: (token: string) => call<{ event_id: string }>('GET', `/invites/${id(token)}`),
+	/** Host only: a new share link (the old one stops working), or none. */
+	renewShareLink: (eventId: string) => call<{ share_token: string | null }>('POST', `/events/${id(eventId)}/share-link`),
+	turnOffShareLink: (eventId: string) => call<{ share_token: string | null }>('DELETE', `/events/${id(eventId)}/share-link`),
 	/** Who asked to come and who's going, for the host. */
 	guests: (eventId: string) => call<GuestList>('GET', `/events/${id(eventId)}/guests`),
 	approveGuest: (eventId: string, userId: string) => call<void>('POST', `/events/${id(eventId)}/guests/${id(userId)}/approve`),

@@ -8,14 +8,22 @@ import { useStore } from '#lib/store.js';
 import s from './SignIn.module.css';
 import { t, tj } from '#lib/i18n/index.js';
 
-type Mode = 'signin' | 'signup' | 'reset';
-const titles = (): Record<Mode, string> => ({ signin: t('Welcome back'), signup: t('Join the party'), reset: t('Forgot your password?') });
+type Mode = 'signin' | 'signup' | 'reset' | 'code';
+const titles = (): Record<Mode, string> => ({
+	signin: t('Welcome back'),
+	signup: t('Join the party'),
+	reset: t('Forgot your password?'),
+	code: t('Sign in with a code')
+});
 
 export default function SignIn() {
 	useStore(session);
 	const [params] = useSearchParams();
 	const navigate = useNavigate();
-	const [mode, setMode] = useState<Mode>(params.get('mode') === 'signup' ? 'signup' : 'signin');
+	const asked = params.get('mode');
+	const [mode, setMode] = useState<Mode>(asked === 'signup' ? 'signup' : asked === 'code' && config.emailCodes ? 'code' : 'signin');
+	const [code, setCode] = useState('');
+	const [codeSent, setCodeSent] = useState(false);
 	const [email, setEmail] = useState('');
 	const [password, setPassword] = useState('');
 	const [busy, setBusy] = useState(false);
@@ -48,9 +56,17 @@ export default function SignIn() {
 		setBusy(true);
 		setError(null);
 		setNotice(null);
-		const action = mode === 'reset' ? 'reset_password' : mode === 'signup' ? 'sign_up' : 'sign_in';
+		const action = mode === 'reset' ? 'reset_password' : mode === 'signup' ? 'sign_up' : mode === 'code' ? 'email_code' : 'sign_in';
 		try {
-			if (mode === 'reset') {
+			if (mode === 'code' && !codeSent) {
+				await auth.sendCode(email.trim());
+				setCodeSent(true);
+				setNotice(t('We sent a 6-digit code to {email}. It works for an hour.', { email: email.trim() }));
+			} else if (mode === 'code') {
+				const signedIn = await auth.verifyCode(email.trim(), code.trim());
+				analytics.capture('auth_succeeded', { method: 'email_code', action });
+				session.set(signedIn);
+			} else if (mode === 'reset') {
 				await auth.recover(email.trim());
 				setNotice(t('If that email has an account, a link to choose a new password is on its way.'));
 				analytics.capture('auth_succeeded', { method: 'email', action, check_email: true });
@@ -123,9 +139,34 @@ export default function SignIn() {
 
 				<label>
 					<span className="visually-hidden">{t('Email')}</span>
-					<input className="field" type="email" autoComplete="email" placeholder={t('Email')} required value={email} onChange={(e) => setEmail(e.target.value)} />
+					<input
+						className="field"
+						type="email"
+						autoComplete="email"
+						placeholder={t('Email')}
+						required
+						readOnly={mode === 'code' && codeSent}
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
+					/>
 				</label>
-				{mode !== 'reset' && (
+				{mode === 'code' && codeSent && (
+					<label>
+						<span className="visually-hidden">{t('Code from the email')}</span>
+						<input
+							className="field"
+							inputMode="numeric"
+							autoComplete="one-time-code"
+							placeholder={t('6-digit code')}
+							pattern="[0-9]{6}"
+							maxLength={6}
+							required
+							value={code}
+							onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+						/>
+					</label>
+				)}
+				{mode !== 'reset' && mode !== 'code' && (
 					<label>
 						<span className="visually-hidden">{t('Password')}</span>
 						<input
@@ -149,12 +190,25 @@ export default function SignIn() {
 				{notice && <p role="status">{notice}</p>}
 
 				<button className="btn primary block" disabled={busy}>
-					{mode === 'signin' ? t('Sign in') : mode === 'signup' ? t('Create account') : t('Send link')}
+					{mode === 'signin'
+						? t('Sign in')
+						: mode === 'signup'
+							? t('Create account')
+							: mode === 'code'
+								? codeSent
+									? t('Sign in')
+									: t('Email me a code')
+								: t('Send link')}
 				</button>
 
 				<div className={`${s.switch} muted`}>
 					{mode === 'signin' ? (
 						<>
+							{config.emailCodes && (
+								<button type="button" className={s.link} onClick={() => setMode('code')}>
+									{t('Email me a code instead')}
+								</button>
+							)}
 							<button type="button" className={s.link} onClick={() => setMode('reset')}>
 								{t('Forgot password?')}
 							</button>
@@ -168,7 +222,7 @@ export default function SignIn() {
 						</button>
 					)}
 				</div>
-				{mode === 'signup' && (
+				{(mode === 'signup' || mode === 'code') && (
 					<p className={`${s.small} muted`}>
 						{tj('By signing up you agree to the {terms} and {privacy}. You must be 18 or older.', {
 							terms: <a href="/terms">{t('terms')}</a>,
