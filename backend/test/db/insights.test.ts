@@ -152,8 +152,13 @@ describe("GET /events/:id/insights", () => {
     const arrive = (userId: string, ago: string) => ctx.db`
       insert into public.check_ins (event_id, user_id, method, created_at) values (${ev}, ${userId}, 'self', now() - ${ago}::interval)`;
     await arrive(invited, "150 minutes");
-    await arrive(nearby, "60 minutes");
-    await arrive(regular, "62 minutes");
+    // Two in the same half hour, wherever the clock is: a few minutes into the
+    // half hour that started 90 to 120 minutes ago.
+    const sameSlot = (userId: string, minutes: number) => ctx.db`
+      insert into public.check_ins (event_id, user_id, method, created_at)
+      values (${ev}, ${userId}, 'self', date_bin('30 minutes', now() - interval '90 minutes', 'epoch') + ${minutes} * interval '1 minute')`;
+    await sameSlot(nearby, 5);
+    await sameSlot(regular, 10);
 
     const r = await insightsOf(host, ev);
     const pro = r.pro;
