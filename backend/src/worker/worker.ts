@@ -91,6 +91,10 @@ async function handle(deps: WorkerDeps, row: OutboxRow): Promise<void> {
       return recheckCaption(deps, String(row.payload.post_id));
     case "post.tagged":
       return notifyTags(deps, String(row.payload.post_id));
+    case "feedback.shipped":
+      return notifyShipped(deps, String(row.payload.feedback_id));
+    case "founding.given":
+      return notifyFounding(deps, String(row.payload.user_id));
     default:
       // Unknown topics are left for a future worker version rather than failing.
       deps.log.info({ id: row.id, topic: row.topic }, "no handler for topic");
@@ -258,7 +262,8 @@ type PushSetting = "push_messages" | "push_rsvps" | "push_reminders" | "push_com
 async function pushTo(
   { db, pusher, log }: WorkerDeps,
   userIds: string[],
-  setting: PushSetting,
+  /** The setting that can turn this kind off; null for the rare personal ones from us, which always go. */
+  setting: PushSetting | null,
   /** Written per device, in that phone's language. */
   message: (locale: Locale) => PushMessage,
 ): Promise<void> {
@@ -271,7 +276,7 @@ async function pushTo(
   const devices = await db<{ token: string; platform: "android" | "ios"; locale: string }[]>`
     select d.token, d.platform, d.locale from public.device_tokens d
     left join public.user_settings s on s.user_id = d.user_id
-    where d.user_id = any (${userIds}::uuid[]) and coalesce(s.${db(setting)}, true)
+    where d.user_id = any (${userIds}::uuid[]) and ${setting ? db`coalesce(s.${db(setting)}, true)` : db`true`}
   `;
   const texts = new Map<Locale, PushMessage>();
   for (const { token, platform, locale: tag } of devices) {
@@ -448,6 +453,35 @@ async function notifyTags(deps: WorkerDeps, postId: string): Promise<void> {
     title: push(locale, "tagged_title", { name: nameOf(post, locale) }),
     body: push(locale, "tagged_body"),
     data: { type: "tag", post_id: postId },
+  }));
+}
+
+/**
+ * "You asked, we built it": tells someone that what they asked for in Send
+ * feedback is now in the app. Sent once, when a moderator marks it shipped.
+ */
+async function notifyShipped(deps: WorkerDeps, feedbackId: string): Promise<void> {
+  const [row] = await deps.db<{ user_id: string; body: string }[]>`
+    select user_id, body from public.feedback
+    where id = ${feedbackId} and status = 'shipped' and user_id is not null and body is not null
+  `;
+  if (!row) return;
+  const idea = row.body.length > 60 ? `${row.body.slice(0, 59).trimEnd()}…` : row.body;
+  await pushTo(deps, [row.user_id], null, (locale) => ({
+    title: push(locale, "feedback_shipped_title"),
+    body: push(locale, "feedback_shipped_body", { idea }),
+    data: { type: "feedback_shipped", feedback_id: feedbackId },
+  }));
+}
+
+/** Tells someone a moderator gave them the founding member badge. */
+async function notifyFounding(deps: WorkerDeps, userId: string): Promise<void> {
+  const [row] = await deps.db`select 1 from public.profiles where id = ${userId} and founding_member_at is not null`;
+  if (!row) return;
+  await pushTo(deps, [userId], null, (locale) => ({
+    title: push(locale, "founding_title"),
+    body: push(locale, "founding_body"),
+    data: { type: "founding", user_id: userId },
   }));
 }
 

@@ -50,6 +50,10 @@ const pushText = {
     commented: "{name} commented",
     tagged_title: "{name} tagged you",
     tagged_body: "in a photo",
+    feedback_shipped_title: "You asked, we built it",
+    feedback_shipped_body: "What you asked for is in Meetbry now: “{idea}”",
+    founding_title: "You're a founding member",
+    founding_body: "Thanks for helping shape Meetbry. Your badge is on your profile now.",
   },
   es: {
     someone: "Alguien",
@@ -65,6 +69,10 @@ const pushText = {
     commented: "{name} comentó",
     tagged_title: "{name} te etiquetó",
     tagged_body: "en una foto",
+    feedback_shipped_title: "Lo pediste, lo hicimos",
+    feedback_shipped_body: "Lo que pediste ya está en Meetbry: “{idea}”",
+    founding_title: "Eres miembro fundador",
+    founding_body: "Gracias por ayudar a darle forma a Meetbry. Tu insignia ya está en tu perfil.",
   },
 } satisfies Record<Locale, Record<string, string>>;
 

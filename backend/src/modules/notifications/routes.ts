@@ -13,12 +13,16 @@ const person = z.object({
 const notification = z.object({
   /** Stable for the same activity, so the app can use it as a list key. */
   id: z.string(),
-  type: z.enum(["like", "comment", "tag", "follow", "rsvp", "request", "reminder"]),
-  /** Who did it; null for reminders, which come from the app itself. */
+  /**
+   * feedback_shipped: something the user asked for in Send feedback is in the
+   * app now; founding: a moderator gave them the founding member badge.
+   */
+  type: z.enum(["like", "comment", "tag", "follow", "rsvp", "request", "reminder", "feedback_shipped", "founding"]),
+  /** Who did it; null for reminders, shipped feedback and the badge, which come from us. */
   actor: person.nullable(),
   post_id: z.guid().nullable(),
   post_thumbnail_url: z.string().nullable(),
-  /** What they wrote, for comments. */
+  /** What they wrote, for comments; what the user asked for, for feedback_shipped. */
   comment_text: z.string().nullable(),
   event_id: z.guid().nullable(),
   event_title: z.string().nullable(),
@@ -68,6 +72,15 @@ const activity = (tx: Tx, me: string) => tx`
   from public.rsvps r join public.events e on e.id = r.event_id
   where r.user_id = ${me} and r.status = 'going' and e.status = 'published'
     and e.starts_at > now() and e.starts_at - interval '1 day' <= now()
+  union all
+  -- "You asked, we built it". The feedback id goes in comment_id so the
+  -- notification's id is stable; the text is looked up from it below.
+  select 'feedback_shipped', null, null, null, f.id, f.shipped_at
+  from public.my_shipped_feedback() f
+  union all
+  select 'founding', null, null, null, null, p.founding_member_at
+  from public.profiles p
+  where p.id = ${me} and p.founding_member_at is not null
 `;
 
 const seenAt = (tx: Tx, me: string) =>
@@ -99,7 +112,9 @@ export const notificationsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: 
                 from public.post_media m join public.posts p on p.id = m.post_id
                 where m.post_id = n.post_id and p.status = 'visible'
                 order by m.position limit 1) as post_thumbnail_url,
-               (select c.body from public.comments c where c.id = n.comment_id) as comment_text,
+               case when n.type = 'feedback_shipped'
+                 then (select f.body from public.my_shipped_feedback() f where f.id = n.comment_id)
+                 else (select c.body from public.comments c where c.id = n.comment_id) end as comment_text,
                e.title as event_title,
                ${pictureUrl(tx, mediaBaseUrl, "e.cover_variants", "150")} as event_cover_url
         from (${activity(tx, me)}) n

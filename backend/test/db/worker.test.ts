@@ -391,4 +391,21 @@ describe("comments, captions and cancellations", () => {
       ["maybe-phone", "This party has been cancelled"],
     ]);
   });
+  it("thanks people when what they asked for ships, and when they get the founding badge", async () => {
+    const mod = await ctx.createUser();
+    await ctx.db`insert into public.moderators (user_id) values (${mod})`;
+    const alice = await ctx.createUser();
+    await ctx.as(alice, { method: "PUT", url: "/devices/alice-phone-es", payload: { platform: "ios", locale: "es-EC" } });
+    // Personal notes from us arrive even with every other kind of push turned off.
+    await ctx.as(alice, { method: "PATCH", url: "/me/settings", payload: { push_reminders: false, push_messages: false, push_rsvps: false } });
+    await ctx.as(alice, { method: "POST", url: "/feedback", payload: { kind: "idea", body: "Filtrar fiestas por género musical", platform: "ios" } });
+    const [f] = await ctx.db<{ id: string }[]>`select id from public.feedback where user_id = ${alice}`;
+    push.sent.length = 0;
+    await ctx.as(mod, { method: "PATCH", url: `/moderation/feedback/${f?.id}`, payload: { status: "shipped", give_founding: true } });
+    await drain();
+    expect(push.sent.map((s) => [s.message.title, s.message.body, s.message.data.type]).sort()).toEqual([
+      ["Eres miembro fundador", "Gracias por ayudar a darle forma a Meetbry. Tu insignia ya está en tu perfil.", "founding"],
+      ["Lo pediste, lo hicimos", "Lo que pediste ya está en Meetbry: “Filtrar fiestas por género musical”", "feedback_shipped"],
+    ]);
+  });
 });
