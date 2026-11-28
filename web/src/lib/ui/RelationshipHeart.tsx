@@ -1,11 +1,12 @@
 import { useId } from 'react';
 import s from './RelationshipHeart.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** What each heart means. Only shown where people pick theirs, in settings; profiles show the heart alone. */
-export const HEART_MEANING: Record<string, string> = {
-	taken: 'In a relationship',
-	talking: 'Talking to someone',
-	single: 'Single and looking'
+export const HEART_MEANING: Record<string, () => string> = {
+	taken: () => t('In a relationship'),
+	talking: () => t('Talking to someone'),
+	single: () => t('Single and looking')
 };
 
 const full =
@@ -22,7 +23,7 @@ export function RelationshipHeart({ status, size = 20 }: { status: string | null
 	const id = useId();
 	if (!status || !HEART_MEANING[status]) return null;
 	return (
-		<svg className={`${s.heart} ${s[status]}`} width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={HEART_MEANING[status]}>
+		<svg className={`${s.heart} ${s[status]}`} width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={HEART_MEANING[status]()}>
 			{status === 'taken' && <path d={full} />}
 			{status === 'talking' && (
 				<>

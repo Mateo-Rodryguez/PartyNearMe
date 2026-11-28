@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Spinner } from './Spinner.js';
 import s from './LoadMore.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** Loads the next page as this comes near the screen. */
 export function LoadMore({ list }: { list: { error: string | null; ended: boolean; more: () => Promise<void> } }) {
@@ -24,7 +25,7 @@ export function LoadMore({ list }: { list: { error: string | null; ended: boolea
 			<div className={s.retry}>
 				<p className="error">{list.error}</p>
 				<button className="btn" onClick={() => list.more()}>
-					Try again
+					{t('Try again')}
 				</button>
 			</div>
 		);

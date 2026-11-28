@@ -1,3 +1,4 @@
+import { t as say } from '#lib/i18n/index.js';
 import { config } from '#lib/config.js';
 
 /** A signed-in user's tokens, as Supabase Auth hands them out. */
@@ -47,9 +48,11 @@ export function authMessage(body: unknown): string {
 	const raw = ['msg', 'error_description', 'message', 'error']
 		.map((key) => obj[key])
 		.find((value): value is string => typeof value === 'string');
-	if (!raw) return 'Sign-in failed';
-	if (/invalid login credentials/i.test(raw)) return 'Wrong email or password';
-	if (/email not confirmed/i.test(raw)) return 'Confirm your email first, using the link we sent you';
+	if (!raw) return say('Sign-in failed');
+	if (/invalid login credentials/i.test(raw)) return say('Wrong email or password');
+	if (/email not confirmed/i.test(raw)) return say('Confirm your email first, using the link we sent you');
+	if (/already registered|already been registered/i.test(raw)) return say('That email already has an account. Sign in instead.');
+	if (/password should be at least/i.test(raw)) return say('Use at least 8 characters for your password');
 	return raw;
 }
 

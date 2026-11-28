@@ -1,3 +1,4 @@
+import { localeTag, t } from '#lib/i18n/index.js';
 import { analytics } from '#lib/analytics.js';
 import { config } from '#lib/config.js';
 import { session, SignedOutError } from '#lib/session.js';
@@ -66,6 +67,8 @@ async function call<T>(method: string, path: string, { query, body }: { query?: 
 			method,
 			headers: {
 				authorization: `Bearer ${token}`,
+				// Error messages from the server come back in the language on screen.
+				'accept-language': localeTag(),
 				...(body !== undefined ? { 'content-type': 'application/json' } : {})
 			},
 			body: body !== undefined ? JSON.stringify(body) : undefined
@@ -87,14 +90,14 @@ async function call<T>(method: string, path: string, { query, body }: { query?: 
 }
 
 function errorMessage(status: number, text: string) {
-	if (status >= 500) return 'Something went wrong on our side. Try again in a moment.';
+	if (status >= 500) return t('Something went wrong on our side. Try again in a moment.');
 	try {
 		const message = (JSON.parse(text) as { message?: unknown }).message;
 		if (typeof message === 'string') return message;
 	} catch {
 		// Not JSON.
 	}
-	return `Request failed (${status})`;
+	return t('Request failed ({status})', { status });
 }
 
 export const api = {
@@ -123,7 +126,7 @@ export const api = {
 			throw e;
 		});
 		if (!response.ok) analytics.apiResult('PUT', '/photo-upload', response.status);
-		if (!response.ok) throw new ApiError(response.status, "The photo didn't upload. Try again.");
+		if (!response.ok) throw new ApiError(response.status, t("The photo didn't upload. Try again."));
 		return ticket.upload_id;
 	},
 	createPost: (post: NewPost) => call<Post>('POST', '/posts', { body: post }),

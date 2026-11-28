@@ -9,15 +9,16 @@ import { unread } from '#lib/unread.js';
 import { Icon, type IconName } from '#lib/ui/Icon.js';
 import { Setup } from './Setup.js';
 import s from './AppLayout.module.css';
+import { t, tc } from '#lib/i18n/index.js';
 
 // The same tabs as the apps; Search sits in the feed's header on phones.
-const tabs: { href: string; label: string; icon: IconName; wideOnly?: boolean }[] = [
-	{ href: '/feed', label: 'Home', icon: 'home' },
-	{ href: '/nearby', label: 'Parties', icon: 'place' },
-	{ href: '/search', label: 'Search', icon: 'search', wideOnly: true },
-	{ href: '/new', label: 'Post', icon: 'add' },
-	{ href: '/chat', label: 'Chat', icon: 'comment' },
-	{ href: '/me', label: 'Profile', icon: 'person' }
+const tabs = (): { href: string; label: string; icon: IconName; wideOnly?: boolean }[] => [
+	{ href: '/feed', label: t('Home'), icon: 'home' },
+	{ href: '/nearby', label: t('Parties'), icon: 'place' },
+	{ href: '/search', label: t('Search'), icon: 'search', wideOnly: true },
+	{ href: '/new', label: tc('tab', 'Post'), icon: 'add' },
+	{ href: '/chat', label: t('Chat'), icon: 'comment' },
+	{ href: '/me', label: t('Profile'), icon: 'person' }
 ];
 
 /** Every signed-in page: the tab bar (a rail on wide screens) around the page. */
@@ -64,16 +65,16 @@ export default function AppLayout() {
 	const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 	return (
 		<div className={s.shell}>
-			<nav className={s.nav} aria-label="Main">
-				<Link to="/feed" className={s.brand} aria-label="Meetbry home">
+			<nav className={s.nav} aria-label={t('Main')}>
+				<Link to="/feed" className={s.brand} aria-label={t('Meetbry home')}>
 					<img src="/icon.svg" alt="" width="32" height="32" />
 					<span>Meetbry</span>
 				</Link>
-				{tabs.map((tab) => (
+				{tabs().map((tab) => (
 					<Link key={tab.href} to={tab.href} className={`${s.tab} ${tab.wideOnly ? s['wide-only'] : ''}`} aria-current={current(tab.href) ? 'page' : undefined}>
 						<span className={s.glyph}>
 							<Icon name={tab.icon} size={26} />
-							{tab.href === '/chat' && unread.messages > 0 && <span className={s.dot} aria-label={`${unread.messages} unread`} />}
+							{tab.href === '/chat' && unread.messages > 0 && <span className={s.dot} aria-label={t('{n} unread', { n: unread.messages })} />}
 						</span>
 						<span>{tab.label}</span>
 					</Link>

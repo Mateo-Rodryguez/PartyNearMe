@@ -20,6 +20,7 @@ import { Skeleton } from '#lib/ui/Skeleton.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Profile.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** Someone's profile, or your own at /me. Remounted per person, so state starts fresh. */
 export default function Profile({ userId }: { userId: string }) {
@@ -46,7 +47,7 @@ export default function Profile({ userId }: { userId: string }) {
 				setProfile(p);
 				writeSaved(`profile.${userId}`, p);
 			},
-			(e: unknown) => setError(e instanceof Error ? e.message : 'Something went wrong')
+			(e: unknown) => setError(e instanceof Error ? e.message : t('Something went wrong'))
 		);
 		void posts.refresh();
 	}, [userId, posts]);
@@ -70,7 +71,7 @@ export default function Profile({ userId }: { userId: string }) {
 			await api.follow(profile.id, on);
 		} catch (e) {
 			setProfile(before);
-			toast.show(e instanceof Error ? e.message : "Couldn't save that");
+			toast.show(e instanceof Error ? e.message : t("Couldn't save that"));
 		}
 	}
 
@@ -80,7 +81,7 @@ export default function Profile({ userId }: { userId: string }) {
 			const chat = await api.startConversation(profile.id);
 			await navigate(`/chat/${chat.id}`);
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't start a chat");
+			toast.show(e instanceof Error ? e.message : t("Couldn't start a chat"));
 		}
 	}
 
@@ -92,9 +93,9 @@ export default function Profile({ userId }: { userId: string }) {
 		try {
 			await api.block(profile.id, on);
 			setProfile({ ...profile, is_blocked: on, is_following: on ? false : profile.is_following });
-			toast.show(on ? 'Blocked' : 'Unblocked');
+			toast.show(on ? t('Blocked') : t('Unblocked'));
 		} catch {
-			toast.show("Couldn't do that");
+			toast.show(t("Couldn't do that"));
 		}
 	}
 
@@ -106,12 +107,12 @@ export default function Profile({ userId }: { userId: string }) {
 				back={!own}
 				actions={
 					own ? (
-						<Link className={s.icon} to="/settings" aria-label="Settings" title="Settings">
+						<Link className={s.icon} to="/settings" aria-label={t('Settings')} title={t('Settings')}>
 							<Icon name="settings" />
 						</Link>
 					) : (
 						profile && (
-							<button className={s.icon} aria-label="More options" onClick={() => setMenu(true)}>
+							<button className={s.icon} aria-label={t('More options')} onClick={() => setMenu(true)}>
 								<Icon name="more" />
 							</button>
 						)
@@ -130,13 +131,13 @@ export default function Profile({ userId }: { userId: string }) {
 									setReporting(true);
 								}}
 							>
-								Report
+								{t('Report')}
 							</button>
 							<button className="btn block danger" onClick={toggleBlock}>
-								{profile.is_blocked ? 'Unblock' : 'Block'}
+								{profile.is_blocked ? t('Unblock') : t('Block')}
 							</button>
 							<button className="btn block outline" onClick={() => setMenu(false)}>
-								Cancel
+								{t('Cancel')}
 							</button>
 						</div>
 					</Sheet>
@@ -145,7 +146,7 @@ export default function Profile({ userId }: { userId: string }) {
 			)}
 
 			{error ? (
-				<Empty title="Couldn't open this profile">{error}</Empty>
+				<Empty title={t("Couldn't open this profile")}>{error}</Empty>
 			) : !profile ? (
 				<Skeleton kind="profile" />
 			) : (
@@ -155,22 +156,22 @@ export default function Profile({ userId }: { userId: string }) {
 						<div className={s.stats}>
 							<div>
 								<strong>{profile.parties}</strong>
-								<span>Parties</span>
+								<span>{t('Parties')}</span>
 							</div>
 							<div>
 								<strong>
 									{posts.items.length}
 									{!posts.ended ? '+' : ''}
 								</strong>
-								<span>Photos</span>
+								<span>{t('Photos')}</span>
 							</div>
 							<Link to={`/u/${profile.id}/followers`}>
 								<strong>{profile.followers}</strong>
-								<span>Followers</span>
+								<span>{t('Followers')}</span>
 							</Link>
 							<Link to={`/u/${profile.id}/following`}>
 								<strong>{profile.following}</strong>
-								<span>Following</span>
+								<span>{t('Following')}</span>
 							</Link>
 						</div>
 					</section>
@@ -181,16 +182,16 @@ export default function Profile({ userId }: { userId: string }) {
 						{profile.bio && <p className={s.bio}>{profile.bio}</p>}
 						{!own && profile.is_blocked ? (
 							<button className="btn block outline" onClick={toggleBlock}>
-								Unblock
+								{t('Unblock')}
 							</button>
 						) : (
 							!own && (
 								<div className={s.actions}>
 									<button className={`btn ${profile.is_following ? '' : 'primary'}`} onClick={toggleFollow}>
-										{profile.is_following ? 'Following' : 'Follow'}
+										{profile.is_following ? t('Following') : t('Follow')}
 									</button>
 									<button className="btn" onClick={message}>
-										Message
+										{t('Message')}
 									</button>
 								</div>
 							)
@@ -200,10 +201,10 @@ export default function Profile({ userId }: { userId: string }) {
 					{own && (
 						<div className={s.tabs} role="tablist">
 							<button role="tab" aria-selected={tab === 'photos'} onClick={() => setTab('photos')}>
-								Photos
+								{t('Photos')}
 							</button>
 							<button role="tab" aria-selected={tab === 'parties'} onClick={showParties}>
-								Your parties
+								{t('Your parties')}
 							</button>
 						</div>
 					)}
@@ -214,14 +215,14 @@ export default function Profile({ userId }: { userId: string }) {
 								{posts.items.map(
 									(post) =>
 										post.media[0] && (
-											<Link key={post.id} to={`/p/${post.id}`} aria-label={post.caption ?? 'Photo'}>
+											<Link key={post.id} to={`/p/${post.id}`} aria-label={post.caption ?? t('Photo')}>
 												<Photo media={post.media[0]} sizes="(min-width: 640px) 210px, 33vw" square />
 											</Link>
 										)
 								)}
 							</div>
 							{posts.loadedOnce && !posts.items.length ? (
-								<Empty title="No photos yet">{own ? 'Photos you post from parties show up here.' : ''}</Empty>
+								<Empty title={t('No photos yet')}>{own ? t('Photos you post from parties show up here.') : ''}</Empty>
 							) : (
 								<LoadMore list={posts} />
 							)}
@@ -229,7 +230,7 @@ export default function Profile({ userId }: { userId: string }) {
 					) : !parties ? (
 						<Spinner />
 					) : !parties.length ? (
-						<Empty title="No parties yet">Parties you host or say you're going to show up here.</Empty>
+						<Empty title={t('No parties yet')}>{t("Parties you host or say you're going to show up here.")}</Empty>
 					) : (
 						<div className={s.parties}>
 							{parties.map((event) => (

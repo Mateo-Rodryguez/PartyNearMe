@@ -8,6 +8,7 @@ import { Avatar } from '#lib/ui/Avatar.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Search.module.css';
+import { t } from '#lib/i18n/index.js';
 
 /** People search. */
 export default function Search() {
@@ -49,23 +50,23 @@ export default function Search() {
 
 	return (
 		<>
-			<title>Search · Meetbry</title>
-			<PageHeader title="Search" />
+			<title>{`${t('Search')} · Meetbry`}</title>
+			<PageHeader title={t('Search')} />
 			<div className={s.box}>
 				<label className="visually-hidden" htmlFor="q">
-					Search people
+					{t('Search people')}
 				</label>
 				<input
 					id="q"
 					className="field"
 					type="search"
-					placeholder="Search people"
+					placeholder={t('Search people')}
 					autoComplete="off"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 				/>
 			</div>
-			{loading && !results.length ? <Spinner /> : searched && !results.length && <p className={`muted ${s.none}`}>No one found.</p>}
+			{loading && !results.length ? <Spinner /> : searched && !results.length && <p className={`muted ${s.none}`}>{t('No one found.')}</p>}
 			<ul className={s.list}>
 				{results.map((person) => (
 					<li key={person.id}>

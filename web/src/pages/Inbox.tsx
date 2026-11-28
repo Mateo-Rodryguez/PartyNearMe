@@ -12,12 +12,13 @@ import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Skeleton } from '#lib/ui/Skeleton.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Inbox.module.css';
+import { t } from '#lib/i18n/index.js';
 
-const title = (c: Conversation) => c.party?.title ?? (c.other ? nameOf(c.other) : 'Deleted account');
+const title = (c: Conversation) => c.party?.title ?? (c.other ? nameOf(c.other) : t('Deleted account'));
 
 /** "You: ", or the sender's name in a party chat, before the last message. */
 function prefix(c: Conversation, senderId: string) {
-	if (senderId === session.userId) return 'You: ';
+	if (senderId === session.userId) return t('You: ');
 	if (c.party) return `${nameOf(c.members?.find((m) => m.id === senderId) ?? {})}: `;
 	return '';
 }
@@ -40,12 +41,12 @@ export default function Inbox() {
 
 	return (
 		<>
-			<title>Messages · Meetbry</title>
-			<PageHeader title="Messages" />
+			<title>{`${t('Messages')} · Meetbry`}</title>
+			<PageHeader title={t('Messages')} />
 			{!inbox.loadedOnce && !inbox.items.length ? (
 				<Skeleton count={8} />
 			) : inbox.loadedOnce && !inbox.items.length && !inbox.error ? (
-				<Empty title="No messages yet">Open someone's profile and tap Message to plan your next night out.</Empty>
+				<Empty title={t('No messages yet')}>{t("Open someone's profile and tap Message to plan your next night out.")}</Empty>
 			) : (
 				<>
 					<ul className={s.list}>
@@ -58,7 +59,7 @@ export default function Inbox() {
 											style={{ background: c.party.cover_url ? `center / cover url(${c.party.cover_url})` : coverFor(c.party.id) }}
 										/>
 									) : (
-										<Avatar person={c.other ?? { id: c.id, display_name: 'Deleted account' }} size={56} ring={c.unread_count > 0} />
+										<Avatar person={c.other ?? { id: c.id, display_name: t('Deleted account') }} size={56} ring={c.unread_count > 0} />
 									)}
 									<span className={s.text}>
 										<strong>{title(c)}</strong>
@@ -70,7 +71,7 @@ export default function Inbox() {
 											</span>
 										)}
 									</span>
-									{c.unread_count > 0 && <span className={s.dot} aria-label="Unread" />}
+									{c.unread_count > 0 && <span className={s.dot} aria-label={t('Unread')} />}
 								</Link>
 							</li>
 						))}

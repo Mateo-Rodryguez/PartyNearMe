@@ -7,6 +7,7 @@ import { inviteResultText } from '#lib/format.js';
 import { toast } from '#lib/toast.js';
 import { PeoplePicker } from '#lib/ui/PeoplePicker.js';
 import { PageHeader } from './PageHeader.js';
+import { t } from '#lib/i18n/index.js';
 
 /** Invites people to a party: each one gets a message in their chat with you that opens it. */
 export default function Invite() {
@@ -30,7 +31,7 @@ export default function Invite() {
 			toast.show(inviteResultText(sent, skipped));
 			if (sent > 0) await navigate(`/e/${id}`, { replace: true });
 		} catch (e) {
-			toast.show(e instanceof Error ? e.message : "Couldn't send the invites");
+			toast.show(e instanceof Error ? e.message : t("Couldn't send the invites"));
 		} finally {
 			setSending(false);
 		}
@@ -38,10 +39,10 @@ export default function Invite() {
 
 	return (
 		<>
-			<title>Invite friends · Meetbry</title>
-			<PageHeader title={event ? `Invite to ${event.title}` : 'Invite friends'} back />
+			<title>{`${t('Invite friends')} · Meetbry`}</title>
+			<PageHeader title={event ? t('Invite to {party}', { party: event.title }) : t('Invite friends')} back />
 			<div style={{ padding: '0 16px 24px' }}>
-				<PeoplePicker button="Send invites" busy={sending} onDone={send} />
+				<PeoplePicker button={t('Send invites')} busy={sending} onDone={send} />
 			</div>
 		</>
 	);
