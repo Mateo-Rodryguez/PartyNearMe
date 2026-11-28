@@ -50,7 +50,7 @@ struct PeoplePicker: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Remove \(person.name)")
+                            .accessibilityLabel(t("Remove {name}", ["name": person.name]))
                         }
                     }
                     .padding(.vertical, 4)
@@ -58,13 +58,13 @@ struct PeoplePicker: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
             }
-            Section(query.isEmpty ? "People you follow" : "Results") {
+            Section(query.isEmpty ? t("People you follow") : t("Results")) {
                 ForEach(shown) { person in
                     Button { toggle(person) } label: { row(person) }
                         .buttonStyle(.plain)
                 }
                 if loaded && shown.isEmpty {
-                    Text(query.isEmpty ? "Follow people to see them here, or search above." : "No one found.")
+                    Text(query.isEmpty ? t("Follow people to see them here, or search above.") : t("No one found."))
                         .foregroundStyle(Color.appSecondaryText)
                 }
             }
@@ -72,7 +72,7 @@ struct PeoplePicker: View {
         }
         .scrollContentBackground(.hidden)
         .background(AppBackground())
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search people")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: t("Search people"))
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .navigationTitle(title)
@@ -132,7 +132,7 @@ struct PeoplePicker: View {
         } else if picked.count < max {
             picked.append(person)
         } else {
-            app.show("You can pick up to \(max) people at once")
+            app.show(tn("You can pick up to {n} person at once", "You can pick up to {n} people at once", max))
         }
     }
 }
@@ -146,7 +146,7 @@ struct TagPeopleView: View {
 
     var body: some View {
         NavigationStack {
-            PeoplePicker(title: "Tag people", button: "Save", initial: post.tags.map(\.listed)) { people in
+            PeoplePicker(title: t("Tag people"), button: t("Save"), initial: post.tags.map(\.listed)) { people in
                 do {
                     onSaved(try await app.api.setTags(post.id, userIds: people.map(\.id)))
                     return true
@@ -155,7 +155,7 @@ struct TagPeopleView: View {
                     return false
                 }
             }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Cancel")) { dismiss() } } }
         }
     }
 }
@@ -167,7 +167,7 @@ struct InviteView: View {
     let title: String
 
     var body: some View {
-        PeoplePicker(title: "Invite to \(title)", button: "Send invites") { people in
+        PeoplePicker(title: t("Invite to {party}", ["party": title]), button: t("Send invites")) { people in
             do {
                 let result = try await app.api.invite(eventId, userIds: people.map(\.id))
                 app.analytics.capture("invites_sent", ["sent": result.sent, "skipped": result.skipped])
@@ -181,11 +181,8 @@ struct InviteView: View {
     }
 
     static func resultText(sent: Int, skipped: Int) -> String {
-        let done = sent == 0 ? "No invites sent" : sent == 1 ? "Invite sent" : "\(sent) invites sent"
-        switch skipped {
-        case 0: return done
-        case 1: return "\(done). 1 person can't get messages from you."
-        default: return "\(done). \(skipped) people can't get messages from you."
-        }
+        let done = sent == 0 ? t("No invites sent") : tn("Invite sent", "{n} invites sent", sent)
+        if skipped == 0 { return done }
+        return done + ". " + tn("1 person can't get messages from you.", "{n} people can't get messages from you.", skipped)
     }
 }

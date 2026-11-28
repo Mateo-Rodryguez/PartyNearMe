@@ -2,12 +2,14 @@ import SwiftUI
 
 /// Settings > Send feedback: what people love, what got in their way, or what
 /// they wish the app did. Goes to the feedback table, which only we can read.
+/// Below the form, people can follow what happened to what they sent.
 struct FeedbackView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var kind: Feedback.Kind
     @State private var text = ""
     @State private var busy = false
+    @State private var sent: [MyFeedback] = []
     @FocusState private var focused: Bool
 
     init(kind: Feedback.Kind = .love) {
@@ -17,12 +19,12 @@ struct FeedbackView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("We read every message. Tell us what you love, what got in your way, or what you wish Meetbry did, and we'll keep making it better.")
+                Text(t("Every message is read by Mateo, the founder. The most helpful ones can get a thank-you from us. Tell us what you love, what got in your way, or what you wish Meetbry did."))
                     .secondaryStyle()
                 FlowLayout(spacing: 8) {
-                    ChoiceChip(title: "I love something", selected: kind == .love) { kind = .love }
-                    ChoiceChip(title: "Something's wrong", selected: kind == .problem) { kind = .problem }
-                    ChoiceChip(title: "I have an idea", selected: kind == .idea) { kind = .idea }
+                    ChoiceChip(title: t("I love something"), selected: kind == .love) { kind = .love }
+                    ChoiceChip(title: t("Something's wrong"), selected: kind == .problem) { kind = .problem }
+                    ChoiceChip(title: t("I have an idea"), selected: kind == .idea) { kind = .idea }
                 }
                 TextField(prompt, text: $text, axis: .vertical)
                     .lineLimit(5...12)
@@ -30,15 +32,22 @@ struct FeedbackView: View {
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
                     .onChange(of: text) { _, new in if new.count > 2000 { text = String(new.prefix(2000)) } }
+                if !sent.isEmpty {
+                    Text(t("What you've sent")).textCase(.uppercase).font(.overline).tracking(1)
+                        .foregroundStyle(Color.appSecondaryText)
+                        .padding(.top, 12)
+                    ForEach(sent) { SentFeedbackRow(feedback: $0) }
+                }
             }
             .padding(20)
         }
+        .task { sent = (try? await app.api.myFeedback()) ?? [] }
         .scrollDismissesKeyboard(.interactively)
         .background(AppBackground())
-        .navigationTitle("Send feedback")
+        .navigationTitle(t("Send feedback"))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton("Send", busy: busy, action: send)
+            PrimaryButton(t("Send"), busy: busy, action: send)
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
@@ -47,9 +56,9 @@ struct FeedbackView: View {
 
     private var prompt: String {
         switch kind {
-        case .problem: return "What happened, and what were you trying to do?"
-        case .idea: return "What should Meetbry do?"
-        default: return "What do you love?"
+        case .problem: return t("What happened, and what were you trying to do?")
+        case .idea: return t("What should Meetbry do?")
+        default: return t("What do you love?")
         }
     }
 
@@ -59,12 +68,49 @@ struct FeedbackView: View {
         Task {
             do {
                 try await app.sendFeedback(kind, body: text)
-                app.show("Thanks! We read every one.")
+                app.show(t("Thanks! Mateo will read it."))
                 dismiss()
             } catch {
                 app.show(error.userMessage)
             }
             busy = false
+        }
+    }
+}
+
+/// One message the user sent, with what happened to it.
+private struct SentFeedbackRow: View {
+    let feedback: MyFeedback
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(feedback.body).font(.subheadline).foregroundStyle(Color.appText).lineLimit(3)
+            FlowLayout(spacing: 8) {
+                status
+                if feedback.helpful {
+                    Label(t("Really helpful"), systemImage: "sparkle").font(.caption.weight(.semibold)).foregroundStyle(Color.appAccent)
+                }
+                Text(Formatting.timeAgo(feedback.createdAt)).font(.caption).foregroundStyle(Color.appSecondaryText)
+            }
+            if feedback.status == "shipped" {
+                Text(FeedbackStatus.hint("shipped")).font(.subheadline.weight(.semibold)).foregroundStyle(Color.appText)
+            }
+            if let note = feedback.note {
+                Text(t("“{note}” · Mateo", ["note": note])).font(.subheadline).italic().foregroundStyle(Color.appSecondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.appField))
+    }
+
+    @ViewBuilder private var status: some View {
+        let label = Text(FeedbackStatus.label(feedback.status)).font(.caption.weight(.semibold))
+            .padding(.horizontal, 10).padding(.vertical, 3)
+        switch feedback.status {
+        case "shipped": label.foregroundStyle(.white).background(Capsule().fill(Brand.gradient))
+        case "planned": label.foregroundStyle(Color.appAccent).overlay(Capsule().strokeBorder(Color.appAccent, lineWidth: 1))
+        default: label.foregroundStyle(Color.appSecondaryText).overlay(Capsule().strokeBorder(Color.appSecondaryText.opacity(0.5), lineWidth: 1))
         }
     }
 }
@@ -83,7 +129,7 @@ struct RecommendCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
-                Text("How likely are you to recommend Meetbry to a friend?")
+                Text(t("How likely are you to recommend Meetbry to a friend?"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.appText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -97,7 +143,7 @@ struct RecommendCard: View {
                         .foregroundStyle(Color.appSecondaryText)
                         .frame(width: 28, height: 28)
                 }
-                .accessibilityLabel("Not now")
+                .accessibilityLabel(t("Not now"))
             }
             HStack(spacing: 4) {
                 ForEach(0...10, id: \.self) { n in
@@ -122,14 +168,14 @@ struct RecommendCard: View {
             }
             .sensoryFeedback(.selection, trigger: score)
             HStack {
-                Text("Not likely")
+                Text(t("Not likely"))
                 Spacer()
-                Text("Very likely")
+                Text(t("Very likely"))
             }
             .font(.caption)
             .foregroundStyle(Color.appSecondaryText)
             if let score {
-                TextField(score >= 9 ? "What do you love most? (optional)" : "What would make it a 10? (optional)",
+                TextField(score >= 9 ? t("What do you love most? (optional)") : t("What would make it a 10? (optional)"),
                           text: $reason, axis: .vertical)
                     .lineLimit(2...5)
                     .padding(12)
@@ -137,7 +183,7 @@ struct RecommendCard: View {
                     .onChange(of: reason) { _, new in if new.count > 2000 { reason = String(new.prefix(2000)) } }
                 HStack {
                     Spacer()
-                    Button(busy ? "Sending…" : "Send") { send(score) }
+                    Button(busy ? t("Sending…") : t("Send")) { send(score) }
                         .font(.body.weight(.bold))
                         .foregroundStyle(Color.appAccent)
                         .disabled(busy)
@@ -155,7 +201,7 @@ struct RecommendCard: View {
         Task {
             do {
                 try await app.sendFeedback(.recommend, body: reason, score: picked)
-                app.show(picked >= 9 ? "Thank you! Tell a friend tonight" : "Thanks, this helps us improve")
+                app.show(picked >= 9 ? t("Thank you! Tell a friend tonight") : t("Thanks, this helps us improve"))
                 onDone()
             } catch {
                 app.show(error.userMessage)
@@ -174,12 +220,12 @@ struct HeardFromStep: View {
     }
 
     static let answers = [
-        Answer(id: "friend", label: "A friend told me"),
-        Answer(id: "shared_link", label: "Someone shared a party or post"),
-        Answer(id: "social_media", label: "Social media"),
-        Answer(id: "venue_or_event", label: "At a venue or party"),
-        Answer(id: "app_store", label: "Browsing the App Store"),
-        Answer(id: "other", label: "Somewhere else"),
+        Answer(id: "friend", label: t("A friend told me")),
+        Answer(id: "shared_link", label: t("Someone shared a party or post")),
+        Answer(id: "social_media", label: t("Social media")),
+        Answer(id: "venue_or_event", label: t("At a venue or party")),
+        Answer(id: "app_store", label: t("Browsing the App Store")),
+        Answer(id: "other", label: t("Somewhere else")),
     ]
 
     @Environment(AppModel.self) private var app
@@ -190,8 +236,8 @@ struct HeardFromStep: View {
         VStack(spacing: 16) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("How did you hear about Meetbry?").headingStyle()
-                    Text("It helps us know what's working.").secondaryStyle()
+                    Text(t("How did you hear about Meetbry?")).headingStyle()
+                    Text(t("It helps us know what's working.")).secondaryStyle()
                     VStack(spacing: 8) {
                         ForEach(Self.answers) { answer in
                             ChoiceChip(title: answer.label, selected: picked == answer.id, fullWidth: true) { picked = answer.id }
@@ -202,7 +248,7 @@ struct HeardFromStep: View {
                 .padding(.horizontal, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            PrimaryButton(picked == nil ? "Skip" : "Continue", action: next)
+            PrimaryButton(picked == nil ? t("Skip") : t("Continue"), action: next)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
         }

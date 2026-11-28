@@ -25,6 +25,9 @@ sealed interface Route {
     data object Notifications : Route
     /** Open reports, for moderators. */
     data object Moderation : Route
+
+    /** Moderators: what people wrote in Send feedback. */
+    data object ModerationFeedback : Route
     /** Settings, from the gear on your profile. [relationshipPicker] opens straight onto it, for screenshots. */
     data class Settings(val relationshipPicker: Boolean = false) : Route
     /** Finding people by name, from the magnifier on Home. [query] fills the box, for screenshots. */

@@ -74,7 +74,7 @@ struct SignInView: View {
             .secondaryStyle()
             .padding(.bottom, 12)
 
-        PartyField("Email", text: $email, prompt: "you@example.com")
+        PartyField(t("Email"), text: $email, prompt: "you@example.com")
             .textContentType(.emailAddress)
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
@@ -84,9 +84,9 @@ struct SignInView: View {
             .onSubmit { if mode == .reset { submit() } else { focus = .password } }
 
         if mode != .reset {
-            PartyField(label: "Password", text: $password, secure: !showPassword,
-                       footnote: mode == .create ? "At least 8 characters" : nil) {
-                Button(showPassword ? "Hide" : "Show") { showPassword.toggle() }
+            PartyField(label: t("Password"), text: $password, secure: !showPassword,
+                       footnote: mode == .create ? t("At least 8 characters") : nil) {
+                Button(showPassword ? t("Hide") : t("Show")) { showPassword.toggle() }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.appAccent)
             }
@@ -97,7 +97,7 @@ struct SignInView: View {
         }
 
         if mode == .signIn {
-            Button("Forgot password?") { switchTo(.reset) }
+            Button(t("Forgot password?")) { switchTo(.reset) }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.appAccent)
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -122,16 +122,16 @@ struct SignInView: View {
         }
 
         if google && mode != .reset {
-            SecondaryButton("Continue with Google", systemImage: "globe", action: signInWithGoogle)
+            SecondaryButton(t("Continue with Google"), systemImage: "globe", action: signInWithGoogle)
                 .disabled(busy)
         }
 
         HStack(spacing: 4) {
             if mode == .reset {
-                Button("Back to sign in") { switchTo(.signIn) }.fontWeight(.bold)
+                Button(t("Back to sign in")) { switchTo(.signIn) }.fontWeight(.bold)
             } else {
-                Text(mode == .create ? "Already have an account?" : "New here?").foregroundStyle(Color.appSecondaryText)
-                Button(mode == .create ? "Sign in" : "Create an account") { switchTo(mode == .create ? .signIn : .create) }
+                Text(mode == .create ? t("Already have an account?") : t("New here?")).foregroundStyle(Color.appSecondaryText)
+                Button(mode == .create ? t("Sign in") : t("Create an account")) { switchTo(mode == .create ? .signIn : .create) }
                     .fontWeight(.bold)
             }
         }
@@ -145,12 +145,12 @@ struct SignInView: View {
 
     private func inbox(_ sent: (email: String, reset: Bool)) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Check your inbox").headingStyle(.headline2).padding(.top, 8)
+            Text(t("Check your inbox")).headingStyle(.headline2).padding(.top, 8)
             Text(sent.reset
-                 ? "If \(sent.email) has an account, we sent it a link to choose a new password. Open it on this phone, then come back and sign in."
-                 : "We sent a link to \(sent.email). Tap it, then come back and sign in.")
+                 ? t("If {email} has an account, we sent it a link to choose a new password. Open it on this phone, then come back and sign in.", ["email": sent.email])
+                 : t("We sent a link to {email}. Tap it, then come back and sign in.", ["email": sent.email]))
                 .secondaryStyle()
-            PrimaryButton("Back to sign in") {
+            PrimaryButton(t("Back to sign in")) {
                 sentTo = nil
                 password = ""
                 switchTo(.signIn)
@@ -160,13 +160,13 @@ struct SignInView: View {
 
     private var legal: some View {
         VStack(spacing: 8) {
-            Text("Meetbry is for people aged 18 and over. By continuing you agree to our Terms and Privacy policy.")
+            Text(t("Meetbry is for people aged 18 and over. By continuing you agree to our Terms and Privacy policy."))
                 .font(.footnote)
                 .foregroundStyle(Color.appSecondaryText)
                 .multilineTextAlignment(.center)
             HStack(spacing: 20) {
-                Link("Terms", destination: AppConfig.termsURL)
-                Link("Privacy policy", destination: AppConfig.privacyURL)
+                Link(t("Terms"), destination: AppConfig.termsURL)
+                Link(t("Privacy policy"), destination: AppConfig.privacyURL)
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.appAccent)
@@ -176,25 +176,25 @@ struct SignInView: View {
 
     private var heading: String {
         switch mode {
-        case .reset: "Forgot your password?"
-        case .create: "Join the party."
+        case .reset: t("Forgot your password?")
+        case .create: t("Join the party.")
         case .signIn: "Find the party.\nShare the night."
         }
     }
 
     private var subheading: String {
         switch mode {
-        case .reset: "Enter your email and we'll send you a link to choose a new one."
-        case .create: "Create your account to see what's on near you."
-        case .signIn: "Sign in to see what's on near you tonight."
+        case .reset: t("Enter your email and we'll send you a link to choose a new one.")
+        case .create: t("Create your account to see what's on near you.")
+        case .signIn: t("Sign in to see what's on near you tonight.")
         }
     }
 
     private var primaryTitle: String {
         switch mode {
-        case .reset: "Send reset link"
-        case .create: "Create account"
-        case .signIn: "Sign in"
+        case .reset: t("Send reset link")
+        case .create: t("Create account")
+        case .signIn: t("Sign in")
         }
     }
 
@@ -247,14 +247,14 @@ struct SignInView: View {
             if (failure as? ASAuthorizationError)?.code == .canceled {
                 app.analytics.capture("auth_cancelled", ["method": "apple"])
             } else {
-                error = "Sign in with Apple didn't work. Try again."
+                error = t("Sign in with Apple didn't work. Try again.")
                 app.analytics.capture("auth_failed", ["method": "apple", "reason": String(failure.localizedDescription.prefix(80))])
             }
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                   let tokenData = credential.identityToken,
                   let idToken = String(data: tokenData, encoding: .utf8) else {
-                error = "Sign in with Apple didn't work. Try again."
+                error = t("Sign in with Apple didn't work. Try again.")
                 app.analytics.capture("auth_failed", ["method": "apple", "reason": "no identity token"])
                 return
             }

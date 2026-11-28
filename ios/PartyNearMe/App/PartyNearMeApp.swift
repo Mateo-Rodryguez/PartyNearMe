@@ -7,6 +7,7 @@ struct PartyNearMeApp: App {
     @State private var app: AppModel
 
     init() {
+        I18n.start()
         // Crash reports only: no tracing, screenshots or personal data.
         // Simulators are skipped. The only ones that run this app are CI's, and their
         // screenshot runs kill the app on purpose and render maps on a virtual GPU,

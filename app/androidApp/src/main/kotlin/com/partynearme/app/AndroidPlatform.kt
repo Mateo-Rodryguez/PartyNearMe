@@ -161,6 +161,12 @@ class AndroidPlatform(private val context: Context) : Platform {
 
     override val pushPlatform = "android"
 
+    override val languageChoice: String? get() = Languages.choice(context)
+
+    override fun setLanguage(code: String?) {
+        (context as? Activity)?.let { Languages.set(it, code) }
+    }
+
     private fun hasLocationPermission() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 

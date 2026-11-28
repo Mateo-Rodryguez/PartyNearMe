@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
 
 /*
  * Grey shapes in the layout of what's loading, with a soft light sweeping across,
@@ -57,7 +58,7 @@ fun Shimmer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart),
         label = "sweep",
     )
-    Box(modifier.semantics(mergeDescendants = true) { contentDescription = "Loading" }) {
+    Box(modifier.semantics(mergeDescendants = true) { contentDescription = t("Loading") }) {
         CompositionLocalProvider(LocalSweep provides sweep) { content() }
     }
 }

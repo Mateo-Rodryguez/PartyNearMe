@@ -62,13 +62,10 @@ struct FriendsGoing: View {
     }
 
     private var text: String {
-        let first = friends[0].displayName ?? friends[0].username ?? "A friend"
+        let first = friends[0].displayName ?? friends[0].username ?? t("A friend")
         let others = max(count, friends.count) - 1
-        switch others {
-        case 0: return "\(first) is going"
-        case 1: return "\(first) and 1 friend are going"
-        default: return "\(first) and \(others) friends are going"
-        }
+        if others == 0 { return t("{name} is going", ["name": first]) }
+        return tn("{name} and {n} friend are going", "{name} and {n} friends are going", others, ["name": first])
     }
 }
 
@@ -89,11 +86,11 @@ struct EventCard: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(spacing: 6) {
                         if event.isCancelled {
-                            Pill(text: "Cancelled", systemImage: "xmark.circle.fill", tint: .appError)
+                            Pill(text: t("Cancelled"), systemImage: "xmark.circle.fill", tint: .appError)
                         } else if let rsvp = event.myRsvp {
                             Pill(text: rsvpLabel(rsvp), systemImage: rsvp == "going" ? "checkmark.circle.fill" : "star.fill", tint: .appAccent)
                         }
-                        if event.isPrivate { Pill(text: "Private", systemImage: "lock.fill") }
+                        if event.isPrivate { Pill(text: t("Private"), systemImage: "lock.fill") }
                     }
                     .padding(12)
                 }
@@ -109,7 +106,7 @@ struct EventCard: View {
                     FriendsGoing(friends: event.friendsGoing, count: event.friendsGoingCount)
                     Spacer(minLength: 8)
                     if event.friendsGoing.isEmpty, event.goingCount > 0 {
-                        Text("\(Formatting.compactCount(event.goingCount)) going")
+                        Text(t("{count} going", ["count": Formatting.compactCount(event.goingCount)]))
                             .font(.footnote).foregroundStyle(Color.appSecondaryText)
                     }
                 }
@@ -122,7 +119,7 @@ struct EventCard: View {
     }
 
     private var subtitle: String {
-        let place = event.detailsHidden ? "Location after you're in" : event.venueName
+        let place = event.detailsHidden ? t("Location after you're in") : event.venueName
         return [Formatting.dayLabel(event.startsAt) + " · " + Formatting.clockTime(event.startsAt), place]
             .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -130,9 +127,9 @@ struct EventCard: View {
 
 func rsvpLabel(_ rsvp: String) -> String {
     switch rsvp {
-    case "going": return "Going"
-    case "requested": return "Requested"
-    default: return "Interested"
+    case "going": return t("Going")
+    case "requested": return t("Requested")
+    default: return t("Interested")
     }
 }
 

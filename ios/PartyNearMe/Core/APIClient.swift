@@ -96,6 +96,12 @@ protocol PartyAPI: AnyObject {
     func moderationQueue() async throws -> [ReportedItem]
     /// Acts on a reported thing and closes its reports. Moderators only.
     func moderate(_ targetType: String, id: String, action: ModerationAction, note: String?) async throws
+    /// Send feedback messages, newest first, optionally one status only. Moderators only.
+    func moderationFeedback(status: String?) async throws -> [FeedbackItem]
+    /// Changes what the sender sees about their message; shipped tells them once. Moderators only.
+    func updateFeedback(_ id: String, _ update: FeedbackUpdate) async throws
+    /// Gives or takes away the founding member badge. Moderators only.
+    func setFounding(_ userId: String, on: Bool) async throws
 
     // Chat
     func inbox(cursor: String?) async throws -> ConversationPage
@@ -118,6 +124,8 @@ protocol PartyAPI: AnyObject {
 
     /// Something the user told us (docs/analytics.md). Private: nobody can read it back through the API.
     func sendFeedback(_ feedback: Feedback) async throws
+    /// What the user wrote in Send feedback, newest first, and what happened to each.
+    func myFeedback() async throws -> [MyFeedback]
 }
 
 /// The PartyNearMe API. Every call is signed in; a 401 triggers one token refresh and a retry.
@@ -149,7 +157,7 @@ final class APIClient: PartyAPI {
     // MARK: Push
 
     func registerDevice(token: String, platform: String) async throws {
-        try await callUnit("PUT", "/devices/\(token.pathEscaped)", body: DeviceBody(platform: platform))
+        try await callUnit("PUT", "/devices/\(token.pathEscaped)", body: DeviceBody(platform: platform, locale: I18n.locale.identifier(.bcp47)))
     }
 
     func unregisterDevice(token: String) async throws {
@@ -208,7 +216,7 @@ final class APIClient: PartyAPI {
     func uploadPhoto(_ jpeg: Data) async throws -> String {
         let ticket: UploadTicket = try await call("POST", "/uploads",
                                                   body: UploadRequest(contentType: "image/jpeg", sizeBytes: jpeg.count))
-        guard let url = URL(string: ticket.uploadUrl) else { throw APIError(status: 0, message: "The photo didn't upload. Try again.") }
+        guard let url = URL(string: ticket.uploadUrl) else { throw APIError(status: 0, message: t("The photo didn't upload. Try again.")) }
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         for (name, value) in ticket.headers { request.setValue(value, forHTTPHeaderField: name) }
@@ -222,7 +230,7 @@ final class APIClient: PartyAPI {
         }
         guard (200..<300).contains(status) else {
             onResult("PUT", "/photo-upload", status)
-            throw APIError(status: status, message: "The photo didn't upload. Try again.")
+            throw APIError(status: status, message: t("The photo didn't upload. Try again."))
         }
         return ticket.uploadId
     }
@@ -403,6 +411,19 @@ final class APIClient: PartyAPI {
                            body: ModerationBody(targetType: targetType, targetId: id, action: action.rawValue, note: note))
     }
 
+    func moderationFeedback(status: String?) async throws -> [FeedbackItem] {
+        let page: FeedbackItemPage = try await call("GET", "/moderation/feedback", query: [.init(name: "status", value: status)])
+        return page.items
+    }
+
+    func updateFeedback(_ id: String, _ update: FeedbackUpdate) async throws {
+        try await callUnit("PATCH", "/moderation/feedback/\(id.pathEscaped)", body: update)
+    }
+
+    func setFounding(_ userId: String, on: Bool) async throws {
+        try await callUnit(on ? "PUT" : "DELETE", "/moderation/users/\(userId.pathEscaped)/founding")
+    }
+
     // MARK: Chat
 
     func inbox(cursor: String?) async throws -> ConversationPage {
@@ -447,6 +468,11 @@ final class APIClient: PartyAPI {
 
     func sendFeedback(_ feedback: Feedback) async throws { try await callUnit("POST", "/feedback", body: feedback) }
 
+    func myFeedback() async throws -> [MyFeedback] {
+        let page: MyFeedbackPage = try await call("GET", "/feedback/mine")
+        return page.items
+    }
+
     // MARK: Plumbing
 
     private func call<T: Decodable>(_ method: String, _ path: String, query: [URLQueryItem] = []) async throws -> T {
@@ -475,6 +501,8 @@ final class APIClient: PartyAPI {
             var request = URLRequest(url: url)
             request.httpMethod = method
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            // Server text (errors) comes back in the language the app shows.
+            request.setValue(I18n.locale.identifier(.bcp47), forHTTPHeaderField: "Accept-Language")
             if let body {
                 request.httpBody = body
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -499,14 +527,14 @@ final class APIClient: PartyAPI {
     }
 
     nonisolated static func errorMessage(status: Int, data: Data) -> String {
-        if status >= 500 { return "Something went wrong on our side. Try again in a moment." }
+        if status >= 500 { return t("Something went wrong on our side. Try again in a moment.") }
         let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         if let message = object?["message"] as? String { return message }
-        return "Request failed (\(status))"
+        return t("Request failed ({status})", ["status": status])
     }
 
     private struct InterestIds: Encodable { let interestIds: [Int] }
-    private struct DeviceBody: Encodable { let platform: String }
+    private struct DeviceBody: Encodable { let platform: String; let locale: String }
     private struct InteractionBatch: Encodable { let events: [Interaction] }
     private struct CaptionBody: Encodable { let caption: String }
     private struct TagsBody: Encodable { let userIds: [String] }

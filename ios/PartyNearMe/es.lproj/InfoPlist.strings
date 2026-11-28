@@ -1,0 +1,3 @@
+/* Permission prompts, in each language the app has. Keep in step with project.yml. */
+"NSCameraUsageDescription" = "Meetbry usa la cámara para que puedas tomar fotos y publicarlas.";
+"NSLocationWhenInUseUsageDescription" = "Meetbry usa tu ubicación para mostrarte fiestas cerca de ti y para ubicar las fiestas que creas.";

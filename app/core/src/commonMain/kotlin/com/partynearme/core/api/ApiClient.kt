@@ -3,6 +3,8 @@ package com.partynearme.core.api
 import com.partynearme.core.ApiException
 import com.partynearme.core.AppConfig
 import com.partynearme.core.auth.SessionManager
+import com.partynearme.core.i18n.I18n
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.AccountSettings
 import com.partynearme.core.model.Comment
 import com.partynearme.core.model.CommentPage
@@ -33,6 +35,10 @@ import com.partynearme.core.model.Post
 import com.partynearme.core.model.PostPage
 import com.partynearme.core.model.PublicProfile
 import com.partynearme.core.model.RelationshipStatus
+import com.partynearme.core.model.FeedbackItem
+import com.partynearme.core.model.FeedbackItemPage
+import com.partynearme.core.model.MyFeedback
+import com.partynearme.core.model.MyFeedbackPage
 import com.partynearme.core.model.ReportedItem
 import com.partynearme.core.model.UploadId
 import com.partynearme.core.model.UploadTicket
@@ -47,6 +53,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -97,7 +104,7 @@ class ApiClient(
             }
         }
         if (!response.status.isSuccess()) onResult("PUT", "/photo-upload", response.status.value)
-        if (!response.status.isSuccess()) throw ApiException(response.status.value, "The photo didn't upload. Try again.")
+        if (!response.status.isSuccess()) throw ApiException(response.status.value, t("The photo didn't upload. Try again."))
     }
 
     /** Uploads one photo and returns its upload id. */
@@ -264,6 +271,21 @@ class ApiClient(
     suspend fun moderate(targetType: String, targetId: String, action: ModerationAction, note: String? = null) =
         callUnit(HttpMethod.Post, "/moderation/actions") { json(ModerationBody(targetType, targetId, action.wire, note)) }
 
+    /** Send feedback messages, newest first, optionally one status only. Moderators only. */
+    suspend fun moderationFeedback(status: String? = null, before: String? = null): List<FeedbackItem> =
+        call<FeedbackItemPage>(HttpMethod.Get, "/moderation/feedback") { parameter("status", status); parameter("before", before) }.items
+
+    /**
+     * Changes what the sender sees about their message: any of status, helpful,
+     * note (JsonNull clears it) and give_founding. Shipped tells them once. Moderators only.
+     */
+    suspend fun updateFeedback(feedbackId: String, fields: JsonObject) =
+        callUnit(HttpMethod.Patch, "/moderation/feedback/${feedbackId.path()}") { json(fields) }
+
+    /** Gives or takes away the founding member badge. Moderators only. */
+    suspend fun setFounding(userId: String, on: Boolean) =
+        callUnit(if (on) HttpMethod.Put else HttpMethod.Delete, "/moderation/users/${userId.path()}/founding")
+
     /** Deletes the signed-in account and everything it owns. */
     suspend fun deleteAccount() = callUnit(HttpMethod.Delete, "/me")
 
@@ -300,7 +322,7 @@ class ApiClient(
     // Push
 
     suspend fun registerDevice(token: String, platform: String) =
-        callUnit(HttpMethod.Put, "/devices/${token.path()}") { json(DeviceBody(platform)) }
+        callUnit(HttpMethod.Put, "/devices/${token.path()}") { json(DeviceBody(platform, I18n.tag)) }
     suspend fun unregisterDevice(token: String) = callUnit(HttpMethod.Delete, "/devices/${token.path()}")
 
     // Feedback
@@ -310,6 +332,9 @@ class ApiClient(
     ) = callUnit(HttpMethod.Post, "/feedback") {
         json(FeedbackBody(kind, score, body, screen?.take(40), platform, appVersion?.take(20)))
     }
+
+    /** What the user wrote in Send feedback, newest first, and what happened to each. */
+    suspend fun myFeedback(): List<MyFeedback> = call<MyFeedbackPage>(HttpMethod.Get, "/feedback/mine").items
 
     // Plumbing
 
@@ -333,6 +358,8 @@ class ApiClient(
         suspend fun attempt(token: String): HttpResponse = http.request("${config.apiBaseUrl}$path") {
             this.method = method
             bearerAuth(token)
+            // Server text (errors) comes back in the language the app shows.
+            header(HttpHeaders.AcceptLanguage, I18n.tag)
             configure()
         }
         val token = sessions.accessToken()
@@ -389,7 +416,7 @@ class ApiClient(
     @Serializable private data class SendBody(val body: String)
     @Serializable private data class TagBody(@SerialName("user_ids") val userIds: List<String>)
     @Serializable private data class InviteBody(@SerialName("user_ids") val userIds: List<String>)
-    @Serializable private data class DeviceBody(val platform: String)
+    @Serializable private data class DeviceBody(val platform: String, val locale: String)
     @Serializable private data class ModerationBody(
         @SerialName("target_type") val targetType: String,
         @SerialName("target_id") val targetId: String,
@@ -410,9 +437,9 @@ class ApiClient(
             val message = runCatching { json.decodeFromString<JsonObject>(text)["message"]?.jsonPrimitive?.contentOrNull }
                 .getOrNull()
             return when {
-                status.value >= 500 -> "Something went wrong on our side. Try again in a moment."
+                status.value >= 500 -> t("Something went wrong on our side. Try again in a moment.")
                 message != null -> message
-                else -> "Request failed (${status.value})"
+                else -> t("Request failed ({status})", "status" to status.value)
             }
         }
     }

@@ -16,9 +16,11 @@ struct OwnProfile: Codable, Equatable, Identifiable {
     let createdAt: String
     var interestIds: [Int]?
     var isModerator: Bool?
+    /// Has the founding member badge.
+    var foundingMember: Bool?
 
     /// What to call them: their name, else their @username.
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "You" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("You") }
 }
 
 /// What PATCH /me changes; fields left nil stay as they are.
@@ -43,7 +45,7 @@ struct Person: Codable, Equatable, Hashable, Identifiable {
     /// Small profile picture, once one is set and checked.
     var avatarUrl: String?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 }
 
 /// Someone in a list: search results, followers, following, blocked accounts.
@@ -55,7 +57,7 @@ struct ListedPerson: Codable, Equatable, Hashable, Identifiable {
     var relationshipStatus: String?
     var isFollowing: Bool?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 }
 
 struct PeoplePage: Decodable {
@@ -71,6 +73,8 @@ struct PublicProfile: Codable, Equatable, Identifiable {
     var bio: String?
     var avatarUrl: String?
     var relationshipStatus: String?
+    /// Has the founding member badge, given by hand to people who helped shape Meetbry early on.
+    var foundingMember: Bool?
     /// Parties hosted plus parties said "going" to.
     var parties: Int?
     var followers: Int
@@ -111,7 +115,7 @@ struct TaggedPerson: Codable, Equatable, Hashable, Identifiable {
     var username: String?
     var displayName: String?
 
-    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+    var name: String { displayName ?? username.map { "@\($0)" } ?? t("Someone") }
 
     /// The same person as a picker row, so a post's tags can start a picker.
     var listed: ListedPerson { ListedPerson(id: id, username: username, displayName: displayName) }
@@ -595,7 +599,7 @@ struct Conversation: Codable, Equatable, Identifiable {
     var unreadCount: Int
     var lastMessageAt: String?
 
-    var title: String { party?.title ?? other?.name ?? "Deleted account" }
+    var title: String { party?.title ?? other?.name ?? t("Deleted account") }
 
     init(id: String, other: Person? = nil, party: ChatParty? = nil, members: [Person] = [], hiddenSenderIds: [String] = [],
          lastMessage: ChatMessage? = nil, unreadCount: Int = 0, lastMessageAt: String? = nil) {
@@ -644,7 +648,11 @@ struct InviteResult: Decodable, Equatable {
 /// an RSVP, a request to join, or a party reminder.
 struct AppNotification: Codable, Equatable, Identifiable {
     /// The kinds this version of the app knows how to show; others are skipped.
-    static let known: Set<String> = ["like", "comment", "tag", "follow", "rsvp", "request", "reminder"]
+    static let known: Set<String> = ["like", "comment", "tag", "follow", "rsvp", "request", "reminder",
+                                     "feedback_shipped", "founding"]
+    /// Notes from us rather than from another person: "You asked, we built it"
+    /// (commentText is what they wrote) and the founding member badge.
+    static let fromUs: Set<String> = ["feedback_shipped", "founding"]
 
     let id: String
     let type: String
@@ -730,6 +738,71 @@ struct AccountSettings: Codable, Equatable {
         pushReminders = try c.decodeIfPresent(Bool.self, forKey: .pushReminders) ?? true
         pushComments = try c.decodeIfPresent(Bool.self, forKey: .pushComments) ?? true
     }
+}
+
+/// Something the user wrote in Send feedback, and what happened to it (GET /feedback/mine).
+struct MyFeedback: Decodable, Equatable, Identifiable {
+    let id: String
+    /// love, problem or idea.
+    let kind: String
+    let body: String
+    /// received, planned or shipped.
+    var status: String
+    /// We marked it as one of the most helpful messages.
+    var helpful: Bool
+    /// A short reply from us.
+    var note: String?
+    let createdAt: String
+}
+
+struct MyFeedbackPage: Decodable { let items: [MyFeedback] }
+
+/// A Send feedback message in the moderators' list (GET /moderation/feedback).
+struct FeedbackItem: Decodable, Equatable, Identifiable {
+    let id: String
+    let kind: String
+    let body: String
+    var status: String
+    var helpful: Bool
+    var note: String?
+    var screen: String?
+    var platform: String?
+    var appVersion: String?
+    let createdAt: String
+    /// Nil when the sender deleted their account.
+    var sender: FeedbackSender?
+}
+
+struct FeedbackSender: Decodable, Equatable {
+    let id: String
+    var username: String?
+    var displayName: String?
+    var avatarUrl: String?
+    var foundingMember: Bool
+
+    var name: String { displayName ?? username.map { "@\($0)" } ?? "Someone" }
+}
+
+struct FeedbackItemPage: Decodable { let items: [FeedbackItem] }
+
+/// What a moderator changes about a feedback message (PATCH /moderation/feedback/:id).
+/// Only the fields set are sent; clearNote sends note: null to remove the reply.
+struct FeedbackUpdate: Encodable {
+    var status: String?
+    var helpful: Bool?
+    var note: String?
+    var clearNote = false
+    var giveFounding = false
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encodeIfPresent(status, forKey: .status)
+        try c.encodeIfPresent(helpful, forKey: .helpful)
+        if clearNote { try c.encodeNil(forKey: .note) } else { try c.encodeIfPresent(note, forKey: .note) }
+        if giveFounding { try c.encode(true, forKey: .giveFounding) }
+    }
+
+    private enum Keys: String, CodingKey { case status, helpful, note, giveFounding }
 }
 
 /// Something people reported, with all its open reports, for moderators.

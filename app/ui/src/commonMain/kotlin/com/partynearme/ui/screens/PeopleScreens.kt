@@ -41,6 +41,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.partynearme.core.i18n.t
+import com.partynearme.core.i18n.tc
 import com.partynearme.core.model.ListedPerson
 import com.partynearme.core.model.RelationshipStatus
 import com.partynearme.ui.Paged
@@ -83,16 +85,16 @@ fun SearchScreen(ui: Ui, initialQuery: String = "") {
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back") { ui.nav.back() }
+            RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, t("Back")) { ui.nav.back() }
             PartyField(
                 query,
                 { query = it.take(60) },
-                "Search people",
+                t("Search people"),
                 Modifier.padding(start = 12.dp).focusRequester(focus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 trailing = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, "Clear") }
+                        IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, t("Clear")) }
                     } else {
                         Icon(Icons.Filled.Search, null)
                     }
@@ -102,14 +104,14 @@ fun SearchScreen(ui: Ui, initialQuery: String = "") {
         when {
             query.isBlank() -> EmptyState(
                 Icons.Filled.Search,
-                "Find your people",
-                body = "Search by username or name to follow friends, hosts and DJs.",
+                t("Find your people"),
+                body = t("Search by username or name to follow friends, hosts and DJs."),
             )
             error != null && results.isEmpty() -> Message(error!!, null)
             searched != null && results.isEmpty() -> EmptyState(
                 Icons.Filled.AccountCircle,
-                "No one found",
-                body = "Nobody matches \"${query.trim()}\". Check the spelling or try their name.",
+                t("No one found"),
+                body = t("Nobody matches \"{query}\". Check the spelling or try their name.", "query" to query.trim()),
             )
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 items(results, key = { it.id }) { person ->
@@ -144,16 +146,16 @@ fun PeopleScreen(ui: Ui, userId: String, followers: Boolean, title: String) {
     Column(Modifier.fillMaxSize()) {
         BackBar(ui, title)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip("Followers", showFollowers, { showFollowers = true })
-            ChoiceChip("Following", !showFollowers, { showFollowers = false })
+            ChoiceChip(t("Followers"), showFollowers, { showFollowers = true })
+            ChoiceChip(t("Following"), !showFollowers, { showFollowers = false })
         }
         when {
             !paged.loadedOnce -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
             paged.items.isEmpty() && paged.error != null -> Message(paged.error!!) { paged.refresh() }
             paged.items.isEmpty() -> EmptyState(
                 Icons.Filled.AccountCircle,
-                if (showFollowers) "No followers yet" else "Not following anyone yet",
-                body = if (showFollowers) "People who follow show up here." else "People they follow show up here.",
+                if (showFollowers) t("No followers yet") else t("Not following anyone yet"),
+                body = if (showFollowers) t("People who follow show up here.") else t("People they follow show up here."),
             )
             else -> LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
@@ -178,22 +180,22 @@ fun BlockedScreen(ui: Ui) {
         loaded = true
     }
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "Blocked accounts")
+        BackBar(ui, t("Blocked accounts"))
         when {
             !loaded -> Box(Modifier.fillMaxSize()) { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
             error != null -> Message(error!!, null)
             people.isEmpty() -> EmptyState(
                 PartyIcons.Block,
-                "No one blocked",
-                body = "People you block can't see your posts or message you. They show up here so you can undo it.",
+                t("No one blocked"),
+                body = t("People you block can't see your posts or message you. They show up here so you can undo it."),
             )
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                 items(people, key = { it.id }) { person ->
                     PersonRow(ui, scope, person, action = {
-                        SecondaryButton("Unblock", {
+                        SecondaryButton(t("Unblock"), {
                             scope.launch {
                                 attempt { ui.api.unblock(person.id) }
-                                    .onSuccess { people.remove(person); ui.toast("Unblocked ${person.name}") }
+                                    .onSuccess { people.remove(person); ui.toast(t("Unblocked {name}", "name" to person.name)) }
                                     .onFailure { ui.toast(it.userMessage) }
                             }
                         }, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
@@ -248,9 +250,9 @@ fun PersonRow(
                 }
                 val padding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
                 if (person.isFollowing) {
-                    SecondaryButton("Following", toggle, contentPadding = padding)
+                    SecondaryButton(tc("button", "Following"), toggle, contentPadding = padding)
                 } else {
-                    PrimaryButton("Follow", toggle, compact = true)
+                    PrimaryButton(t("Follow"), toggle, compact = true)
                 }
             }
         }

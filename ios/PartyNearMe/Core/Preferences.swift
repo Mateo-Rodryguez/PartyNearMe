@@ -11,9 +11,9 @@ final class AppPrefs {
         var id: Self { self }
         var label: String {
             switch self {
-            case .system: return "Automatic"
-            case .light: return "Day"
-            case .dark: return "Night"
+            case .system: return t("Automatic")
+            case .light: return t("Day")
+            case .dark: return t("Night")
             }
         }
         var colorScheme: ColorScheme? {
@@ -83,7 +83,7 @@ final class AppPrefs {
     }
 
     /// "25 km", or "16 mi" in miles.
-    func radiusLabel(_ km: Int) -> String { miles ? "\(Int(Double(km) / 1.609 + 0.5)) mi" : "\(km) km" }
+    func radiusLabel(_ km: Int) -> String { miles ? "\(I18n.number(Int(Double(km) / 1.609 + 0.5))) mi" : "\(I18n.number(km)) km" }
 
     private enum Keys {
         static let theme = "pref_theme"

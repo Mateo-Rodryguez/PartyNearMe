@@ -25,6 +25,7 @@ fun screenName(route: Route?, tab: Tab): String = when (route) {
     is Route.NewPost -> "new_post"
     Route.Notifications -> "notifications"
     Route.Moderation -> "moderation"
+    Route.ModerationFeedback -> "moderation_feedback"
     is Route.Settings -> "settings"
     is Route.Search -> "search"
     is Route.People -> if (route.followers) "followers" else "following"

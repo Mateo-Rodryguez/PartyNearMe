@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.partynearme.core.i18n.I18n
+import com.partynearme.core.i18n.t
 import com.partynearme.core.model.AccountSettings
 import com.partynearme.core.model.Interest
 import com.partynearme.core.model.OwnProfile
@@ -75,7 +77,7 @@ import com.partynearme.ui.radiusLabel
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
-private enum class Sheet { Relationship, Interests, Messages }
+private enum class Sheet { Relationship, Interests, Messages, Language }
 
 /**
  * Everything you can change, grouped like iOS settings: your account, privacy,
@@ -116,26 +118,26 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
     val current = me
 
     Column(Modifier.fillMaxSize()) {
-        BackBar(ui, "Settings")
+        BackBar(ui, t("Settings"))
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             ProfileCard(current, onClick = { editing = true }, onAvatar = pickAvatar)
 
-            Group("Account") {
-                InfoRow(Icons.Filled.Edit, "Edit profile", detail = "Name, username and bio", onClick = { editing = true },
+            Group(t("Account")) {
+                InfoRow(Icons.Filled.Edit, t("Edit profile"), detail = t("Name, username and bio"), onClick = { editing = true },
                     trailing = { Chevron() })
                 Divider()
                 InfoRow(
                     Icons.Filled.Face,
-                    "Profile picture",
-                    detail = if (current?.avatarUrl != null) "Tap to change" else "Add one so friends recognise you",
+                    t("Profile picture"),
+                    detail = if (current?.avatarUrl != null) t("Tap to change") else t("Add one so friends recognise you"),
                     onClick = pickAvatar,
                     trailing = {
                         if (current?.avatarUrl != null) {
                             Text(
-                                "Remove",
+                                t("Remove"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clip(CircleShape).clickable {
@@ -154,7 +156,7 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 Divider()
                 InfoRow(
                     Icons.Filled.Favorite,
-                    "Relationship status",
+                    t("Relationship status"),
                     detail = relationship.meaning,
                     onClick = { sheet = Sheet.Relationship },
                     trailing = {
@@ -167,30 +169,30 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 Divider()
                 InfoRow(
                     Icons.Filled.Star,
-                    "Interests",
+                    t("Interests"),
                     detail = interests.filter { it.id in current?.interestIds.orEmpty() }.joinToString { it.name }
-                        .ifEmpty { "Pick a few to tune your feed" },
+                        .ifEmpty { t("Pick a few to tune your feed") },
                     onClick = { sheet = Sheet.Interests },
                     trailing = { Chevron() },
                 )
             }
 
-            Group("Privacy and safety") {
+            Group(t("Privacy and safety")) {
                 InfoRow(
                     Icons.Filled.Email,
-                    "Who can message you",
-                    detail = if (account?.messagesFrom == "following") "Only people you follow" else "Everyone",
+                    t("Who can message you"),
+                    detail = if (account?.messagesFrom == "following") t("Only people you follow") else t("Everyone"),
                     onClick = { if (account != null) sheet = Sheet.Messages },
                     trailing = { Chevron() },
                 )
                 Divider()
-                InfoRow(PartyIcons.Block, "Blocked accounts", detail = "See and unblock people",
+                InfoRow(PartyIcons.Block, t("Blocked accounts"), detail = t("See and unblock people"),
                     onClick = { ui.nav.open(Route.Blocked) }, trailing = { Chevron() })
                 if (ui.app.config.posthogKey != null) {
                     Divider()
                     // Kept on this phone, like the other display choices. Counted just before it
                     // turns off, so we know how many people do.
-                    ToggleRow(PartyIcons.Description, "Share usage stats", "Which screens and features get used, never what you post or say",
+                    ToggleRow(PartyIcons.Description, t("Share usage stats"), t("Which screens and features get used, never what you post or say"),
                         prefs.shareUsage) { on ->
                         if (!on) ui.track("usage_stats_turned_off")
                         ui.prefs.update { it.copy(shareUsage = on) }
@@ -199,73 +201,83 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 }
             }
 
-            Group("Notifications") {
-                ToggleRow(Icons.Filled.Email, "Messages", "When someone sends you a message", account?.pushMessages) { on ->
+            Group(t("Notifications")) {
+                ToggleRow(Icons.Filled.Email, t("Messages"), t("When someone sends you a message"), account?.pushMessages) { on ->
                     changeAccount { it.copy(pushMessages = on) }
                 }
                 Divider()
-                ToggleRow(PartyIcons.ChatBubbleOutline, "Comments and tags", "When someone comments on or tags you in a photo",
+                ToggleRow(PartyIcons.ChatBubbleOutline, t("Comments and tags"), t("When someone comments on or tags you in a photo"),
                     account?.pushComments) { on -> changeAccount { it.copy(pushComments = on) } }
                 Divider()
-                ToggleRow(Icons.Filled.Notifications, "Guests for your parties", "When someone says they're going",
+                ToggleRow(Icons.Filled.Notifications, t("Guests for your parties"), t("When someone says they're going"),
                     account?.pushRsvps) { on -> changeAccount { it.copy(pushRsvps = on) } }
                 Divider()
-                ToggleRow(Icons.Filled.DateRange, "Party reminders", "Before parties you're going to, or if one is cancelled",
+                ToggleRow(Icons.Filled.DateRange, t("Party reminders"), t("Before parties you're going to, or if one is cancelled"),
                     account?.pushReminders) { on -> changeAccount { it.copy(pushReminders = on) } }
             }
 
-            Group("Appearance") {
-                ChoiceRow(PartyIcons.DarkMode, "Theme") {
-                    listOf(ThemeMode.System to "Automatic", ThemeMode.Light to "Day", ThemeMode.Dark to "Night").forEach { (mode, label) ->
+            Group(t("Appearance")) {
+                InfoRow(
+                    PartyIcons.Language,
+                    t("Language"),
+                    detail = I18n.languages.firstOrNull { it.code == ui.platform.languageChoice }?.name ?: t("Same as phone"),
+                    onClick = { sheet = Sheet.Language },
+                    trailing = { Chevron() },
+                )
+                Divider()
+                ChoiceRow(PartyIcons.DarkMode, t("Theme")) {
+                    listOf(ThemeMode.System to t("Automatic"), ThemeMode.Light to t("Day"), ThemeMode.Dark to t("Night")).forEach { (mode, label) ->
                         ChoiceChip(label, prefs.theme == mode, { ui.prefs.update { it.copy(theme = mode) } })
                     }
                 }
                 Divider()
-                ToggleRow(Icons.Filled.ThumbUp, "Hide like counts", "On other people's posts", prefs.hideLikeCounts) { on ->
+                ToggleRow(Icons.Filled.ThumbUp, t("Hide like counts"), t("On other people's posts"), prefs.hideLikeCounts) { on ->
                     ui.prefs.update { it.copy(hideLikeCounts = on) }
                 }
             }
 
-            Group("Nearby") {
-                ChoiceRow(Icons.Filled.LocationOn, "Search distance") {
+            Group(t("Nearby")) {
+                ChoiceRow(Icons.Filled.LocationOn, t("Search distance")) {
                     LocalPrefs.RADIUS_CHOICES.forEach { km ->
                         ChoiceChip(radiusLabel(km, prefs.miles), prefs.radiusKm == km, { ui.prefs.update { it.copy(radiusKm = km) } })
                     }
                 }
                 Divider()
-                ChoiceRow(PartyIcons.Straighten, "Distances in") {
-                    ChoiceChip("Kilometres", !prefs.miles, { ui.prefs.update { it.copy(miles = false) } })
-                    ChoiceChip("Miles", prefs.miles, { ui.prefs.update { it.copy(miles = true) } })
+                ChoiceRow(PartyIcons.Straighten, t("Distances in")) {
+                    ChoiceChip(t("Kilometres"), !prefs.miles, { ui.prefs.update { it.copy(miles = false) } })
+                    ChoiceChip(t("Miles"), prefs.miles, { ui.prefs.update { it.copy(miles = true) } })
                 }
             }
 
             if (current?.isModerator == true) {
-                Group("Moderation") {
-                    InfoRow(PartyIcons.Shield, "Reports to review", onClick = { ui.nav.open(Route.Moderation) },
+                Group(t("Moderation")) {
+                    InfoRow(PartyIcons.Shield, t("Reports to review"), onClick = { ui.nav.open(Route.Moderation) },
+                        trailing = { Chevron() })
+                    InfoRow(Icons.Filled.Favorite, t("Feedback from people"), onClick = { ui.nav.open(Route.ModerationFeedback) },
                         trailing = { Chevron() })
                 }
             }
 
-            Group("Help us improve") {
-                InfoRow(Icons.Filled.Favorite, "Send feedback", detail = "What you love, what's not working, or an idea",
+            Group(t("Help us improve")) {
+                InfoRow(Icons.Filled.Favorite, t("Send feedback"), detail = t("What you love, what's not working, or an idea"),
                     onClick = { ui.nav.open(Route.Feedback) }, trailing = { Chevron() })
             }
 
-            Group("About") {
-                InfoRow(Icons.Filled.Lock, "Privacy policy", onClick = legal.privacy, trailing = { Chevron() })
+            Group(t("About")) {
+                InfoRow(Icons.Filled.Lock, t("Privacy policy"), onClick = legal.privacy, trailing = { Chevron() })
                 Divider()
-                InfoRow(PartyIcons.Description, "Terms", onClick = legal.terms, trailing = { Chevron() })
+                InfoRow(PartyIcons.Description, t("Terms"), onClick = legal.terms, trailing = { Chevron() })
             }
 
             Group(null) {
-                InfoRow(Icons.AutoMirrored.Filled.ExitToApp, "Sign out", onClick = {
+                InfoRow(Icons.AutoMirrored.Filled.ExitToApp, t("Sign out"), onClick = {
                     scope.launch { ui.app.interactions.flush(); ui.app.signOut() }
                 })
                 Divider()
                 InfoRow(
                     Icons.Filled.Delete,
-                    "Delete account",
-                    detail = "Permanently removes everything you posted",
+                    t("Delete account"),
+                    detail = t("Permanently removes everything you posted"),
                     onClick = { confirmDelete = true },
                 )
             }
@@ -275,7 +287,7 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Wordmark(size = 18.sp)
-                Text("Made for nights out", style = MaterialTheme.typography.bodySmall,
+                Text(t("Made for nights out"), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -312,14 +324,34 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
                 changeAccount { it.copy(messagesFrom = picked) }
             }
         }
+        Sheet.Language -> LanguageSheet(ui.platform.languageChoice, onDismiss = { sheet = null }) { code ->
+            sheet = null
+            if (code != ui.platform.languageChoice) ui.platform.setLanguage(code)
+        }
         null -> Unit
+    }
+}
+
+/** The phone's language, or one of the app's, each named in itself so anyone can find theirs. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LanguageSheet(current: String?, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        SheetBody(t("Language"), t("Meetbry uses your phone's language unless you pick another one here.")) {
+            OptionRow(current == null, { onPick(null) }) { Text(t("Same as phone"), style = MaterialTheme.typography.titleSmall) }
+            I18n.languages.forEach { language ->
+                OptionRow(current == language.code, { onPick(language.code) }) {
+                    Text(language.name, style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
     }
 }
 
 /** You at the top of settings, like the account card in iOS settings. */
 @Composable
 private fun ProfileCard(me: OwnProfile?, onClick: () -> Unit, onAvatar: () -> Unit) {
-    val name = me?.displayName ?: me?.username ?: "Your profile"
+    val name = me?.displayName ?: me?.username ?: t("Your profile")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick).padding(16.dp),
@@ -411,8 +443,8 @@ private fun ChoiceRow(icon: ImageVector, title: String, chips: @Composable () ->
 private fun RelationshipSheet(current: RelationshipStatus?, onDismiss: () -> Unit, onPick: (RelationshipStatus?) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         SheetBody(
-            "Relationship status",
-            "A small heart shows next to your name on your profile. People see the heart, never the words.",
+            t("Relationship status"),
+            t("A small heart shows next to your name on your profile. People see the heart, never the words."),
         ) {
             (listOf<RelationshipStatus?>(null) + RelationshipStatus.entries).forEach { status ->
                 OptionRow(status == current, { onPick(status) }) {
@@ -427,10 +459,10 @@ private fun RelationshipSheet(current: RelationshipStatus?, onDismiss: () -> Uni
                         Text(status.meaning, style = MaterialTheme.typography.titleSmall)
                         Text(
                             when (status) {
-                                RelationshipStatus.Taken -> "Full red heart"
-                                RelationshipStatus.Talking -> "Half-filled heart"
-                                RelationshipStatus.Single -> "Outlined heart"
-                                null -> "Nothing next to your name"
+                                RelationshipStatus.Taken -> t("Full red heart")
+                                RelationshipStatus.Talking -> t("Half-filled heart")
+                                RelationshipStatus.Single -> t("Outlined heart")
+                                null -> t("Nothing next to your name")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -446,10 +478,10 @@ private fun RelationshipSheet(current: RelationshipStatus?, onDismiss: () -> Uni
 @Composable
 private fun MessagesSheet(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetBody("Who can message you", "Chats you already have carry on either way.") {
+        SheetBody(t("Who can message you"), t("Chats you already have carry on either way.")) {
             listOf(
-                "everyone" to ("Everyone" to "Anyone on Meetbry can start a chat"),
-                "following" to ("People you follow" to "Others can't start a new chat with you"),
+                "everyone" to (t("Everyone") to t("Anyone on Meetbry can start a chat")),
+                "following" to (t("People you follow") to t("Others can't start a new chat with you")),
             ).forEach { (value, text) ->
                 OptionRow(current == value, { onPick(value) }) {
                     Column {
@@ -468,7 +500,7 @@ private fun MessagesSheet(current: String, onDismiss: () -> Unit, onPick: (Strin
 private fun InterestsSheet(all: List<Interest>, chosen: Set<Int>, onDismiss: () -> Unit, onSave: (Set<Int>) -> Unit) {
     var picked by remember { mutableStateOf(chosen) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        SheetBody("Interests", "Pick what you're into. Your feed shows more of it.") {
+        SheetBody(t("Interests"), t("Pick what you're into. Your feed shows more of it.")) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 all.forEach { interest ->
                     ChoiceChip(interest.name, interest.id in picked, {
@@ -477,7 +509,7 @@ private fun InterestsSheet(all: List<Interest>, chosen: Set<Int>, onDismiss: () 
                 }
             }
             Spacer(Modifier.height(20.dp))
-            PrimaryButton("Save", { onSave(picked) }, Modifier.fillMaxWidth(), enabled = picked != chosen)
+            PrimaryButton(t("Save"), { onSave(picked) }, Modifier.fillMaxWidth(), enabled = picked != chosen)
         }
     }
 }
@@ -502,6 +534,6 @@ private fun OptionRow(selected: Boolean, onClick: () -> Unit, content: @Composab
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { content() }
-        if (selected) Icon(Icons.Filled.Check, "Selected", tint = MaterialTheme.colorScheme.primary)
+        if (selected) Icon(Icons.Filled.Check, t("Selected"), tint = MaterialTheme.colorScheme.primary)
     }
 }

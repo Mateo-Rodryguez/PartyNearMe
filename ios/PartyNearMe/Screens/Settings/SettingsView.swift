@@ -23,106 +23,114 @@ struct SettingsView: View {
             accountSection
             privacySection
             notificationsSection
-            Section("Appearance") {
-                Picker("Theme", selection: $prefs.theme) {
+            Section(t("Appearance")) {
+                // iOS keeps each app's language in the phone's Settings > Meetbry > Language.
+                Button {
+                    if let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
+                } label: {
+                    LabeledContent(t("Language"), value: I18n.languages.first { $0.code == I18n.language }?.name ?? "English")
+                        .foregroundStyle(Color.primary)
+                }
+                Picker(t("Theme"), selection: $prefs.theme) {
                     ForEach(AppPrefs.Theme.allCases) { Text($0.label).tag($0) }
                 }
-                Toggle("Hide like counts", isOn: $prefs.hideLikeCounts)
+                Toggle(t("Hide like counts"), isOn: $prefs.hideLikeCounts)
             }
             .listRowBackground(Color.appField)
             Section {
-                Picker("Search distance", selection: $prefs.radiusKm) {
+                Picker(t("Search distance"), selection: $prefs.radiusKm) {
                     ForEach(AppPrefs.radiusChoices, id: \.self) { Text(prefs.radiusLabel($0)).tag($0) }
                 }
-                Picker("Distances in", selection: $prefs.miles) {
-                    Text("Kilometres").tag(false)
-                    Text("Miles").tag(true)
+                Picker(t("Distances in"), selection: $prefs.miles) {
+                    Text(t("Kilometres")).tag(false)
+                    Text(t("Miles")).tag(true)
                 }
             } header: {
-                Text("Nearby")
+                Text(t("Nearby"))
             } footer: {
-                Text("How far Nearby looks for parties.")
+                Text(t("How far Nearby looks for parties."))
             }
             .listRowBackground(Color.appField)
             if me?.isModerator == true {
-                Section("Moderation") {
-                    NavigationLink(value: Route.moderation) { Label("Reports to review", systemImage: "shield.lefthalf.filled") }
+                Section(t("Moderation")) {
+                    NavigationLink(value: Route.moderation) { Label(t("Reports to review"), systemImage: "shield.lefthalf.filled") }
+                    NavigationLink(value: Route.moderationFeedback) { Label(t("Feedback from people"), systemImage: "heart.text.square") }
                 }
                 .listRowBackground(Color.appField)
             }
             Section {
                 NavigationLink(value: Route.feedback) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Label("Send feedback", systemImage: "heart.text.square")
-                        Text("What you love, what's not working, or an idea").font(.caption).foregroundStyle(Color.appSecondaryText)
+                        Label(t("Send feedback"), systemImage: "heart.text.square")
+                        Text(t("What you love, what's not working, or an idea")).font(.caption).foregroundStyle(Color.appSecondaryText)
                     }
                 }
                 if AppConfig.posthogKey != nil {
                     Toggle(isOn: shareUsage) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Share usage stats")
-                            Text("Which screens and features get used, never what you post or say")
+                            Text(t("Share usage stats"))
+                            Text(t("Which screens and features get used, never what you post or say"))
                                 .font(.caption).foregroundStyle(Color.appSecondaryText)
                         }
                     }
                 }
             } header: {
-                Text("Help make Meetbry better")
+                Text(t("Help make Meetbry better"))
             }
             .listRowBackground(Color.appField)
-            Section("About") {
-                Link(destination: AppConfig.privacyURL) { Label("Privacy policy", systemImage: "hand.raised") }
-                Link(destination: AppConfig.termsURL) { Label("Terms", systemImage: "doc.text") }
-                LabeledContent("Version", value: Self.version)
+            Section(t("About")) {
+                Link(destination: AppConfig.privacyURL) { Label(t("Privacy policy"), systemImage: "hand.raised") }
+                Link(destination: AppConfig.termsURL) { Label(t("Terms"), systemImage: "doc.text") }
+                LabeledContent(t("Version"), value: Self.version)
             }
             .listRowBackground(Color.appField)
             Section {
-                Button("Sign out", role: .destructive) { confirmSignOut = true }
+                Button(t("Sign out"), role: .destructive) { confirmSignOut = true }
                 Button(role: .destructive) { confirmDelete = true } label: {
                     HStack {
-                        Text("Delete account")
+                        Text(t("Delete account"))
                         if deleting { Spacer(); ProgressView() }
                     }
                 }
                 .disabled(deleting)
             } footer: {
-                Text("Deleting your account permanently removes your profile, photos, parties and messages.")
+                Text(t("Deleting your account permanently removes your profile, photos, parties and messages."))
             }
             .listRowBackground(Color.appField)
         }
         .tint(Color.appAccent)
         .scrollContentBackground(.hidden)
         .background(AppBackground())
-        .navigationTitle("Settings")
+        .navigationTitle(t("Settings"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(isPresented: $editing) {
             if let me { EditProfileView(profile: me) { self.me = $0 } }
         }
         .onChange(of: avatarItem) { _, item in if let item { Task { await changeAvatar(item) } } }
-        .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) { Task { await app.signOut() } }
+        .confirmationDialog(t("Sign out?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button(t("Sign out"), role: .destructive) { Task { await app.signOut() } }
         }
-        .alert("Delete your account?", isPresented: $confirmDelete) {
+        .alert(t("Delete your account?"), isPresented: $confirmDelete) {
             // The one moment someone tells us what we got wrong; kept without their account.
-            TextField("What made you leave? (optional)", text: $leavingReason)
-            Button("Delete account", role: .destructive, action: deleteAccount)
-            Button("Cancel", role: .cancel) { leavingReason = "" }
+            TextField(t("What made you leave? (optional)"), text: $leavingReason)
+            Button(t("Delete account"), role: .destructive, action: deleteAccount)
+            Button(t("Cancel"), role: .cancel) { leavingReason = "" }
         } message: {
-            Text("Your profile, photos, parties and messages are deleted for good. This can't be undone.")
+            Text(t("Your profile, photos, parties and messages are deleted for good. This can't be undone."))
         }
     }
 
     // MARK: Sections
 
     private var accountSection: some View {
-        Section("Account") {
+        Section(t("Account")) {
             Button { editing = true } label: {
                 HStack(spacing: 12) {
                     Avatar(url: me?.avatarUrl, name: me?.name ?? "?", size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(me?.name ?? "Your profile").font(.headline).foregroundStyle(Color.appText)
-                        Text("Edit name, username and bio").font(.footnote).foregroundStyle(Color.appSecondaryText)
+                        Text(me?.name ?? t("Your profile")).font(.headline).foregroundStyle(Color.appText)
+                        Text(t("Edit name, username and bio")).font(.footnote).foregroundStyle(Color.appSecondaryText)
                     }
                     Spacer()
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
@@ -130,21 +138,21 @@ struct SettingsView: View {
             }
             .disabled(me == nil)
             PhotosPicker(selection: $avatarItem, matching: .images) {
-                Label(me?.avatarUrl == nil ? "Add a profile picture" : "Change profile picture", systemImage: "camera")
+                Label(me?.avatarUrl == nil ? t("Add a profile picture") : t("Change profile picture"), systemImage: "camera")
             }
             if me?.avatarUrl != nil {
-                Button("Remove profile picture", systemImage: "person.crop.circle.badge.minus", role: .destructive, action: removeAvatar)
+                Button(t("Remove profile picture"), systemImage: "person.crop.circle.badge.minus", role: .destructive, action: removeAvatar)
             }
             Picker(selection: relationship) {
-                Text("Don't show").tag(String?.none)
+                Text(t("Don't show")).tag(String?.none)
                 ForEach(["taken", "talking", "single"], id: \.self) { status in
                     Label { Text(status.capitalized) } icon: { RelationshipHeart(status: status, size: 16) }
                         .tag(String?.some(status))
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Relationship status")
-                    Text("People see the heart, never the word").font(.caption).foregroundStyle(Color.appSecondaryText)
+                    Text(t("Relationship status"))
+                    Text(t("People see the heart, never the word")).font(.caption).foregroundStyle(Color.appSecondaryText)
                 }
             }
             .pickerStyle(.navigationLink)
@@ -152,7 +160,7 @@ struct SettingsView: View {
             NavigationLink {
                 InterestsPicker(all: interests, chosen: Set(me?.interestIds ?? [])) { me = $0 }
             } label: {
-                LabeledContent("Interests", value: interestSummary)
+                LabeledContent(t("Interests"), value: interestSummary)
             }
             .disabled(me == nil || interests.isEmpty)
         }
@@ -160,27 +168,27 @@ struct SettingsView: View {
     }
 
     private var privacySection: some View {
-        Section("Privacy and safety") {
-            Picker("Who can message you", selection: accountBinding(\.messagesFrom)) {
-                Text("Everyone").tag("everyone")
-                Text("People you follow").tag("following")
+        Section(t("Privacy and safety")) {
+            Picker(t("Who can message you"), selection: accountBinding(\.messagesFrom)) {
+                Text(t("Everyone")).tag("everyone")
+                Text(t("People you follow")).tag("following")
             }
             .disabled(account == nil)
-            NavigationLink(value: Route.blocked) { Text("Blocked accounts") }
+            NavigationLink(value: Route.blocked) { Text(t("Blocked accounts")) }
         }
         .listRowBackground(Color.appField)
     }
 
     private var notificationsSection: some View {
         Section {
-            Toggle("Messages", isOn: accountBinding(\.pushMessages))
-            Toggle("Comments and tags", isOn: accountBinding(\.pushComments))
-            Toggle("Guests for your parties", isOn: accountBinding(\.pushRsvps))
-            Toggle("Party reminders", isOn: accountBinding(\.pushReminders))
+            Toggle(t("Messages"), isOn: accountBinding(\.pushMessages))
+            Toggle(t("Comments and tags"), isOn: accountBinding(\.pushComments))
+            Toggle(t("Guests for your parties"), isOn: accountBinding(\.pushRsvps))
+            Toggle(t("Party reminders"), isOn: accountBinding(\.pushReminders))
         } header: {
-            Text("Push notifications")
+            Text(t("Push notifications"))
         } footer: {
-            Text("Reminders come before parties you're going to, or if one is cancelled.")
+            Text(t("Reminders come before parties you're going to, or if one is cancelled."))
         }
         .disabled(account == nil)
         .listRowBackground(Color.appField)
@@ -188,7 +196,7 @@ struct SettingsView: View {
 
     private var interestSummary: String {
         let names = interests.filter { (me?.interestIds ?? []).contains($0.id) }.map(\.name)
-        return names.isEmpty ? "None" : names.count <= 2 ? names.joined(separator: ", ") : "\(names.count) picked"
+        return names.isEmpty ? t("None") : names.count <= 2 ? names.joined(separator: ", ") : tn("{n} picked", "{n} picked", names.count)
     }
 
     static var version: String {
@@ -236,17 +244,17 @@ struct SettingsView: View {
         if let profile = try? await app.api.me() { me = profile }
         if let settings = try? await app.api.settings() { account = settings }
         if let kinds = try? await app.api.interests() { interests = kinds }
-        if me == nil { app.show("Couldn't load your settings. Check your connection.") }
+        if me == nil { app.show(t("Couldn't load your settings. Check your connection.")) }
     }
 
     private func changeAvatar(_ item: PhotosPickerItem) async {
         defer { avatarItem = nil }
         guard let data = try? await item.loadTransferable(type: Data.self),
               let photo = await Task.detached(operation: { PickedPhoto.make(from: data) }).value
-        else { return app.show("That photo couldn't be opened") }
+        else { return app.show(t("That photo couldn't be opened")) }
         do {
             try await app.api.setAvatar(uploadId: try await app.api.uploadPhoto(photo.jpeg))
-            app.show("Your new picture shows once it's been checked")
+            app.show(t("Your new picture shows once it's been checked"))
         } catch {
             app.show(error.userMessage)
         }
@@ -310,7 +318,7 @@ private struct InterestsPicker: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Pick what you're into. Your feed shows more of it.").secondaryStyle()
+                Text(t("Pick what you're into. Your feed shows more of it.")).secondaryStyle()
                 FlowLayout(spacing: 8) {
                     ForEach(all) { interest in
                         ChoiceChip(title: interest.name, selected: picked.contains(interest.id)) {
@@ -322,10 +330,10 @@ private struct InterestsPicker: View {
             .padding(20)
         }
         .background(AppBackground())
-        .navigationTitle("Interests")
+        .navigationTitle(t("Interests"))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton("Save", busy: busy) {
+            PrimaryButton(t("Save"), busy: busy) {
                 busy = true
                 Task {
                     do {
