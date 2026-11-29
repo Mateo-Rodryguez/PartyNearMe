@@ -64,7 +64,16 @@ struct RelationshipHeart: View {
             Image(systemName: "heart.fill").font(.system(size: size)).foregroundStyle(Self.red)
                 .accessibilityLabel(t("In a relationship"))
         case "talking":
-            Image(systemName: "heart.lefthalf.filled").font(.system(size: size)).foregroundStyle(Self.softRed)
+            // SF Symbols has no half-filled heart, so it is an outline with the
+            // left half of a full heart on top, as on Android and the web.
+            Image(systemName: "heart").font(.system(size: size)).foregroundStyle(Self.softRed)
+                .overlay {
+                    Image(systemName: "heart.fill").font(.system(size: size)).foregroundStyle(Self.softRed)
+                        .mask(alignment: .leading) {
+                            GeometryReader { box in Rectangle().frame(width: box.size.width / 2) }
+                        }
+                }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(t("Talking to someone"))
         case "single":
             Image(systemName: "heart").font(.system(size: size)).foregroundStyle(Color.appText)

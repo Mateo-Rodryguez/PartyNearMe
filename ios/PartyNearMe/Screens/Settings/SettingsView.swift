@@ -143,19 +143,18 @@ struct SettingsView: View {
             if me?.avatarUrl != nil {
                 Button(t("Remove profile picture"), systemImage: "person.crop.circle.badge.minus", role: .destructive, action: removeAvatar)
             }
-            Picker(selection: relationship) {
-                Text(t("Don't show")).tag(String?.none)
-                ForEach(["taken", "talking", "single"], id: \.self) { status in
-                    Label { Text(status.capitalized) } icon: { RelationshipHeart(status: status, size: 16) }
-                        .tag(String?.some(status))
-                }
+            NavigationLink {
+                RelationshipPicker(selection: relationship)
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t("Relationship status"))
-                    Text(t("People see the heart, never the word")).font(.caption).foregroundStyle(Color.appSecondaryText)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("Relationship status"))
+                        Text(t("People see the heart, never the word")).font(.caption).foregroundStyle(Color.appSecondaryText)
+                    }
+                    Spacer()
+                    RelationshipHeart(status: me?.relationshipStatus, size: 18)
                 }
             }
-            .pickerStyle(.navigationLink)
             .disabled(me == nil)
             NavigationLink {
                 InterestsPicker(all: interests, chosen: Set(me?.interestIds ?? [])) { me = $0 }
@@ -302,6 +301,62 @@ struct SettingsView: View {
             }
             deleting = false
         }
+    }
+}
+
+/// Picks the heart next to your name. The same rows as Android and the web: the
+/// heart (or a dash for none), what it means and how it looks, and a tick.
+private struct RelationshipPicker: View {
+    @Binding var selection: String?
+
+    private static var options: [(id: String?, meaning: String, look: String)] {
+        [
+            (nil, t("Don't show"), t("Nothing next to your name")),
+            ("taken", t("In a relationship"), t("Full red heart")),
+            ("talking", t("Talking to someone"), t("Half-filled heart")),
+            ("single", t("Single and looking"), t("Outlined heart")),
+        ]
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(Self.options, id: \.meaning) { option in
+                    Button {
+                        selection = option.id
+                    } label: {
+                        HStack(spacing: 14) {
+                            Group {
+                                if option.id == nil {
+                                    Text(verbatim: "—").font(.title3).foregroundStyle(Color.appSecondaryText)
+                                } else {
+                                    RelationshipHeart(status: option.id, size: 24)
+                                }
+                            }
+                            .frame(width: 30)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(option.meaning).foregroundStyle(Color.appText)
+                                Text(option.look).font(.footnote).foregroundStyle(Color.appSecondaryText)
+                            }
+                            Spacer()
+                            if selection == option.id {
+                                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Color.appAccent)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selection == option.id ? .isSelected : [])
+                }
+            } footer: {
+                Text(t("A small heart shows next to your name on your profile. People see the heart, never the words."))
+            }
+            .listRowBackground(Color.appField)
+        }
+        .scrollContentBackground(.hidden)
+        .background(AppBackground())
+        .navigationTitle(t("Relationship status"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

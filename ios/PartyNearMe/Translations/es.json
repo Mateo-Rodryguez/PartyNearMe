@@ -503,5 +503,10 @@
 	"count|Interested": "Les interesa",
 	"count|Here": "Llegaron",
 	"They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.": "Sale de esta lista y no podrá ver tus fiestas, confirmar asistencia, seguirte ni escribirte. No se le avisa.",
-	"{name} is blocked": "{name} está bloqueado"
+	"{name} is blocked": "{name} está bloqueado",
+	"Nothing next to your name": "Nada junto a tu nombre",
+	"Full red heart": "Corazón rojo lleno",
+	"Half-filled heart": "Corazón a medio llenar",
+	"Outlined heart": "Corazón de contorno",
+	"A small heart shows next to your name on your profile. People see the heart, never the words.": "Un corazoncito aparece junto a tu nombre en tu perfil. La gente ve el corazón, nunca las palabras."
 }
