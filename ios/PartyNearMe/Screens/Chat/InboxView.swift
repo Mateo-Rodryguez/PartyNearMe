@@ -7,24 +7,12 @@ struct InboxView: View {
     @State private var paged: Paged<Conversation>?
 
     var body: some View {
-        VStack(spacing: 0) {
-            // A fixed header like Nearby and Android: the system large title shrank
-            // into a small bar on scroll and moved the empty state with it.
-            Text(t("Messages"))
-                .font(.headline1)
-                .foregroundStyle(Color.appText)
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .frame(height: 60)
-            Group {
-                if let paged {
-                    list(paged)
-                } else {
-                    Color.clear
-                }
+        Group {
+            if let paged {
+                list(paged)
+            } else {
+                header.frame(maxHeight: .infinity, alignment: .top)
             }
-            .frame(maxHeight: .infinity)
         }
         .background(AppBackground())
         .toolbar(.hidden, for: .navigationBar)
@@ -46,8 +34,38 @@ struct InboxView: View {
         }
     }
 
+    /// The title draws in the list rather than as the system large title, which
+    /// shrank into a small bar on scroll. Being part of the list, it comes down
+    /// with the content when pulling to refresh, as on Home.
+    private var header: some View {
+        Text(t("Messages"))
+            .font(.headline1)
+            .foregroundStyle(Color.appText)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .frame(height: 60)
+    }
+
     private func list(_ paged: Paged<Conversation>) -> some View {
         ScrollView {
+            header
+            if paged.items.isEmpty {
+                if !paged.loadedOnce {
+                    ListSkeleton(size: 56)
+                } else if let error = paged.error {
+                    ListMessage(text: error) { Task { await paged.refresh() } }
+                        .padding(.top, 48)
+                } else {
+                    ContentUnavailableView {
+                        Label(t("No messages yet"), systemImage: "bubble.left.and.bubble.right")
+                    } description: {
+                        Text(t("Open someone's profile and tap Message to plan your next night out."))
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 72)
+                }
+            }
             LazyVStack(spacing: 0) {
                 ForEach(paged.items) { conversation in
                     NavigationLink(value: Route.chat(id: conversation.id, title: conversation.title)) {
@@ -61,21 +79,6 @@ struct InboxView: View {
             .padding(.vertical, 4)
         }
         .refreshable { await paged.refresh() }
-        .overlay {
-            if paged.items.isEmpty {
-                if !paged.loadedOnce {
-                    ListSkeleton(size: 56)
-                } else if let error = paged.error {
-                    ListMessage(text: error) { Task { await paged.refresh() } }
-                } else {
-                    ContentUnavailableView {
-                        Label(t("No messages yet"), systemImage: "bubble.left.and.bubble.right")
-                    } description: {
-                        Text(t("Open someone's profile and tap Message to plan your next night out."))
-                    }
-                }
-            }
-        }
     }
 }
 
