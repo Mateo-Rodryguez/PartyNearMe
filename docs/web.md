@@ -110,8 +110,10 @@ this; the web flow goes through Supabase and needs a **Services ID**:
 2. **Keys > +**: tick Sign in with Apple (primary App ID `com.partynearme.app`),
    download the `.p8` once.
 3. Supabase > **Authentication > Sign In / Providers > Apple**: add
-   `com.partynearme.web` to **Client IDs** (keep `com.partynearme.app`), and paste a
-   **Secret Key**, made from the `.p8`, Key ID, Team ID and Services ID with the
-   generator on Supabase's "Login with Apple" guide. Apple makes this secret expire
-   every 6 months, so it needs making again then.
+   `com.partynearme.web` to **Client IDs** (keep `com.partynearme.app`). Leave the
+   **Secret Key** to GitHub: add the repository secrets `APPLE_SIGNIN_KEY_P8` (the whole
+   `.p8` file), `APPLE_SIGNIN_KEY_ID` (its Key ID) and `APPLE_TEAM_ID` (if
+   `ios-release.yml` doesn't have it already), then **Actions > Renew Apple web sign-in
+   secret > Run workflow**. Apple makes this secret expire every 6 months, so the
+   workflow makes a fresh one on the 1st of every month by itself.
 4. Tell Claude, which flips `appleOnWeb` in `web/src/lib/config.ts` so the button shows.
