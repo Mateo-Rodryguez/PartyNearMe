@@ -109,17 +109,18 @@ struct NearbyView: View {
     var onCreated: (Event) -> Void = { _ in }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            filters
-            ZStack {
-                if model.showMap {
-                    PartyMap(model: model)
-                } else {
-                    list
+        Group {
+            if model.showMap {
+                VStack(spacing: 0) {
+                    header
+                    filters
+                    PartyMap(model: model).frame(maxHeight: .infinity)
                 }
+            } else {
+                // The header and filters are part of the list, so pulling to refresh
+                // brings them down with it, as on Home (and Instagram).
+                list
             }
-            .frame(maxHeight: .infinity)
         }
         .background(AppBackground())
         .toolbar(.hidden, for: .navigationBar)
@@ -221,6 +222,11 @@ struct NearbyView: View {
 
     private var list: some View {
         ScrollView {
+            header
+            filters
+            emptyState
+                .padding(.horizontal, 20)
+                .padding(.top, 48)
             LazyVStack(alignment: .leading, spacing: 20, pinnedViews: .sectionHeaders) {
                 if model.paged.items.isEmpty && !model.paged.loadedOnce && !model.noLocation {
                     ForEach(0..<3, id: \.self) { _ in PartySkeleton() }
@@ -253,7 +259,6 @@ struct NearbyView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .overlay { emptyState }
         .refreshable { await model.paged.refresh() }
     }
 
