@@ -111,14 +111,36 @@ export async function signOut(accessToken: string): Promise<void> {
 	);
 }
 
-/** The sign-in providers switched on in Supabase, such as "google". */
+const PROVIDERS_KEY = 'pnm.providers';
+
+/**
+ * The sign-in providers to draw straight away: last visit's list, or Google (always on)
+ * on a first visit, so the buttons never pop in after the page has appeared.
+ */
+export function knownProviders(): string[] {
+	try {
+		const saved = JSON.parse(localStorage.getItem(PROVIDERS_KEY) ?? 'null') as unknown;
+		if (Array.isArray(saved) && saved.every((name) => typeof name === 'string')) return saved;
+	} catch {
+		// No storage: use the default.
+	}
+	return ['google'];
+}
+
+/** The sign-in providers switched on in Supabase, such as "google"; remembered for next time. */
 export async function providers(): Promise<string[]> {
 	const response = await fetch(`${base}/settings`, { headers: { apikey: config.supabaseKey } });
-	if (!response.ok) return [];
+	if (!response.ok) throw new Error(`Auth settings: ${response.status}`);
 	const external = ((await response.json()) as { external?: Record<string, unknown> }).external ?? {};
-	return Object.entries(external)
+	const list = Object.entries(external)
 		.filter(([, on]) => on === true)
 		.map(([name]) => name);
+	try {
+		localStorage.setItem(PROVIDERS_KEY, JSON.stringify(list));
+	} catch {
+		// Asked again next visit.
+	}
+	return list;
 }
 
 // Browser sign-in (Google) with PKCE: the verifier waits in sessionStorage while

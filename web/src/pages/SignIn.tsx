@@ -29,8 +29,9 @@ export default function SignIn() {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
-	const [google, setGoogle] = useState(false);
-	const [apple, setApple] = useState(false);
+	// Drawn at once from what's known, then corrected if the server says otherwise.
+	const [google, setGoogle] = useState(() => auth.knownProviders().includes('google'));
+	const [apple, setApple] = useState(() => config.appleOnWeb && auth.knownProviders().includes('apple'));
 
 	/** Only paths on this site, so a link can't send people elsewhere after signing in. */
 	const raw = params.get('next') ?? '/feed';

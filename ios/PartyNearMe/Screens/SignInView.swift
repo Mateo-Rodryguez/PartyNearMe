@@ -18,10 +18,11 @@ struct SignInView: View {
     @State private var error: String?
     /// "Check your inbox": after signing up with email confirmation on, or asking for a reset link.
     @State private var sentTo: (email: String, reset: Bool)?
-    /// Google sign-in shows once it's switched on in Supabase.
-    @State private var google = false
-    /// Sign in with Apple, likewise once the Apple provider is on in Supabase.
-    @State private var apple = false
+    /// Google sign-in, on in Supabase. Drawn from the first frame (last answer, or on by
+    /// default) so the button never pops in, then corrected by the server's answer.
+    @AppStorage("signIn.google") private var google = true
+    /// Sign in with Apple, likewise remembered from the last time the provider list was read.
+    @AppStorage("signIn.apple") private var apple = false
     /// The raw nonce of the Apple sign-in in progress; Apple gets its SHA-256.
     @State private var appleNonce = ""
     @FocusState private var focus: Field?
@@ -61,6 +62,8 @@ struct SignInView: View {
         .animation(.snappy, value: error)
         .task {
             let providers = await app.providers()
+            // Empty means offline: keep what's on screen rather than hiding the buttons.
+            guard !providers.isEmpty else { return }
             google = providers.contains("google")
             apple = providers.contains("apple")
         }
