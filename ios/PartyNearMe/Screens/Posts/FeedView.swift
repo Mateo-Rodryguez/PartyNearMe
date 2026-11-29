@@ -88,6 +88,11 @@ struct FeedView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 PartyRail(parties: parties, onStart: onStartParty)
+                // In the list, under the party row, so it scrolls with it instead of
+                // floating over it while pulling to refresh.
+                emptyState
+                    .padding(.horizontal, 20)
+                    .padding(.top, 72)
                 if paged.items.isEmpty && !paged.loadedOnce {
                     ForEach(0..<2, id: \.self) { _ in PostSkeleton() }
                 }
@@ -112,7 +117,6 @@ struct FeedView: View {
                 }
             }
         }
-        .overlay { emptyState }
         .refreshable { await paged.refresh() }
         .background(AppBackground())
         // Home draws its own header, the wordmark, as on Android; pushed screens keep the bar.
