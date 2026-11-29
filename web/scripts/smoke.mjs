@@ -189,7 +189,9 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		if (url.includes('supabase.co/auth/v1/token')) {
 			return route.fulfill({ json: { access_token: 't', refresh_token: 'r', expires_in: 3600, user: { id: me.id, email: 'mateo@example.com' } } });
 		}
-		if (url.includes('supabase.co/auth/v1/settings')) return route.fulfill({ json: { external: { google: true, email: true } } });
+		// Slow on purpose: sign-in must not wait for it to show Continue with Google.
+		if (url.includes('supabase.co/auth/v1/settings'))
+			return new Promise((done) => setTimeout(done, 1500)).then(() => route.fulfill({ json: { external: { google: true, email: true } } }));
 		if (route.request().method() === 'POST' && /\/messages$/.test(url)) {
 			const { body } = route.request().postDataJSON();
 			return route.fulfill({ json: { id: '5', conversation_id: 'chat1', sender_id: me.id, body, created_at: new Date().toISOString() } });
@@ -294,6 +296,12 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	// The safety page, open to everyone and linked from share links and Settings.
 	await shot('safety', '/safety', 'Blocking cuts every tie');
 	if (await page.getByText('Skyline Bar').count()) errors.push(`${scheme}: the share link page shows the venue`);
+	// Continue with Google is there from the first frame, not popped in once the server answers.
+	await page.goto(`${site}/signin`);
+	await page
+		.getByText('Continue with Google')
+		.waitFor({ timeout: 700 })
+		.catch(() => errors.push(`${scheme}: Continue with Google appeared late on sign in`));
 	await shot('signin', '/signin', 'Continue with Google');
 
 	// Signing in with email; a new account goes through setup first.

@@ -56,8 +56,9 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
     // "Forgot password?": the same screen asks only for the email and sends a reset link.
     var resetting by remember { mutableStateOf(false) }
     var resetSent by remember { mutableStateOf(false) }
-    // Google sign-in shows once it's switched on in Supabase.
-    var google by remember { mutableStateOf(false) }
+    // Google is on, so its button is there from the first frame instead of popping in;
+    // it only goes if the server says the provider is off.
+    var google by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { attempt { app.auth.providers() }.onSuccess { google = "google" in it } }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
