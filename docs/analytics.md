@@ -17,6 +17,7 @@ in memory and the share-usage choice in local storage.
 | **Usage events** | What do people do, skip, and get stuck on? | PostHog (EU cloud), sent from the phone |
 | **Feedback** | What do people *say* they love, hate, wish for? Would they recommend us? How did they find us? Why did they leave? | `public.feedback` in Supabase |
 | **Share link opens** | How far does word of mouth travel? | `public.share_link_views` in Supabase |
+| **Visits** | How many times, ever, were the website and each app opened? | `public.visits` in Supabase |
 
 Crashes and server errors stay in Sentry. The feed's own impression log
 (`/interactions`) stays separate: it trains the feed, it is not analytics.
@@ -204,6 +205,42 @@ order by created_at desc;
 -- Share links opened by people (not preview bots), per day.
 select day, kind, sum(views) as opens from public.share_link_views group by 1, 2 order by 1 desc, 2;
 ```
+
+## Visits (all time, all three)
+
+PostHog can't give an all-time visit count: it only counts `app_opened` once
+someone is signed in with an account set up, it stops for anyone who turned
+**Share usage stats** off, and the free plan doesn't keep events forever. So
+every visit also adds 1 to a plain count on our own server, kept for good.
+
+- **A visit** is opening the website or an app, or coming back to it after
+  30+ minutes away (the same gap as a new session). On the web, a tab opened in
+  the background counts once it is looked at. Web: `src/lib/visits.ts`;
+  Android: `core/analytics/Visits.kt`; iPhone: `Core/Visits.swift`.
+- **What is sent:** `POST /visits` with `platform` (`web`/`android`/`ios`) and
+  `signed_in` (true/false), nothing else: no token, account id, device id,
+  page or location, and nothing is stored on the device. The server keeps
+  only `visits` per day, platform and signed-in or not (no IP), so it is sent
+  whatever Share usage stats says, and it counts people who never sign in.
+- **Not counted:** crawlers and headless browsers on the web (by user agent),
+  the screenshot demo on Android, and the iPhone simulator. Max 20 a minute
+  from one IP address.
+- **Reading it:** the website's **Moderation** page (Reports to review) shows
+  the all-time total, per platform, and the last 14 days. Or
+  `GET /moderation/visits?days=30` (moderators only), or in the SQL editor:
+
+```sql
+-- All-time visits, per platform.
+select platform, sum(visits) as visits, sum(visits) filter (where signed_in) as signed_in, min(day) as since
+from public.visits group by 1 order by 2 desc;
+
+-- Per day, last 30 days.
+select day, platform, sum(visits) as visits from public.visits
+where day > current_date - 30 group by 1, 2 order by 1 desc, 2;
+```
+
+Counting starts the day this shipped (2026-11-29); earlier visits were never
+recorded anywhere, so they can't be added.
 
 ## PostHog: what to build first
 

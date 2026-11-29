@@ -9,6 +9,7 @@ import { Sheet } from '#lib/ui/Sheet.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { PageHeader } from './PageHeader.js';
 import { RecommendationStats } from './RecommendationStats.js';
+import { VisitStats } from './VisitStats.js';
 import s from './Moderation.module.css';
 
 type Choice = { action: ModerationAction; label: string };
@@ -135,6 +136,7 @@ export default function Moderation() {
 					))}
 				</div>
 			)}
+			<VisitStats />
 			<RecommendationStats />
 			<Sheet open={open} onClose={() => setOpen(false)} title={confirming ? `${confirming.choice.label}?` : ''}>
 				<form className={s.confirm} onSubmit={act}>

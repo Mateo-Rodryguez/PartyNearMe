@@ -73,6 +73,9 @@ Questions: ${contact}.</p>
     account. Only we read it. It is kept, no longer linked to you, after you delete your account.</li>
   <li><strong>Share link visits:</strong> how many times a day a shared party or post link is opened, as a count
     only; we don't record who opened it.</li>
+  <li><strong>Visits:</strong> how many times a day the website and the apps are opened, per platform (web,
+    Android or iPhone) and whether the person was signed in, as a count only. No account, device or IP address is
+    recorded with it, so it can't tell who visited.</li>
 </ul>
 <p>We don't sell your data, show ads, or use advertising trackers.</p>
 

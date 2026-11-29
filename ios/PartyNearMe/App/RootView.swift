@@ -22,8 +22,13 @@ struct RootView: View {
         // Usage stats: how long the app was open, the screen it was left on, and returns after a break.
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
-            case .active: app.analytics.foreground()
-            case .background: Task { await app.analytics.background() }
+            case .active:
+                app.analytics.foreground()
+                // All-time visit counts: a number per day, for everyone, signed in or not.
+                if let visits = app.visits { Task { await visits.foreground() } }
+            case .background:
+                app.visits?.background()
+                Task { await app.analytics.background() }
             default: break
             }
         }
