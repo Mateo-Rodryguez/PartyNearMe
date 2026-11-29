@@ -1,6 +1,7 @@
 package com.partynearme.core
 
 import com.partynearme.core.analytics.Analytics
+import com.partynearme.core.analytics.Visits
 import com.partynearme.core.api.ApiClient
 import com.partynearme.core.api.InteractionLog
 import com.partynearme.core.api.PlaceSearch
@@ -19,6 +20,8 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.time.Clock
 
 /** The kinds of feedback people can send; see the feedback migration. */
@@ -61,6 +64,18 @@ class PartyNearMe(
         },
     )
     val api = ApiClient(http, config, sessions, onResult = analytics::apiResult)
+    /** All-time visit counts (docs/analytics.md, "Visits"): a number per day, for everyone, signed in or not. */
+    val visits = Visits(
+        send = { signedIn ->
+            if (platform == "android" || platform == "ios") {
+                http.post("${config.apiBaseUrl}/visits") {
+                    contentType(ContentType.Application.Json)
+                    setBody(buildJsonObject { put("platform", platform); put("signed_in", signedIn) }.toString())
+                }
+            }
+        },
+        signedIn = { sessions.session.value != null },
+    )
     val interactions = InteractionLog(api::logInteractions)
     /** Place and address search for the party map. */
     val places = PlaceSearch(http)

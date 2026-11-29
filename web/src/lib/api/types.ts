@@ -163,6 +163,20 @@ export interface RecommendationStats {
 	by_position: (Outcomes & { positions: string })[];
 }
 
+/** Visit counts (docs/analytics.md, "Visits"), for moderators. */
+export interface VisitCount {
+	platform: 'web' | 'android' | 'ios';
+	visits: number;
+	signed_in: number;
+}
+
+export interface VisitStats {
+	total: number;
+	since: string | null;
+	by_platform: VisitCount[];
+	by_day: (VisitCount & { day: string })[];
+}
+
 export interface EventPage {
 	events: Event[];
 	next_cursor?: string | null;

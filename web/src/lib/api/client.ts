@@ -36,7 +36,8 @@ import type {
 	ReportedItem,
 	ReportTarget,
 	Rsvp,
-	UploadTicket
+	UploadTicket,
+	VisitStats
 } from './types';
 
 export class ApiError extends Error {
@@ -229,6 +230,8 @@ export const api = {
 	/** Open reports, one entry per reported thing. Moderators only. */
 	moderationQueue: async () => (await call<{ items: ReportedItem[] }>('GET', '/moderation/queue')).items,
 	/** How well recommendations work: impressions and what came of them. Moderators only. */
+	/** All-time and daily visits on the website and both apps. Moderators only. */
+	visitStats: (days = 14) => call<VisitStats>('GET', '/moderation/visits', { query: { days } }),
 	recommendationStats: (days = 14) => call<RecommendationStats>('GET', '/moderation/recommendation-stats', { query: { days } }),
 	/** Acts on a reported thing and closes its reports. Moderators only. */
 	moderate: (targetType: string, targetId: string, action: ModerationAction, note?: string) =>

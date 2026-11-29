@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as PartyApp
+    /** The screenshot demo is a test run on a CI emulator, not someone visiting. */
+    private var countsVisits = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
         // The app follows the system's light or dark setting, and so do the bar icons.
         enableEdgeToEdge()
         val demo = Demo.setUp(intent)
+        countsVisits = demo == null
         val core = demo?.core ?: app.core
         val platform = demo?.platform ?: AndroidPlatform(this)
         val nav = demo?.navigator ?: app.navigator
@@ -107,10 +110,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.scope.launch { app.core.analytics.foreground() }
+        if (countsVisits) app.scope.launch { app.core.visits.foreground() }
     }
 
     override fun onStop() {
         super.onStop()
+        app.core.visits.background()
         // Send what the user looked at before the app goes to the background; analytics
         // also records how long the app was open and the screen it was left on.
         app.scope.launch { app.core.interactions.flush(); app.core.analytics.background() }

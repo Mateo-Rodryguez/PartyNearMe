@@ -16,6 +16,8 @@ final class AppModel {
     let live: any LiveMessages
     /// Usage stats: what gets used, skipped and struggled with (docs/analytics.md).
     let analytics: Analytics
+    /// All-time visit counts (docs/analytics.md, "Visits"); nil in the demo and tests, which aren't visits.
+    let visits: Visits?
     /// Home's last first page, shown while the fresh one loads; nil in the demo.
     let feedCache: FeedCache?
     /// Set when it's time to ask "would you recommend Meetbry?" at the top of Home.
@@ -58,13 +60,14 @@ final class AppModel {
     }
 
     init(sessions: SessionManager, api: any PartyAPI, location: any LocationProvider, live: any LiveMessages,
-         analytics: Analytics = .off, feedCache: FeedCache? = nil, auth: AuthClient = AuthClient(),
+         analytics: Analytics = .off, visits: Visits? = nil, feedCache: FeedCache? = nil, auth: AuthClient = AuthClient(),
          demoScreen: String? = nil) {
         self.sessions = sessions
         self.api = api
         self.location = location
         self.live = live
         self.analytics = analytics
+        self.visits = visits
         self.feedCache = feedCache
         self.auth = auth
         self.demoScreen = demoScreen
@@ -76,8 +79,14 @@ final class AppModel {
         let analytics = Analytics(key: AppConfig.posthogKey, enabled: { AppPrefs.shared.shareUsage })
         let api = APIClient(sessions: sessions)
         api.onResult = { method, path, status in analytics.apiResult(method: method, path: path, status: status) }
+        // Simulators are CI runs and development, not people visiting.
+        #if targetEnvironment(simulator)
+        let visits: Visits? = nil
+        #else
+        let visits: Visits? = Visits(signedIn: { sessions.session != nil })
+        #endif
         return AppModel(sessions: sessions, api: api, location: DeviceLocation(), live: Realtime(sessions: sessions),
-                        analytics: analytics, feedCache: FeedCache())
+                        analytics: analytics, visits: visits, feedCache: FeedCache())
     }
 
     /// The sign-in providers switched on in Supabase. Empty when offline.

@@ -113,6 +113,12 @@ const routes = [
 		{ target_type: 'comment', target_id: 'c9', report_count: 1, reasons: ['harassment'], first_reported_at: soon, preview: null }
 	] }],
 	[/\/moderation\/actions$/, null],
+	[/\/moderation\/visits$/, {
+		total: 1234, since: '2026-11-29',
+		by_platform: [{ platform: 'web', visits: 900, signed_in: 400 }, { platform: 'android', visits: 200, signed_in: 190 }, { platform: 'ios', visits: 134, signed_in: 120 }],
+		by_day: [{ day: '2026-11-29', platform: 'web', visits: 40, signed_in: 12 }, { day: '2026-11-29', platform: 'ios', visits: 6, signed_in: 6 }]
+	}],
+	[/^\/visits$/, null],
 	[/\/moderation\/recommendation-stats/, {
 		by_day: [
 			{ day: '2026-11-08', surface: 'for_you_parties', users: 12, impressions: 180, opens: 31, rsvps: 9, likes: 0 },
@@ -438,6 +444,8 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.goto(`${site}/settings`);
 	await page.getByRole('link', { name: 'Reports to review' }).click();
 	await page.getByText('Post by @ana').waitFor();
+	await page.getByText('All time: 1,234').waitFor();
+	if (!calls.get('POST /visits')) errors.push(`${scheme}: opening the website wasn't counted as a visit`);
 	await page.screenshot({ path: `${out}/moderation-${scheme}.png` });
 	await page.getByRole('button', { name: 'Remove post' }).click();
 	await page.getByLabel('Note for the log (optional)').fill('Spam');
