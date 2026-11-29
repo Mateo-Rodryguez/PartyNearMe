@@ -7,15 +7,27 @@ struct InboxView: View {
     @State private var paged: Paged<Conversation>?
 
     var body: some View {
-        Group {
-            if let paged {
-                list(paged)
-            } else {
-                Color.clear
+        VStack(spacing: 0) {
+            // A fixed header like Nearby and Android: the system large title shrank
+            // into a small bar on scroll and moved the empty state with it.
+            Text(t("Messages"))
+                .font(.headline1)
+                .foregroundStyle(Color.appText)
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .frame(height: 60)
+            Group {
+                if let paged {
+                    list(paged)
+                } else {
+                    Color.clear
+                }
             }
+            .frame(maxHeight: .infinity)
         }
         .background(AppBackground())
-        .navigationTitle(t("Messages"))
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             if paged == nil {
                 let api = app.api

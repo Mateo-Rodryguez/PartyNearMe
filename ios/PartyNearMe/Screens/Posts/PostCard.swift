@@ -405,10 +405,14 @@ private struct TaggedPeopleSheet: View {
                         }
                     }
                 }
+                .listRowBackground(Color.appField)
                 if post.tags.contains(where: { $0.id == app.myId }) {
                     Button(t("Remove me from this post"), role: .destructive, action: untagMe)
+                        .listRowBackground(Color.appField)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(AppBackground())
             .navigationTitle(t("In this photo"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done")) { dismiss() } } }
