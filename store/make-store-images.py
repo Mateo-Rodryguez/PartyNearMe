@@ -20,11 +20,11 @@ PINK, VIOLET, NIGHT = (255, 61, 127), (139, 92, 246), (14, 11, 22)
 
 # (headline, iPhone screenshot, Android screenshot), in store order.
 SCREENS = [
-    ("See what's on\ntonight", "44-feed-dark.png", "24-feed-dark.png"),
-    ("Find parties\nnear you", "52-nearby_map-dark.png", "26-nearby-dark.png"),
-    ("RSVP in\none tap", "53-event-dark.png", "27-event-dark.png"),
+    ("See what's on\ntonight", "44-feed-dark.png", "25-feed-dark.png"),
+    ("Find parties\nnear you", "52-nearby_map-dark.png", "27-nearby-dark.png"),
+    ("RSVP in\none tap", "53-event-dark.png", "28-event-dark.png"),
     ("Plan the night\nwith friends", "61-party_chat-dark.png", "10-chat.png"),
-    ("Share the\nmoments", "48-me-dark.png", "29-profile-dark.png"),
+    ("Share the\nmoments", "48-me-dark.png", "30-profile-dark.png"),
 ]
 
 FONT_PATHS = ["/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", "/usr/share/fonts/opentype/inter/Inter-Bold.otf",
