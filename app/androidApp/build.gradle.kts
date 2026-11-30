@@ -6,6 +6,12 @@ plugins {
 }
 
 /**
+ * Package name on Google Play, shown in every store link and permanent once the app is
+ * published. The Kotlin code keeps its com.partynearme.app namespace, which users never see.
+ */
+val playPackage = "com.meetbry.app"
+
+/**
  * Firebase settings for push notifications, from the `google-services.json` that the
  * Firebase console gives out (public IDs, not secrets). Without the file the app builds
  * and runs as before, just without push. Read here rather than with Google's plugin,
@@ -15,9 +21,15 @@ val firebase: Map<String, String> = file("google-services.json").takeIf { it.exi
     @Suppress("UNCHECKED_CAST")
     val root = JsonSlurper().parse(json) as Map<String, Any?>
     val project = root["project_info"] as Map<String, Any?>
-    val client = (root["client"] as List<Map<String, Any?>>).first {
+    // Firebase needs an Android app registered under the Play package name. Until the
+    // google-services.json has one, build without push rather than failing.
+    val client = (root["client"] as List<Map<String, Any?>>).firstOrNull {
         val info = it["client_info"] as Map<String, Any?>
-        (info["android_client_info"] as Map<String, Any?>)["package_name"] == "com.partynearme.app"
+        (info["android_client_info"] as Map<String, Any?>)["package_name"] == playPackage
+    }
+    if (client == null) {
+        logger.warn("google-services.json has no Android app for $playPackage, so this build has no push")
+        return@let null
     }
     mapOf(
         "google_app_id" to (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String,
@@ -41,7 +53,7 @@ android {
 
     defaultConfig {
         // Permanent once the app is on Google Play.
-        applicationId = "com.partynearme.app"
+        applicationId = playPackage
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // Every upload to Play needs a higher versionCode; CI passes its run number.

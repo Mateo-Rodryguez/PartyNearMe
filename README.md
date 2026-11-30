@@ -7,8 +7,9 @@ This branch is the relaunch for Android and iOS. The original university prototy
 ## Name
 
 People see **Meetbry** everywhere (apps, website at https://meetbry.com, store
-listings). Technical names stay `partynearme` on purpose: the Android
-applicationId and iOS bundle id `com.partynearme.app`, the `partynearme://` link
+listings). The Android package name on Google Play is `com.meetbry.app`, because
+it shows in every Play Store link. Other technical names stay `partynearme` on
+purpose: the Kotlin package, the iOS bundle id `com.partynearme.app`, the `partynearme://` link
 scheme, the Firebase, Supabase, Render, R2 and Sentry projects, and code names
 like the `PartyNearMe` class and Xcode target. Changing those would break push,
 sign-in redirects and store continuity for no visible gain.

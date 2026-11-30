@@ -79,7 +79,7 @@ below exist it only checks that the Release build compiles.
    **explicit** `com.partynearme.app`, description PartyNearMe. Tick
    **Push Notifications** and **Sign in with Apple** (enable as a primary App ID).
 2. In App Store Connect: **Apps > + > New App**, iOS, name Meetbry, primary
-   language, bundle ID `com.partynearme.app`, SKU `partynearme`.
+   language, bundle ID `com.partynearme.app`, SKU `meetbry-ios`.
 
 ### 2. App Store Connect API key (lets GitHub sign and upload)
 

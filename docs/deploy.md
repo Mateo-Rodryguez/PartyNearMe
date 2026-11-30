@@ -29,7 +29,7 @@ Push stays off until `FIREBASE_SERVICE_ACCOUNT` is set; messages and RSVPs
 still work without it.
 
 1. Create a project at console.firebase.google.com (Analytics can stay off).
-2. Add an Android app with the package name `com.partynearme.app` and download
+2. Add an Android app with the package name `com.meetbry.app` and download
    its `google-services.json`. It holds public IDs only; it goes in
    `app/androidApp/` so the app can get a push token (see docs/app.md).
 3. Project settings > Service accounts > Generate new private key. This

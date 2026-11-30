@@ -110,7 +110,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.track != ''
         with:
           serviceAccountJson: ${{ runner.temp }}/play.json
-          packageName: com.partynearme.app
+          packageName: com.meetbry.app
           releaseFiles: app/androidApp/build/outputs/bundle/release/*.aab
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}

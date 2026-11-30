@@ -24,7 +24,7 @@ screenshot. They are on the `app-screenshots` branch (open its README on GitHub)
 and in the `partynearme-screenshots` download on each run.
 
 Most screens use sample data built into debug builds, so no server or account is
-needed: `adb shell am start -n com.partynearme.app/.MainActivity --es demo feed`
+needed: `adb shell am start -n com.meetbry.app/com.partynearme.app.MainActivity --es demo feed`
 opens the feed. The other screens are `sign_in`, `nearby`, `event`, `new_event`,
 `map_picker`, `post`, `inbox`, `chat`, `profile`, `user`, `moderation`, `settings`, `relationship`,
 `search`, `followers`, `saved`, `comments`, `edit-party`, `invite`, `party-chat` and `guests`. Release builds ignore this.
