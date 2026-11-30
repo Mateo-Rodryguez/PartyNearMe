@@ -152,3 +152,44 @@ liable for indirect losses or for content posted by users. Nothing here limits r
 <p>See also the <a href="/privacy">privacy policy</a>.</p>
 `);
 }
+
+/**
+ * Child safety standards. Google Play asks every social app for a public page that bans
+ * child sexual abuse and exploitation (CSAE) and says how the app deals with it. List
+ * only what the app really does.
+ */
+export function childSafetyPage(contactEmail?: string): string {
+  const contact = contactLine(contactEmail);
+  return page("Child safety standards", `${updated}
+<p>Meetbry has zero tolerance for child sexual abuse and exploitation (CSAE), including child sexual abuse
+material (CSAM), grooming, sextortion and any sexualisation of minors. This page sets out our standards and
+what we do about it.</p>
+
+<h2>Who can use Meetbry</h2>
+<p>Meetbry is for people aged ${MINIMUM_AGE} and over. We delete accounts we learn belong to anyone younger.</p>
+
+<h2>What is not allowed</h2>
+<p>Any content or behaviour that sexualises, exploits or endangers children is banned. That includes sharing,
+asking for or linking to CSAM, contacting a minor for sexual purposes, and inviting minors to parties or
+meetups for any harmful purpose. Accounts that do this are removed permanently.</p>
+
+<h2>How we prevent it</h2>
+<ul>
+<li>Every photo and caption is checked automatically before it is shown, and sexual content is refused.</li>
+<li>Anyone can report a post, party, comment, message or person from inside the app, and block any account.</li>
+<li>We review reports within 24 hours and remove anything that breaks these standards.</li>
+</ul>
+
+<h2>How we respond</h2>
+<p>When we find or are told about CSAM or child exploitation, we remove it, ban the accounts involved, keep the
+evidence the law requires, and report it to the relevant authorities, such as the UK's National Crime Agency
+(CEOP), the Internet Watch Foundation and the US National Center for Missing &amp; Exploited Children (NCMEC).
+We cooperate with law enforcement and comply with the child safety laws that apply to us.</p>
+
+<h2>Contact</h2>
+<p>Our child safety contact is ${contact}. Use it to report a concern, including if you are not a Meetbry user.
+If a child is in immediate danger, call your local emergency number first.</p>
+
+<p>See also the <a href="/terms">terms of use</a> and the <a href="/privacy">privacy policy</a>.</p>
+`);
+}
