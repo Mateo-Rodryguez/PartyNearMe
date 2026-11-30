@@ -30,3 +30,4 @@
 # on the store listings, so they must keep working whatever serves them.
 /privacy        https://partynearme-api.onrender.com/privacy  302
 /terms          https://partynearme-api.onrender.com/terms    302
+/child-safety   https://partynearme-api.onrender.com/child-safety 302
