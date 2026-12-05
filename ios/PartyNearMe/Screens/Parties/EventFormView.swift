@@ -239,7 +239,14 @@ struct EventFormView: View {
 
     private func publish() async throws -> Event? {
         var here = spot
-        if here == nil { here = await app.location.current() }
+        if here == nil {
+            here = await app.location.current()
+            // With Precise Location off the fix can be a couple of kilometres out: the pin has to come from the map.
+            if here != nil, app.location.lastFixIsRough {
+                error = t("Your location is only approximate. Pick the spot on the map so people can find your party.")
+                return nil
+            }
+        }
         guard let here else {
             error = t("Turn on location, or pick the spot on the map, so people can find your party.")
             return nil

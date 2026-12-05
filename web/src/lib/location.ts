@@ -1,6 +1,16 @@
 export interface LatLng {
 	lat: number;
 	lng: number;
+	/** How far off the browser says its fix may be, in metres. Only on fixes, not on picked spots. */
+	accuracy?: number;
+}
+
+/** Past this a fix is too rough to pin a party on (approximate location can be kilometres out). */
+const ROUGH_FIX_M = 200;
+
+/** Whether a spot is a fix too rough to pin a party on. */
+export function isRough(spot: LatLng | null): boolean {
+	return (spot?.accuracy ?? 0) > ROUGH_FIX_M;
 }
 
 const KEY = 'pnm.location';
@@ -37,7 +47,7 @@ export function metresBetween(a: LatLng, b: LatLng): number {
 export function lastLocation(): LatLng | null {
 	try {
 		const saved = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as (LatLng & { at: number }) | null;
-		return saved && Date.now() - saved.at < FRESH_MS ? { lat: saved.lat, lng: saved.lng } : null;
+		return saved && Date.now() - saved.at < FRESH_MS ? { lat: saved.lat, lng: saved.lng, accuracy: saved.accuracy } : null;
 	} catch {
 		return null;
 	}
@@ -51,7 +61,7 @@ export function currentLocation(): Promise<LatLng | null> {
 	return new Promise((resolve) => {
 		navigator.geolocation.getCurrentPosition(
 			({ coords }) => {
-				const fix = { lat: coords.latitude, lng: coords.longitude };
+				const fix = { lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy };
 				keepArea(fix);
 				try {
 					sessionStorage.setItem(KEY, JSON.stringify({ ...fix, at: Date.now() }));

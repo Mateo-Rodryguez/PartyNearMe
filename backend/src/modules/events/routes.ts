@@ -129,6 +129,15 @@ const guest = person.extend({ checked_in: z.boolean() });
 
 /** How close to the venue "I'm here" works, allowing for indoor GPS. */
 const CHECK_IN_RADIUS_M = 400;
+/**
+ * The most extra room a rough fix earns. Phones that only share approximate
+ * location (Android's coarse permission, iPhone with Precise Location off)
+ * can be a couple of kilometres out, so the guest's own reported accuracy
+ * widens the circle up to this. The coordinates come from the phone either
+ * way, so this costs no honesty the check had; hosts ticking guests off at
+ * the door stays the exact count.
+ */
+const CHECK_IN_MAX_SLACK_M = 3000;
 /** How long before the start guests can check themselves in. */
 const SELF_CHECK_IN_EARLY_MS = 30 * 60 * 1000;
 /** How long before the start the host can tick people off. */
@@ -496,7 +505,7 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
   app.put("/events/:id/check-in", {
     schema: {
       params: eventParams,
-      body: z.object({ lat, lng }).strict(),
+      body: z.object({ lat, lng, accuracy: z.number().min(0).max(100_000).nullish() }).strict(),
       response: { 200: event },
     },
   }, async (request) => {
@@ -516,7 +525,8 @@ export const eventsRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: string 
     if ((row.starts_at as Date).getTime() - now > SELF_CHECK_IN_EARLY_MS || (row.ends_at as Date).getTime() < now) {
       throw new HttpError(409, "You can check in while the party is on");
     }
-    if ((row.distance_m as number) > CHECK_IN_RADIUS_M) throw new HttpError(409, "You need to be at the party to check in");
+    const slack = Math.min(request.body.accuracy ?? 0, CHECK_IN_MAX_SLACK_M);
+    if ((row.distance_m as number) > CHECK_IN_RADIUS_M + slack) throw new HttpError(409, "You need to be at the party to check in");
     await db`
       insert into public.check_ins (event_id, user_id, method) values (${id}, ${me}, 'self')
       on conflict do nothing

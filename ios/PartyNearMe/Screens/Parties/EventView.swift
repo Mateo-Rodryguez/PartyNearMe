@@ -243,7 +243,7 @@ struct EventView: View {
         Task {
             if let here = await app.location.current() {
                 do {
-                    event = try await app.api.checkIn(id, lat: here.latitude, lng: here.longitude)
+                    event = try await app.api.checkIn(id, lat: here.latitude, lng: here.longitude, accuracy: app.location.lastAccuracy)
                     app.show(t("You're checked in"))
                 } catch {
                     app.show(error.userMessage)

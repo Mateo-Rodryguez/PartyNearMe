@@ -183,7 +183,8 @@ export const api = {
 	/** How the party did, for its host. */
 	insights: (eventId: string) => call<Insights>('GET', `/events/${id(eventId)}/insights`),
 	/** "I'm here": only near the venue while the party is on. */
-	checkIn: (eventId: string, at: { lat: number; lng: number }) => call<Event>('PUT', `/events/${id(eventId)}/check-in`, { body: at }),
+	checkIn: (eventId: string, at: { lat: number; lng: number; accuracy?: number }) =>
+		call<Event>('PUT', `/events/${id(eventId)}/check-in`, { body: { lat: at.lat, lng: at.lng, accuracy: at.accuracy } }),
 	/** The host ticks a guest off at the door, or takes the tick back. */
 	setGuestCheckIn: (eventId: string, userId: string, arrived: boolean) =>
 		call<void>(arrived ? 'PUT' : 'DELETE', `/events/${id(eventId)}/guests/${id(userId)}/check-in`),

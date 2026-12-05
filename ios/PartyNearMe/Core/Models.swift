@@ -568,6 +568,8 @@ enum InsightsText {
 struct CheckInBody: Encodable {
     let lat: Double
     let lng: Double
+    /// How far off the fix may be, in metres, so approximate location gets room.
+    let accuracy: Double?
 }
 
 // MARK: Chat

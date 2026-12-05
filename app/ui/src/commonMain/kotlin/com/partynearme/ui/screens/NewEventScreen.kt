@@ -237,6 +237,10 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
             val here = spot ?: ui.location.current()
             if (here == null) {
                 error = t("Turn on location so people can find your party.")
+            } else if (here.isRough) {
+                // Approximate location can be a couple of kilometres out: the pin has to come from the map.
+                error = t("Your location is only approximate. Pick the spot on the map so people can find your party.")
+                mapStart = here
             } else {
                 attempt {
                     ui.api.createEvent(
@@ -327,6 +331,7 @@ fun NewEventScreen(ui: Ui, pickOnMap: Boolean = false, editing: Event? = null, o
                 InfoRow(
                     Icons.Filled.Place,
                     when {
+                        spot == null && mapStart?.isRough == true -> t("Pick the spot on the map")
                         spot == null -> t("Where you are now")
                         editing != null && spot == LatLng(editing.lat, editing.lng) -> editing.venueName ?: t("The party's spot")
                         else -> spotName ?: t("The spot you picked")
