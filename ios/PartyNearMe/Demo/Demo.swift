@@ -456,7 +456,7 @@ final class DemoAPI: PartyAPI {
     }
     func guests(_ eventId: String) async throws -> GuestList { Demo.guests }
     func insights(_ eventId: String) async throws -> Insights { Demo.insights }
-    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event {
+    func checkIn(_ eventId: String, lat: Double, lng: Double, accuracy: Double?) async throws -> Event {
         var event = try await self.event(eventId)
         event.checkedInByMe = true
         replace(event)
@@ -582,5 +582,6 @@ private struct DemoNearby: View {
 @MainActor
 final class DemoLocation: LocationProvider {
     func current() async -> CLLocationCoordinate2D? { Demo.here }
+    var lastAccuracy: Double? { nil }
 }
 #endif

@@ -5,6 +5,14 @@ import CoreLocation
 protocol LocationProvider: AnyObject {
     /// Asks for permission first if needed. Nil when the user said no or there's no fix.
     func current() async -> CLLocationCoordinate2D?
+    /// How far off the last fix from current() may be, in metres. Large when the
+    /// user turned Precise Location off (the fix can be a couple of kilometres out).
+    var lastAccuracy: Double? { get }
+}
+
+extension LocationProvider {
+    /// True when the last fix is too rough to pin a party on.
+    var lastFixIsRough: Bool { (lastAccuracy ?? 0) > 200 }
 }
 
 @MainActor
@@ -12,6 +20,7 @@ final class DeviceLocation: NSObject, LocationProvider, CLLocationManagerDelegat
     private let manager = CLLocationManager()
     private var permission: CheckedContinuation<Void, Never>?
     private var fix: CheckedContinuation<CLLocationCoordinate2D?, Never>?
+    private(set) var lastAccuracy: Double?
 
     override init() {
         super.init()
@@ -31,9 +40,15 @@ final class DeviceLocation: NSObject, LocationProvider, CLLocationManagerDelegat
         case .authorizedWhenInUse, .authorizedAlways: break
         default: return nil
         }
-        if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -120 { return recent.coordinate }
+        if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -120 {
+            lastAccuracy = recent.horizontalAccuracy
+            return recent.coordinate
+        }
         // One request at a time; a second caller waits for the same answer by asking again after.
-        guard fix == nil else { return manager.location?.coordinate }
+        guard fix == nil else {
+            lastAccuracy = manager.location?.horizontalAccuracy
+            return manager.location?.coordinate
+        }
         return await withCheckedContinuation { continuation in
             fix = continuation
             manager.requestLocation()
@@ -51,7 +66,9 @@ final class DeviceLocation: NSObject, LocationProvider, CLLocationManagerDelegat
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let coordinate = locations.last?.coordinate
+        let accuracy = locations.last?.horizontalAccuracy
         MainActor.assumeIsolated {
+            lastAccuracy = accuracy
             fix?.resume(returning: coordinate)
             fix = nil
         }

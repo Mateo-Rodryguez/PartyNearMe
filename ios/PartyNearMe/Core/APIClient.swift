@@ -70,7 +70,7 @@ protocol PartyAPI: AnyObject {
     /// How the party did, for its host.
     func insights(_ eventId: String) async throws -> Insights
     /// "I'm here": only near the venue while the party is on.
-    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event
+    func checkIn(_ eventId: String, lat: Double, lng: Double, accuracy: Double?) async throws -> Event
     /// The host ticks a guest off at the door, or takes the tick back.
     func setGuestCheckIn(_ eventId: String, userId: String, arrived: Bool) async throws
     /// Host only: a new invite link (the old one and its QR code stop working at once), or nil to turn it off.
@@ -355,8 +355,8 @@ final class APIClient: PartyAPI {
 
     func insights(_ eventId: String) async throws -> Insights { try await call("GET", "/events/\(eventId.pathEscaped)/insights") }
 
-    func checkIn(_ eventId: String, lat: Double, lng: Double) async throws -> Event {
-        try await call("PUT", "/events/\(eventId.pathEscaped)/check-in", body: CheckInBody(lat: lat, lng: lng))
+    func checkIn(_ eventId: String, lat: Double, lng: Double, accuracy: Double?) async throws -> Event {
+        try await call("PUT", "/events/\(eventId.pathEscaped)/check-in", body: CheckInBody(lat: lat, lng: lng, accuracy: accuracy))
     }
 
     func setGuestCheckIn(_ eventId: String, userId: String, arrived: Bool) async throws {

@@ -113,10 +113,10 @@ class AndroidPlatform(private val context: Context) : Platform {
                 if (!hasLocationPermission()) {
                     val answer = CompletableDeferred<Boolean>()
                     pending[0] = answer
-                    launcher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
                     if (!answer.await()) return@LocationProvider null
                 }
-                currentLocation()?.let { LatLng(it.latitude, it.longitude) }
+                currentLocation()?.let { LatLng(it.latitude, it.longitude, it.accuracy.toDouble().takeIf { _ -> it.hasAccuracy() }) }
             }
         }
     }
@@ -178,8 +178,8 @@ class AndroidPlatform(private val context: Context) : Platform {
         (context as? Activity)?.let { Languages.set(it, code) }
     }
 
-    private fun hasLocationPermission() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-        .any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    private fun hasLocationPermission() =
+        context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission") // Checked by hasLocationPermission before this runs.
     private suspend fun currentLocation(): Location? {
@@ -194,19 +194,25 @@ class AndroidPlatform(private val context: Context) : Platform {
             .firstOrNull { it in providers } ?: return null
         val fresh = withTimeoutOrNull(15_000) {
             suspendCancellableCoroutine { cont ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val signal = android.os.CancellationSignal()
-                    cont.invokeOnCancellation { signal.cancel() }
-                    manager.getCurrentLocation(provider, signal, context.mainExecutor) { cont.resume(it) }
-                } else {
-                    val listener = object : LocationListener {
-                        override fun onLocationChanged(location: Location) {
-                            manager.removeUpdates(this)
-                            if (cont.isActive) cont.resume(location)
+                // With approximate location only, older Android versions refuse the GPS
+                // provider outright; treat that like no fix instead of crashing.
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val signal = android.os.CancellationSignal()
+                        cont.invokeOnCancellation { signal.cancel() }
+                        manager.getCurrentLocation(provider, signal, context.mainExecutor) { cont.resume(it) }
+                    } else {
+                        val listener = object : LocationListener {
+                            override fun onLocationChanged(location: Location) {
+                                manager.removeUpdates(this)
+                                if (cont.isActive) cont.resume(location)
+                            }
                         }
+                        cont.invokeOnCancellation { manager.removeUpdates(listener) }
+                        manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
                     }
-                    cont.invokeOnCancellation { manager.removeUpdates(listener) }
-                    manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+                } catch (_: SecurityException) {
+                    if (cont.isActive) cont.resume(null)
                 }
             }
         }

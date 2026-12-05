@@ -196,7 +196,7 @@ class ApiClient(
     suspend fun insights(id: String): Insights = call(HttpMethod.Get, "/events/${id.path()}/insights")
     /** "I'm here": only near the venue while the party is on. */
     suspend fun checkIn(id: String, at: LatLng): Event =
-        call(HttpMethod.Put, "/events/${id.path()}/check-in") { json(CheckInAt(at.lat, at.lng)) }
+        call(HttpMethod.Put, "/events/${id.path()}/check-in") { json(CheckInAt(at.lat, at.lng, at.accuracyM)) }
     /** The host ticks a guest off at the door, or takes the tick back. */
     suspend fun setGuestCheckIn(id: String, userId: String, arrived: Boolean) =
         callUnit(if (arrived) HttpMethod.Put else HttpMethod.Delete, "/events/${id.path()}/guests/${userId.path()}/check-in")

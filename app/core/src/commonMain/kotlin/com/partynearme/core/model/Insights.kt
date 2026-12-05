@@ -71,4 +71,9 @@ data class PreviousParty(
 )
 
 @Serializable
-data class CheckInAt(val lat: Double, val lng: Double)
+data class CheckInAt(
+    val lat: Double,
+    val lng: Double,
+    /** How far off the phone says the fix may be, in metres, so a rough fix gets room. */
+    val accuracy: Double? = null,
+)

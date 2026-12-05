@@ -53,15 +53,18 @@ describe("checking in", () => {
     await going(guest, now);
     await ctx.db`insert into public.rsvps (event_id, user_id, status) values (${now}, ${maybe}, 'interested')`;
 
-    const checkIn = (userId: string, eventId: string, at = LONDON) =>
+    const checkIn = (userId: string, eventId: string, at: { lat: number; lng: number; accuracy?: number } = LONDON) =>
       ctx.as(userId, { method: "PUT", url: `/events/${eventId}/check-in`, payload: at });
 
     expect((await checkIn(guest, later)).json().message).toMatch(/while the party is on/);
     expect((await checkIn(guest, now, FAR)).json().message).toMatch(/at the party/);
+    // A precise fix 1.4 km out is still too far.
+    expect((await checkIn(guest, now, { ...FAR, accuracy: 30 })).json().message).toMatch(/at the party/);
     expect((await checkIn(maybe, now)).statusCode).toBe(409);
     expect((await checkIn(host, now)).statusCode).toBe(400);
 
-    const ok = await checkIn(guest, now);
+    // An approximate-location phone (about 2 km out) gets room for its own error.
+    const ok = await checkIn(guest, now, { ...FAR, accuracy: 2000 });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(ok.json().checked_in_by_me).toBe(true);
     expect((await checkIn(guest, now)).statusCode).toBe(200); // twice is fine

@@ -4,7 +4,7 @@ import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Event, Interest } from '#lib/api/types.js';
 import { coverFor, dayLabel } from '#lib/format.js';
-import { currentLocation, lastLocation, type LatLng } from '#lib/location.js';
+import { currentLocation, isRough, lastLocation, type LatLng } from '#lib/location.js';
 import { shrink } from '#lib/photos.js';
 import { prefs } from '#lib/prefs.js';
 import { useStore } from '#lib/store.js';
@@ -102,6 +102,8 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 		if (spotUnpicked) return setError(t('Search for the place or move the map to put the pin on the party.'));
 		const where = spot ?? (await currentLocation());
 		if (!where) return setError(t('Turn on location or pick the spot on the map, so people can find your party.'));
+		// A spot picked on the map carries no accuracy; only a rough fix the host never moved stops here.
+		if (isRough(where)) return setError(t('Your location is only approximate. Pick the spot on the map so people can find your party.'));
 		setBusy(true);
 		const fields = {
 			title: title.trim(),
@@ -144,7 +146,7 @@ export function PartyForm({ editing = null }: { editing?: Event | null }) {
 
 	const whereLabel =
 		spotName ??
-		(spotUnpicked
+		(spotUnpicked || isRough(spot)
 			? t('Pick the spot on the map')
 			: editing
 				? (editing.venue_name ?? t("The party's spot"))
