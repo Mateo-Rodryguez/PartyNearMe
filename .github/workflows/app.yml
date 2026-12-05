@@ -28,11 +28,15 @@ jobs:
       - name: Shared code tests
         run: ./gradlew --no-configuration-cache :core:jvmTest
       - name: Build the Android app
-        run: ./gradlew --no-configuration-cache :androidApp:assembleDebug
+        # Shrunk: the debug build run through R8 like the store bundle, so the emulator tour
+        # below also catches anything R8 removed that a screen needs.
+        run: ./gradlew --no-configuration-cache :androidApp:assembleDebug :androidApp:assembleShrunk
       - uses: actions/upload-artifact@v4
         with:
           name: partynearme-debug-apk
-          path: app/androidApp/build/outputs/apk/debug/*.apk
+          path: |
+            app/androidApp/build/outputs/apk/debug/*.apk
+            app/androidApp/build/outputs/apk/shrunk/*.apk
           retention-days: 14
 
   emulator:
@@ -60,7 +64,7 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash app/scripts/emulator-screenshots.sh apk/androidApp-debug.apk screenshots
+          script: bash app/scripts/emulator-screenshots.sh "$(ls apk/*shrunk*.apk apk/*/*shrunk*.apk 2>/dev/null | head -1)" screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
