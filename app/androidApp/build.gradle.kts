@@ -66,9 +66,24 @@ android {
     buildTypes {
         getByName("release") {
             if (uploadKeystore != null) signingConfig = signingConfigs.getByName("upload")
+            // R8 shrinks and obfuscates the code: a smaller download, and Google Play flags
+            // bundles whose code isn't obfuscated. Rules for our own code: proguard-rules.pro.
+            // The mapping file that turns stack traces back into names is kept by CI.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         // Crashes from debug builds (CI, the emulator, test APKs) are kept apart in Sentry.
         getByName("debug") { manifestPlaceholders["sentryEnvironment"] = "debug" }
+        // A debug build run through R8 like the release, so the CI emulator tour checks
+        // that shrinking didn't remove anything a screen needs. Never uploaded anywhere.
+        create("shrunk") {
+            initWith(getByName("debug"))
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            matchingFallbacks += "debug"
+        }
     }
     buildFeatures {
         compose = true
@@ -95,4 +110,8 @@ dependencies {
     implementation(libs.zxing.core)
     // Demo mode (debug builds only): sample data for screenshots on an emulator.
     debugImplementation(project(":demo"))
+    "shrunkImplementation"(project(":demo"))
+    // Firebase still pulls in Fragment 1.1.0, which Google Play reports as outdated;
+    // this lifts it to a current release. Nothing here uses fragments directly.
+    implementation(libs.androidx.fragment)
 }

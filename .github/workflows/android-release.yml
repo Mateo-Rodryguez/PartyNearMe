@@ -95,6 +95,13 @@ jobs:
           name: partynearme-release-aab
           path: app/androidApp/build/outputs/bundle/release/*.aab
           retention-days: 30
+      # Turns obfuscated stack traces back into names (Play Console › App bundle explorer,
+      # or Sentry). Kept for 90 days, the longest a free GitHub artifact lasts.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: partynearme-release-mapping
+          path: app/androidApp/build/outputs/mapping/release/mapping.txt
+          retention-days: 90
 
       - name: Upload to Google Play
         if: github.event_name == 'workflow_dispatch' && inputs.track != ''
@@ -112,6 +119,7 @@ jobs:
           serviceAccountJson: ${{ runner.temp }}/play.json
           packageName: com.partynearme.app
           releaseFiles: app/androidApp/build/outputs/bundle/release/*.aab
+          mappingFile: app/androidApp/build/outputs/mapping/release/mapping.txt
           track: ${{ inputs.track }}
           status: ${{ inputs.status }}
       - name: Remove the Play key
