@@ -38,6 +38,8 @@ val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { f
 android {
     namespace = "com.partynearme.app"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    // Needed for the release bundle's native debug symbols (see the release build type).
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         // Permanent once the app is on Google Play.

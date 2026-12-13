@@ -79,6 +79,14 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 is not set, so the bundle is unsigned and Play will not accept it."
           fi
 
+      # AGP uses the NDK's tools to pull symbol tables out of library native code. Without
+      # the exact version it builds the bundle anyway, silently leaving the symbols out.
+      - name: Install the NDK (for native debug symbols)
+        run: |
+          ndk=$(sed -n 's/^ndk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          echo "Installing NDK $ndk"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+
       - name: Build the release bundle
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
