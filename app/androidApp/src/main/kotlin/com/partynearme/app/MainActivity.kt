@@ -1,13 +1,11 @@
 package com.partynearme.app
 
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +29,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Again here: a language picked in Settings restarts the activity, not the app.
         Languages.apply(this)
-        // The app follows the system's light or dark setting, and so do the bar icons.
-        enableEdgeToEdge()
+        // Drawn behind the system bars from the first frame; the bar icons follow the
+        // phone's light or dark setting until the app's own theme is known.
+        EdgeToEdge.apply(this, dark = isSystemNight())
         val demo = Demo.setUp(intent)
         countsVisits = demo == null
         val core = demo?.core ?: app.core
@@ -45,14 +44,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // A theme picked in settings can differ from the phone's, so the bar icons follow the app's.
             val dark = isAppNight(core)
-            LaunchedEffect(dark) {
-                val style = if (dark) {
-                    SystemBarStyle.dark(Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                }
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-            }
+            LaunchedEffect(dark) { EdgeToEdge.apply(this@MainActivity, dark) }
             // Back walks back through screens and tabs. Once it would close the app, it asks
             // first, so a stray swipe on Home doesn't throw you out.
             var askExit by remember { mutableStateOf(false) }
@@ -76,6 +68,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun isSystemNight() =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

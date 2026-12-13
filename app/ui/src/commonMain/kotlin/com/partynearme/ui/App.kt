@@ -11,7 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -260,8 +266,12 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
         snackbarHost = { SnackbarHost(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { TabBar(nav, unread) },
+        // The status and navigation bars, plus a camera cutout when the phone is on its side.
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
+        // The keyboard covers the tab bar, so screens are lifted only by however much of
+        // the keyboard rises above it: a chat's text box sits right on top of the keyboard.
+        Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             when (val route = nav.top) {
                 is Route.Event -> EventScreen(ui, route.id)
                 is Route.NewEvent -> NewEventScreen(ui, route.pickOnMap) { nearby.paged.refresh() }
@@ -302,7 +312,8 @@ private fun TabBar(nav: Navigator, unread: Int) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
         Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(60.dp),
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)))
+                .height(60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TabItem(nav, Tab.Feed, Icons.Filled.Home, Icons.Outlined.Home, t("Home"))

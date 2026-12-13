@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The app draws behind the system bars (edge-to-edge) on every Android version.
+        From Android 15 the system does that by itself and ignores the two colours below;
+        on older versions they make the bars see-through, the job androidx's
+        enableEdgeToEdge() did with Window.setStatusBarColor, which Android 15 deprecates.
+        The bars' icons follow the app's light or dark theme (EdgeToEdge.kt).
+    -->
+    <style name="Theme.Meetbry" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
