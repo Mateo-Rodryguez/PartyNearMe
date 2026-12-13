@@ -87,6 +87,9 @@ add a new name instead, or the history splits.
 | `account_created` | | picked a username |
 | `heard_about_us` | `source` (see feedback below) | onboarding |
 | `onboarding_completed` | `interests` (count), `location` (allowed) | |
+| `walkthrough_shown` | `replay` (opened again from Settings) | the first-run tour of finding parties, RSVPs, chat and posting; shown once per install, after onboarding or on the first open after updating |
+| `walkthrough_completed` | `replay` | reached the last card and tapped Let's go |
+| `walkthrough_skipped` | `replay`, `step` (`map`/`rsvp`/`chat`/`share`), `step_number` (1-4) | where people lose interest |
 
 ### Doing things
 

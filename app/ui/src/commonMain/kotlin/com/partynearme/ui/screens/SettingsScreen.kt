@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -276,6 +277,9 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
             }
 
             Group(t("About")) {
+                InfoRow(Icons.Filled.PlayArrow, t("Show the app tour"), detail = t("A quick look at finding parties, RSVPs and chat"),
+                    onClick = { ui.startWalkthrough(replay = true) })
+                Divider()
                 InfoRow(Icons.Filled.Lock, t("Privacy policy"), onClick = legal.privacy, trailing = { Chevron() })
                 Divider()
                 InfoRow(PartyIcons.Description, t("Terms"), onClick = legal.terms, trailing = { Chevron() })

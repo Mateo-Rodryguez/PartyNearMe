@@ -6,8 +6,10 @@ import { me } from '#lib/me.js';
 import { session } from '#lib/session.js';
 import { useStore } from '#lib/store.js';
 import { unread } from '#lib/unread.js';
+import { walkthrough } from '#lib/walkthrough.js';
 import { Icon, type IconName } from '#lib/ui/Icon.js';
 import { Setup } from './Setup.js';
+import { Walkthrough } from './Walkthrough.js';
 import s from './AppLayout.module.css';
 import { t, tc } from '#lib/i18n/index.js';
 
@@ -26,6 +28,7 @@ export default function AppLayout() {
 	useStore(session);
 	useStore(me);
 	useStore(unread);
+	useStore(walkthrough);
 	const { pathname, search } = useLocation();
 	const userId = session.userId;
 
@@ -44,6 +47,8 @@ export default function AppLayout() {
 		else {
 			opened.current = true;
 			analytics.capture('app_opened', { first_run: firstRun.current });
+			// New here (or new to the walkthrough since an update): a quick tour of finding parties, RSVPs and chat.
+			if (!walkthrough.done) walkthrough.start(false);
 		}
 	}, [me.current]);
 
@@ -63,6 +68,7 @@ export default function AppLayout() {
 	if (me.current && !me.current.username) return <Setup profile={me.current} onDone={(profile) => me.set(profile)} />;
 
 	const current = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+	const touring = walkthrough.step?.tab;
 	return (
 		<div className={s.shell}>
 			<nav className={s.nav} aria-label={t('Main')}>
@@ -71,7 +77,7 @@ export default function AppLayout() {
 					<span>Meetbry</span>
 				</Link>
 				{tabs().map((tab) => (
-					<Link key={tab.href} to={tab.href} className={`${s.tab} ${tab.wideOnly ? s['wide-only'] : ''}`} aria-current={current(tab.href) ? 'page' : undefined}>
+					<Link key={tab.href} to={tab.href} className={`${s.tab} ${tab.wideOnly ? s['wide-only'] : ''} ${touring === tab.href ? s.touring : ''}`} aria-current={current(tab.href) ? 'page' : undefined}>
 						<span className={s.glyph}>
 							<Icon name={tab.icon} size={26} />
 							{tab.href === '/chat' && unread.messages > 0 && <span className={s.dot} aria-label={t('{n} unread', { n: unread.messages })} />}
@@ -83,6 +89,7 @@ export default function AppLayout() {
 			<main className={s.main}>
 				<Outlet />
 			</main>
+			<Walkthrough />
 		</div>
 	);
 }

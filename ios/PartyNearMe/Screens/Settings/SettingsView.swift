@@ -79,6 +79,13 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.appField)
             Section(t("About")) {
+                Button { app.walkthrough.start(replay: true) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(t("Show the app tour"), systemImage: "play.circle")
+                        Text(t("A quick look at finding parties, RSVPs and chat")).font(.caption).foregroundStyle(Color.appSecondaryText)
+                    }
+                }
+                .foregroundStyle(Color.appText)
                 NavigationLink(value: Route.legal(.privacy)) { Label(t("Privacy policy"), systemImage: "hand.raised") }
                 NavigationLink(value: Route.legal(.terms)) { Label(t("Terms"), systemImage: "doc.text") }
                 LabeledContent(t("Version"), value: Self.version)

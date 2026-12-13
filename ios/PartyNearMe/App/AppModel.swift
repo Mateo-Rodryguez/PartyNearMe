@@ -22,6 +22,8 @@ final class AppModel {
     let feedCache: FeedCache?
     /// Set when it's time to ask "would you recommend Meetbry?" at the top of Home.
     var askRecommend = false
+    /// The first-run walkthrough, which Settings can start again.
+    let walkthrough = Walkthrough()
     /// Chats with unread messages, for the Messages tab's badge.
     var unreadChats = 0
     /// New notifications, for the bell on Home.

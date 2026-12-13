@@ -115,3 +115,19 @@
 		max-width: 640px;
 	}
 }
+/* The tab the walkthrough card is talking about. */
+.touring {
+	border-radius: var(--radius-sm);
+	box-shadow: 0 0 0 2px var(--primary);
+	animation: touring 0.8s ease-in-out infinite alternate;
+}
+@keyframes touring {
+	from {
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 40%, transparent);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.touring {
+		animation: none;
+	}
+}
