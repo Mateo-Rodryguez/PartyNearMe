@@ -31,6 +31,11 @@ jobs:
         # Shrunk: the debug build run through R8 like the store bundle, so the emulator tour
         # below also catches anything R8 removed that a screen needs.
         run: ./gradlew --no-configuration-cache :androidApp:assembleDebug :androidApp:assembleShrunk
+      - name: No deprecated edge-to-edge APIs (Google Play flags them)
+        run: |
+          bash scripts/check-edge-to-edge.sh \
+            "$(ls androidApp/build/outputs/apk/shrunk/*.apk | head -1)" \
+            androidApp/build/outputs/mapping/shrunk/mapping.txt
       - uses: actions/upload-artifact@v4
         with:
           name: partynearme-debug-apk
