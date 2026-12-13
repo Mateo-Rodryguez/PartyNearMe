@@ -28,6 +28,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -187,6 +188,9 @@ class AndroidPlatform(private val context: Context) : Platform {
     override fun WebPage(url: String, modifier: Modifier, onState: (WebPageState) -> Unit) {
         val report by rememberUpdatedState(onState)
         val host = remember(url) { Uri.parse(url).host }
+        // The web view is let go of with the screen, so it stops loading and frees its memory.
+        val made = remember { arrayOfNulls<WebView>(1) }
+        DisposableEffect(Unit) { onDispose { made[0]?.destroy() } }
         AndroidView(
             modifier = modifier,
             factory = { ctx ->
@@ -215,9 +219,9 @@ class AndroidPlatform(private val context: Context) : Platform {
                         }
                     }
                     loadUrl(url)
+                    made[0] = this
                 }
             },
-            onRelease = { it.destroy() },
         )
     }
 
