@@ -81,7 +81,7 @@ fun ReportDialog(ui: Ui, target: ReportTarget, targetId: String, onDismiss: () -
                 busy = true
                 scope.launch {
                     attempt { ui.api.report(target, targetId, picked) }
-                        .onSuccess { ui.toast(t("Thanks, we'll review it")); onDismiss() }
+                        .onSuccess { ui.toast(t("Thanks. We'll review it and let you know.")); onDismiss() }
                         .onFailure { ui.toast(it.userMessage); busy = false }
                 }
             }) { Text(t("Report")) }

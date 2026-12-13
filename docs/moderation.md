@@ -24,6 +24,13 @@ or put back a post, comment or party, delete a message, remove a profile picture
 account, or mark it as "Nothing wrong"; each closes the open reports and is logged
 in `public.moderation_actions` with an optional note.
 
+Closing reports also tells each person who reported it, in their notifications:
+"We reviewed your report" with either "We took action" (removed, deleted) or "It's
+within our rules, so it stays up" (Nothing wrong, or put back). It never says what
+exactly was done or shows the moderator's note (`reports.resolved_at`,
+`public.my_reviewed_reports()`, notification types `report_actioned` and
+`report_dismissed`). Reports closed before this existed send nothing.
+
 To make someone a moderator, run this in the Supabase **SQL Editor** with their
 sign-in email:
 

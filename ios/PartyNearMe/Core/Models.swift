@@ -659,10 +659,11 @@ struct InviteResult: Decodable, Equatable {
 struct AppNotification: Codable, Equatable, Identifiable {
     /// The kinds this version of the app knows how to show; others are skipped.
     static let known: Set<String> = ["like", "comment", "tag", "follow", "rsvp", "request", "reminder",
-                                     "feedback_shipped", "founding"]
+                                     "feedback_shipped", "founding", "report_actioned", "report_dismissed"]
     /// Notes from us rather than from another person: "You asked, we built it"
-    /// (commentText is what they wrote) and the founding member badge.
-    static let fromUs: Set<String> = ["feedback_shipped", "founding"]
+    /// (commentText is what they wrote), the founding member badge, and the
+    /// outcome of a report they made.
+    static let fromUs: Set<String> = ["feedback_shipped", "founding", "report_actioned", "report_dismissed"]
 
     let id: String
     let type: String

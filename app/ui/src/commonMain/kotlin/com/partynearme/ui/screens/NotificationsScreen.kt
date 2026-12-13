@@ -48,10 +48,13 @@ import com.partynearme.ui.timeAgo
 import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
-private val known = setOf("like", "comment", "tag", "follow", "rsvp", "request", "reminder", "feedback_shipped", "founding")
+private val known = setOf(
+    "like", "comment", "tag", "follow", "rsvp", "request", "reminder", "feedback_shipped", "founding",
+    "report_actioned", "report_dismissed",
+)
 
 /** Notes from us rather than from another person: shown with the app's mark instead of an avatar. */
-private val fromUs = setOf("feedback_shipped", "founding")
+private val fromUs = setOf("feedback_shipped", "founding", "report_actioned", "report_dismissed")
 
 /**
  * Likes, comments, follows, people going to your parties and reminders for the ones you're going to,
@@ -118,6 +121,7 @@ private fun NotificationRow(ui: Ui, n: Notification) {
             n.type == "request" && eventId != null -> ui.nav.open(Route.Guests(eventId, party))
             n.type == "feedback_shipped" -> ui.nav.open(Route.Feedback)
             n.type == "founding" -> ui.nav.select(Tab.Me)
+            n.type.startsWith("report_") -> ui.nav.open(Route.Safety)
             eventId != null -> ui.nav.open(Route.Event(eventId))
         }
     }
@@ -140,6 +144,14 @@ private fun NotificationRow(ui: Ui, n: Notification) {
                 withStyle(bold) { append(t("You're a founding member.")) }
                 append(" ")
                 append(t("Thanks for helping shape Meetbry. Your badge is on your profile now."))
+            }
+            "report_actioned", "report_dismissed" -> {
+                withStyle(bold) { append(t("We reviewed your report.")) }
+                append(" ")
+                append(
+                    if (n.type == "report_actioned") t("We took action. Thanks for helping keep Meetbry safe.")
+                    else t("It's within our rules, so it stays up. You can still block anyone you'd rather not see."),
+                )
             }
             "rsvp" -> appendBold(t("{name} is going to {party}."), bold, name, partyName)
             else -> appendBold(t("{party} is coming up soon. Get ready!"), bold, partyName)

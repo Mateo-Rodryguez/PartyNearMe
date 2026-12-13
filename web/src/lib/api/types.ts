@@ -239,7 +239,8 @@ export interface Notification {
 	/**
 	 * "like", "comment", "tag", "follow", "rsvp", "request", "reminder",
 	 * "feedback_shipped" (something they asked for is in the app; comment_text
-	 * is what they wrote) or "founding" (they got the badge); others are skipped.
+	 * is what they wrote), "founding" (they got the badge) or "report_actioned" /
+	 * "report_dismissed" (we reviewed something they reported); others are skipped.
 	 */
 	type: string;
 	actor?: Person | null;

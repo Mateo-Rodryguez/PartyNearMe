@@ -174,7 +174,7 @@ extension View {
                     Task {
                         do {
                             try await app.api.report(reported.0, id: reported.1, reason: reason)
-                            app.show(t("Thanks, we'll review it"))
+                            app.show(t("Thanks. We'll review it and let you know."))
                         } catch {
                             app.show(error.userMessage)
                         }

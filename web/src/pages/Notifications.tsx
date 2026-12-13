@@ -11,9 +11,21 @@ import { PageHeader } from './PageHeader.js';
 import s from './Notifications.module.css';
 import { t, tj } from '#lib/i18n/index.js';
 
-const known = new Set(['like', 'comment', 'tag', 'follow', 'rsvp', 'request', 'reminder', 'feedback_shipped', 'founding']);
+const known = new Set([
+	'like',
+	'comment',
+	'tag',
+	'follow',
+	'rsvp',
+	'request',
+	'reminder',
+	'feedback_shipped',
+	'founding',
+	'report_actioned',
+	'report_dismissed'
+]);
 /** Notes from us rather than from another person: shown with the app's mark instead of an avatar. */
-const fromUs = new Set(['feedback_shipped', 'founding']);
+const fromUs = new Set(['feedback_shipped', 'founding', 'report_actioned', 'report_dismissed']);
 
 function href(n: Notification): string {
 	if ((n.type === 'like' || n.type === 'tag' || n.type === 'comment') && n.post_id)
@@ -21,6 +33,7 @@ function href(n: Notification): string {
 	if (n.type === 'follow' && n.actor) return `/u/${n.actor.id}`;
 	if (n.type === 'feedback_shipped') return '/feedback';
 	if (n.type === 'founding') return '/me';
+	if (n.type === 'report_actioned' || n.type === 'report_dismissed') return '/safety';
 	if (n.event_id) return `/e/${n.event_id}`;
 	return '/notifications';
 }
@@ -49,6 +62,16 @@ function Text({ n }: { n: Notification }) {
 			return (
 				<>
 					<strong>{t("You're a founding member.")}</strong> {t('Thanks for helping shape Meetbry. Your badge is on your profile now.')}
+				</>
+			);
+		case 'report_actioned':
+		case 'report_dismissed':
+			return (
+				<>
+					<strong>{t('We reviewed your report.')}</strong>{' '}
+					{n.type === 'report_actioned'
+						? t('We took action. Thanks for helping keep Meetbry safe.')
+						: t("It's within our rules, so it stays up. You can still block anyone you'd rather not see.")}
 				</>
 			);
 		case 'rsvp':

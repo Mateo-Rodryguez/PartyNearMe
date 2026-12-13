@@ -250,7 +250,8 @@ export const moderationRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl: str
 
       await db.begin(async (tx) => {
         await tx`
-          update public.reports set status = ${action === "dismiss" || action === "restore" ? "dismissed" : "actioned"}
+          update public.reports
+          set status = ${action === "dismiss" || action === "restore" ? "dismissed" : "actioned"}, resolved_at = now()
           where target_type = ${type} and target_id = ${id} and status = 'open'
         `;
         await tx`
