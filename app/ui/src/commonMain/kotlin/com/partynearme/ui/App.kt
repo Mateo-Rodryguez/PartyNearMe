@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,6 +51,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -394,4 +396,19 @@ fun Centered(content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) { content() }
+}
+
+/**
+ * Asked when Back would close the app (Android): Stay is the safe choice, so it's
+ * also what tapping outside the dialog does.
+ */
+@Composable
+fun ExitConfirmDialog(onExit: () -> Unit, onStay: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(t("Exit Meetbry?")) },
+        text = { Text(t("Do you want to exit the app?")) },
+        confirmButton = { TextButton(onClick = onExit) { Text(t("Exit")) } },
+        dismissButton = { TextButton(onClick = onStay) { Text(t("Stay")) } },
+    )
 }
