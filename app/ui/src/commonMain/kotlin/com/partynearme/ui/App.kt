@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -91,6 +92,7 @@ import com.partynearme.ui.screens.FeedState
 import com.partynearme.ui.screens.FeedbackScreen
 import com.partynearme.ui.screens.GuestListScreen
 import com.partynearme.ui.screens.InboxScreen
+import com.partynearme.ui.screens.LegalScreen
 import com.partynearme.ui.screens.InboxState
 import com.partynearme.ui.screens.InviteScreen
 import com.partynearme.ui.screens.MeScreen
@@ -171,7 +173,16 @@ private fun AppContent(app: PartyNearMe, platform: Platform, navigator: Navigato
         val userId = session?.userId
         if (userId == null) {
             LaunchedEffect(Unit) { navigator.reset(); app.analytics.screen("sign_in") }
-            SignInScreen(app, platform)
+            // The privacy policy and terms open over sign-in, which keeps what was typed.
+            val legal = navigator.top as? Route.Legal
+            LaunchedEffect(legal) { if (legal != null) app.analytics.screen(screenName(legal, navigator.tab)) }
+            Box {
+                SignInScreen(app, platform, navigator)
+                if (legal != null) {
+                    LegalScreen(app, platform, legal.page, onBack = { navigator.back() },
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars))
+                }
+            }
         } else {
             key(userId) { SignedIn(app, platform, navigator, userId) }
         }
@@ -294,6 +305,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                 is Route.Insights -> InsightsScreen(ui, route.eventId)
                 Route.Feedback -> FeedbackScreen(ui)
                 Route.Safety -> SafetyScreen(ui)
+                is Route.Legal -> LegalScreen(app, platform, route.page, onBack = { nav.back() })
                 null -> when (nav.tab) {
                     Tab.Feed -> FeedScreen(ui, feed, nearby)
                     Tab.Nearby -> NearbyScreen(ui, nearby)

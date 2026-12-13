@@ -22,7 +22,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import com.partynearme.ui.WebPageState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -168,6 +177,48 @@ class AndroidPlatform(private val context: Context) : Platform {
         val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0)
         val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
         return List(matrix.height) { y -> BooleanArray(matrix.width) { x -> matrix.get(x, y) } }
+    }
+
+    /**
+     * A WebView for our own legal pages. Links to the same page (its contents list) stay
+     * in it; anything else, such as the contact email, opens in the app that handles it.
+     */
+    @Composable
+    override fun WebPage(url: String, modifier: Modifier, onState: (WebPageState) -> Unit) {
+        val report by rememberUpdatedState(onState)
+        val host = remember(url) { Uri.parse(url).host }
+        AndroidView(
+            modifier = modifier,
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    // The pages are plain HTML; nothing on them needs scripts or storage.
+                    settings.javaScriptEnabled = false
+                    settings.domStorageEnabled = false
+                    settings.allowFileAccess = false
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                            val target = request.url
+                            if (target.scheme == "https" && target.host == host) return false
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, target)) }
+                            return true
+                        }
+
+                        override fun onPageFinished(view: WebView, url: String) = report(WebPageState.Loaded)
+
+                        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                            if (request.isForMainFrame) report(WebPageState.Failed)
+                        }
+
+                        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                            if (request.isForMainFrame) report(WebPageState.Failed)
+                        }
+                    }
+                    loadUrl(url)
+                }
+            },
+            onRelease = { it.destroy() },
+        )
     }
 
     override val pushPlatform = "android"

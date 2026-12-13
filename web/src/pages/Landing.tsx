@@ -50,7 +50,7 @@ export default function Landing() {
 				</div>
 			</section>
 			<footer className="muted">
-				<a href="/privacy">{t('Privacy')}</a> · <a href="/terms">{t('Terms')}</a>
+				<a href="/legal/privacy">{t('Privacy')}</a> · <a href="/legal/terms">{t('Terms')}</a>
 			</footer>
 		</main>
 	);

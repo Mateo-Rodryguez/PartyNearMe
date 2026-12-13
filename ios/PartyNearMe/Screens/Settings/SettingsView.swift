@@ -79,8 +79,8 @@ struct SettingsView: View {
             }
             .listRowBackground(Color.appField)
             Section(t("About")) {
-                Link(destination: AppConfig.privacyURL) { Label(t("Privacy policy"), systemImage: "hand.raised") }
-                Link(destination: AppConfig.termsURL) { Label(t("Terms"), systemImage: "doc.text") }
+                NavigationLink(value: Route.legal(.privacy)) { Label(t("Privacy policy"), systemImage: "hand.raised") }
+                NavigationLink(value: Route.legal(.terms)) { Label(t("Terms"), systemImage: "doc.text") }
                 LabeledContent(t("Version"), value: Self.version)
             }
             .listRowBackground(Color.appField)

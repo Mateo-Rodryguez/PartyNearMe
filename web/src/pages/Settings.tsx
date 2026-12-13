@@ -402,12 +402,12 @@ export default function Settings() {
 
 					<section>
 						<h2>{t('About')}</h2>
-						<a className={s.row} href="/privacy">
+						<Link className={s.row} to="/legal/privacy">
 							{t('Privacy policy')}
-						</a>
-						<a className={s.row} href="/terms">
+						</Link>
+						<Link className={s.row} to="/legal/terms">
 							{t('Terms')}
-						</a>
+						</Link>
 					</section>
 
 					<section className={s.account}>

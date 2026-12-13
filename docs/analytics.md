@@ -58,7 +58,8 @@ add a new name instead, or the history splits.
 `onboarding_location`, `home`, `nearby`, `new_post`, `inbox`, `my_profile`,
 `party`, `new_party`, `edit_party`, `profile`, `chat`, `post`, `comments`,
 `notifications`, `moderation`, `settings`, `search`, `followers`, `following`,
-`saved`, `blocked`, `invite`, `guest_list`, `party_insights`, `feedback`, `safety`.
+`saved`, `blocked`, `invite`, `guest_list`, `party_insights`, `feedback`, `safety`,
+`privacy`, `terms` (the privacy policy and terms, read inside the app).
 
 ## Events
 

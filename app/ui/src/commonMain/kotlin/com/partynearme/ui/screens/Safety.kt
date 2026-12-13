@@ -16,8 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import com.partynearme.core.PartyNearMe
 import com.partynearme.core.api.ReportTarget
 import com.partynearme.core.i18n.t
 import com.partynearme.ui.Ui
@@ -91,15 +89,3 @@ fun ReportDialog(ui: Ui, target: ReportTarget, targetId: String, onDismiss: () -
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
-
-/** Opens the privacy policy or terms, which the server hosts so they can change without an app update. */
-@Composable
-fun rememberLegalLinks(app: PartyNearMe): LegalLinks {
-    val uri = LocalUriHandler.current
-    val base = app.config.apiBaseUrl.trimEnd('/')
-    return remember(base, uri) {
-        LegalLinks(privacy = { uri.openUri("$base/privacy") }, terms = { uri.openUri("$base/terms") })
-    }
-}
-
-class LegalLinks(val privacy: () -> Unit, val terms: () -> Unit)

@@ -15,6 +15,8 @@ struct SignInView: View {
     @State private var password = ""
     @State private var showPassword = false
     @State private var busy = false
+    /// The privacy policy or terms, open in a sheet over sign-in (which keeps what was typed).
+    @State private var legalPage: LegalPage?
     @State private var error: String?
     /// "Check your inbox": after signing up with email confirmation on, or asking for a reset link.
     @State private var sentTo: (email: String, reset: Bool)?
@@ -60,6 +62,16 @@ struct SignInView: View {
         }
         .animation(.snappy, value: mode)
         .animation(.snappy, value: error)
+        .sheet(item: $legalPage) { page in
+            NavigationStack {
+                LegalView(page: page)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(t("Done")) { legalPage = nil }
+                        }
+                    }
+            }
+        }
         .task {
             let providers = await app.providers()
             // Empty means offline: keep what's on screen rather than hiding the buttons.
@@ -168,8 +180,8 @@ struct SignInView: View {
                 .foregroundStyle(Color.appSecondaryText)
                 .multilineTextAlignment(.center)
             HStack(spacing: 20) {
-                Link(t("Terms"), destination: AppConfig.termsURL)
-                Link(t("Privacy policy"), destination: AppConfig.privacyURL)
+                Button(t("Terms")) { legalPage = .terms }
+                Button(t("Privacy policy")) { legalPage = .privacy }
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.appAccent)

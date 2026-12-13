@@ -95,7 +95,7 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
     var sheet by remember { mutableStateOf(if (relationshipPicker) Sheet.Relationship else null) }
     var editing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val legal = rememberLegalLinks(ui.app)
+    val legal = legalLinks(ui.nav)
     val pickAvatar = rememberAvatarPicker(ui) { me = it }
     LaunchedEffect(Unit) {
         attempt { ui.api.me() }.onSuccess { me = it }

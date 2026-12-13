@@ -26,6 +26,7 @@ import Profile from './pages/Profile.js';
 import Root from './pages/Root.js';
 import Saved from './pages/Saved.js';
 import Search from './pages/Search.js';
+import Legal from './pages/Legal.js';
 import Safety from './pages/Safety.js';
 import Settings from './pages/Settings.js';
 import ShareLink from './pages/ShareLink.js';
@@ -62,6 +63,8 @@ export const router = createBrowserRouter([
 			// Party share links, open to people without an account (docs/security.md).
 			{ path: '/i/:token', element: <ShareLink /> },
 			{ path: '/safety', element: <Safety /> },
+			// The privacy policy and terms, read inside the app (meetbry.com/privacy is the public address).
+			{ path: '/legal/:page', element: <Legal /> },
 			{
 				element: <AppLayout />,
 				children: [

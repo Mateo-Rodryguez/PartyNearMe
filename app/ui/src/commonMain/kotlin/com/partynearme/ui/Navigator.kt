@@ -48,7 +48,12 @@ sealed interface Route {
     data object Feedback : Route
     /** What Meetbry does to keep people safe, from settings. */
     data object Safety : Route
+    /** The privacy policy or terms, read inside the app (from settings or the sign-in screen). */
+    data class Legal(val page: LegalPage) : Route
 }
+
+/** The legal pages the server hosts; [path] is also their public address. */
+enum class LegalPage(val path: String) { Privacy("/privacy"), Terms("/terms") }
 
 /** A back stack per tab, like Instagram: switching tabs keeps where you were. */
 class Navigator {
