@@ -85,6 +85,7 @@ private struct NotificationRow: View {
         case "request": return n.eventId.map { .guests(eventId: $0, title: n.eventTitle ?? t("Your party")) }
         case "feedback_shipped": return .feedback
         case "founding": return .user(app.myId)
+        case "report_actioned", "report_dismissed": return .safety
         default: return n.eventId.map { .event($0) }
         }
     }
@@ -135,6 +136,10 @@ private struct NotificationRow: View {
             return bold(t("You asked, we built it.")) + AttributedString(" " + t("What you suggested is in Meetbry now: “{idea}”", ["idea": n.commentText ?? ""]))
         case "founding":
             return bold(t("You're a founding member.")) + AttributedString(" " + t("Thanks for helping shape Meetbry. Your badge is on your profile now."))
+        case "report_actioned":
+            return bold(t("We reviewed your report.")) + AttributedString(" " + t("We took action. Thanks for helping keep Meetbry safe."))
+        case "report_dismissed":
+            return bold(t("We reviewed your report.")) + AttributedString(" " + t("It's within our rules, so it stays up. You can still block anyone you'd rather not see."))
         default: break
         }
         let parts: [String: AttributedString] = [

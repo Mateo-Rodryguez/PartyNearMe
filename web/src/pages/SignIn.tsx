@@ -226,8 +226,8 @@ export default function SignIn() {
 				{(mode === 'signup' || mode === 'code') && (
 					<p className={`${s.small} muted`}>
 						{tj('By signing up you agree to the {terms} and {privacy}. You must be 18 or older.', {
-							terms: <a href="/terms">{t('terms')}</a>,
-							privacy: <a href="/privacy">{t('privacy policy')}</a>
+							terms: <Link to="/legal/terms">{t('terms')}</Link>,
+							privacy: <Link to="/legal/privacy">{t('privacy policy')}</Link>
 						})}
 					</p>
 				)}

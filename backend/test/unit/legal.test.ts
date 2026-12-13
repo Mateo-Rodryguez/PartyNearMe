@@ -24,6 +24,24 @@ describe("privacy policy and terms", () => {
     expect(privacyPage()).toContain("Delete account");
   });
 
+  it("list their sections with links, for reading on a phone", () => {
+    const html = privacyPage();
+    expect(html).toContain('<nav class="contents"');
+    expect(html).toContain('<a href="#delete">Deleting your account</a>');
+    expect(html).toContain('<h2 id="what-we-collect">What we collect</h2>');
+  });
+
+  it("drop their own title inside the apps", async () => {
+    const { app } = await createTestApp({} as Db);
+    const res = await app.inject({ method: "GET", url: "/privacy?embed=1" });
+    expect(res.body).toContain('<body class="embed">');
+    const dark = await app.inject({ method: "GET", url: "/privacy?embed=1&theme=dark" });
+    expect(dark.body).toContain("color-scheme: dark;");
+    const plain = await app.inject({ method: "GET", url: "/privacy" });
+    expect(plain.body).toContain("<body>");
+    await app.close();
+  });
+
   it("publish child safety standards with a contact", () => {
     const html = childSafetyPage("help@meetbry.com");
     expect(html).toContain("child sexual abuse and exploitation");

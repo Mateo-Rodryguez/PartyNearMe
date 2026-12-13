@@ -1,5 +1,10 @@
 package com.partynearme.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -67,6 +73,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -91,6 +102,7 @@ import com.partynearme.ui.screens.FeedState
 import com.partynearme.ui.screens.FeedbackScreen
 import com.partynearme.ui.screens.GuestListScreen
 import com.partynearme.ui.screens.InboxScreen
+import com.partynearme.ui.screens.LegalScreen
 import com.partynearme.ui.screens.InboxState
 import com.partynearme.ui.screens.InviteScreen
 import com.partynearme.ui.screens.MeScreen
@@ -112,6 +124,8 @@ import com.partynearme.ui.screens.SearchScreen
 import com.partynearme.ui.screens.SettingsScreen
 import com.partynearme.ui.screens.SignInScreen
 import com.partynearme.ui.screens.UserScreen
+import com.partynearme.ui.screens.WalkthroughOverlay
+import com.partynearme.ui.screens.WalkthroughStep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -140,6 +154,45 @@ class Ui(
 
     /** Shows the "would you recommend us?" card on Home (see RecommendCard). */
     var askRecommend by mutableStateOf(false)
+
+    /** The walkthrough card on show, or null. */
+    var walkthrough by mutableStateOf<WalkthroughStep?>(null)
+        private set
+
+    /** Starts the walkthrough: on first run, or again from settings ([replay]). */
+    fun startWalkthrough(replay: Boolean) {
+        track("walkthrough_shown", "replay" to replay)
+        showWalkthrough(WalkthroughStep.entries.first())
+    }
+
+    fun nextWalkthroughStep() {
+        val step = walkthrough ?: return
+        val next = WalkthroughStep.entries.getOrNull(step.ordinal + 1)
+        if (next != null) {
+            showWalkthrough(next)
+        } else {
+            track("walkthrough_completed")
+            endWalkthrough()
+        }
+    }
+
+    fun skipWalkthrough() {
+        val step = walkthrough ?: return
+        track("walkthrough_skipped", "step" to step.key, "step_number" to step.ordinal + 1)
+        endWalkthrough()
+    }
+
+    private fun showWalkthrough(step: WalkthroughStep) {
+        walkthrough = step
+        // Select, not re-select: tapping the current tab again would clear what's open on it.
+        if (nav.tab != step.tab) nav.select(step.tab)
+    }
+
+    private fun endWalkthrough() {
+        walkthrough = null
+        app.preferences.update { it.copy(walkthroughDone = true) }
+        if (nav.tab != Tab.Feed) nav.select(Tab.Feed)
+    }
 }
 
 /** The phone-only choices, for screens that draw differently because of them (units, like counts). */
@@ -171,7 +224,16 @@ private fun AppContent(app: PartyNearMe, platform: Platform, navigator: Navigato
         val userId = session?.userId
         if (userId == null) {
             LaunchedEffect(Unit) { navigator.reset(); app.analytics.screen("sign_in") }
-            SignInScreen(app, platform)
+            // The privacy policy and terms open over sign-in, which keeps what was typed.
+            val legal = navigator.top as? Route.Legal
+            LaunchedEffect(legal) { if (legal != null) app.analytics.screen(screenName(legal, navigator.tab)) }
+            Box {
+                SignInScreen(app, platform, navigator)
+                if (legal != null) {
+                    LegalScreen(app, platform, legal.page, onBack = { navigator.back() },
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars))
+                }
+            }
         } else {
             key(userId) { SignedIn(app, platform, navigator, userId) }
         }
@@ -228,6 +290,10 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
     val ui = remember(location) {
         Ui(app, nav, userId, location, platform, scope) { text -> scope.launch { snackbar.showSnackbar(text) } }
     }
+    // New here (or new to the walkthrough since an update): a quick tour of the map, RSVPs and chat.
+    LaunchedEffect(userId) {
+        if (!app.preferences.current.walkthroughDone) ui.startWalkthrough(replay = false)
+    }
     LaunchedEffect(userId) {
         val day = today()
         app.preferences.update { it.activeOn(day) }
@@ -265,7 +331,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { TabBar(nav, unread) },
+        bottomBar = { TabBar(nav, unread, highlight = ui.walkthrough?.highlight) },
         // The status and navigation bars, plus a camera cutout when the phone is on its side.
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
     ) { padding ->
@@ -294,6 +360,7 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                 is Route.Insights -> InsightsScreen(ui, route.eventId)
                 Route.Feedback -> FeedbackScreen(ui)
                 Route.Safety -> SafetyScreen(ui)
+                is Route.Legal -> LegalScreen(app, platform, route.page, onBack = { nav.back() })
                 null -> when (nav.tab) {
                     Tab.Feed -> FeedScreen(ui, feed, nearby)
                     Tab.Nearby -> NearbyScreen(ui, nearby)
@@ -302,13 +369,16 @@ private fun Main(app: PartyNearMe, platform: Platform, nav: Navigator, userId: S
                     Tab.Me -> MeScreen(ui)
                 }
             }
+            ui.walkthrough?.let { step ->
+                WalkthroughOverlay(step, onNext = ui::nextWalkthroughStep, onSkip = ui::skipWalkthrough)
+            }
         }
     }
 }
 
 /** The tab bar: outlined icons that fill in when chosen, and a gradient "+" in the middle, TikTok style. */
 @Composable
-private fun TabBar(nav: Navigator, unread: Int) {
+private fun TabBar(nav: Navigator, unread: Int, highlight: Tab? = null) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
         Row(
@@ -316,8 +386,8 @@ private fun TabBar(nav: Navigator, unread: Int) {
                 .height(60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabItem(nav, Tab.Feed, Icons.Filled.Home, Icons.Outlined.Home, t("Home"))
-            TabItem(nav, Tab.Nearby, Icons.Filled.Place, Icons.Outlined.Place, t("Nearby"))
+            TabItem(nav, Tab.Feed, Icons.Filled.Home, Icons.Outlined.Home, t("Home"), highlight = highlight)
+            TabItem(nav, Tab.Nearby, Icons.Filled.Place, Icons.Outlined.Place, t("Nearby"), highlight = highlight)
             Box(
                 Modifier.weight(1f).fillMaxHeight().clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -328,12 +398,13 @@ private fun TabBar(nav: Navigator, unread: Int) {
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(width = 48.dp, height = 34.dp).clip(RoundedCornerShape(12.dp)).background(Brand.gradient),
+                    Modifier.size(width = 48.dp, height = 34.dp).walkthroughRing(highlight == Tab.Post, 12.dp)
+                        .clip(RoundedCornerShape(12.dp)).background(Brand.gradient),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Add, t("New post"), tint = Color.White) }
             }
-            TabItem(nav, Tab.Chat, Icons.Filled.Email, Icons.Outlined.Email, t("Messages"), badge = unread)
-            TabItem(nav, Tab.Me, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle, t("Profile"))
+            TabItem(nav, Tab.Chat, Icons.Filled.Email, Icons.Outlined.Email, t("Messages"), badge = unread, highlight = highlight)
+            TabItem(nav, Tab.Me, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle, t("Profile"), highlight = highlight)
         }
     }
 }
@@ -346,6 +417,7 @@ private fun RowScope.TabItem(
     icon: ImageVector,
     label: String,
     badge: Int = 0,
+    highlight: Tab? = null,
 ) {
     val selected = nav.tab == tab
     val color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
@@ -358,7 +430,7 @@ private fun RowScope.TabItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box {
+        Box(Modifier.walkthroughRing(highlight == tab, 14.dp).padding(horizontal = 10.dp, vertical = 4.dp)) {
             Icon(if (selected) selectedIcon else icon, label, Modifier.size(26.dp), tint = color)
             if (badge > 0) {
                 Box(
@@ -375,6 +447,31 @@ private fun RowScope.TabItem(
         }
         Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = color,
             modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/** A softly pulsing gradient ring around the tab the walkthrough is talking about. */
+@Composable
+private fun Modifier.walkthroughRing(on: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier {
+    if (!on) return this
+    val pulse by rememberInfiniteTransition(label = "ring").animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "ring",
+    )
+    val brush = Brand.gradient
+    return drawWithContent {
+        drawContent()
+        val stroke = 2.dp.toPx()
+        drawRoundRect(
+            brush,
+            topLeft = Offset(stroke / 2, stroke / 2),
+            size = Size(size.width - stroke, size.height - stroke),
+            cornerRadius = CornerRadius(corner.toPx()),
+            alpha = pulse,
+            style = Stroke(stroke),
+        )
     }
 }
 

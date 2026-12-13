@@ -27,6 +27,8 @@ data class LocalPrefs(
     val recommendAskedDay: Long = 0,
     /** Parties sorted by date instead of For you (ranked by what this person likes). */
     val partiesSoonest: Boolean = false,
+    /** The first-run walkthrough (map, RSVP, chat) was finished or skipped; it can be replayed from settings. */
+    val walkthroughDone: Boolean = false,
 ) {
     /** Counts [today] as a day the app was used. */
     fun activeOn(today: Long): LocalPrefs = when {
@@ -72,6 +74,7 @@ class Preferences(private val settings: Settings? = null) {
             putInt(ACTIVE_DAYS, next.activeDays)
             putLong(RECOMMEND_ASKED, next.recommendAskedDay)
             putBoolean(PARTIES_SOONEST, next.partiesSoonest)
+            putBoolean(WALKTHROUGH_DONE, next.walkthroughDone)
         }
     }
 
@@ -89,6 +92,7 @@ class Preferences(private val settings: Settings? = null) {
             activeDays = s.getInt(ACTIVE_DAYS, 0),
             recommendAskedDay = s.getLong(RECOMMEND_ASKED, 0),
             partiesSoonest = s.getBoolean(PARTIES_SOONEST, false),
+            walkthroughDone = s.getBoolean(WALKTHROUGH_DONE, false),
         )
     }
 
@@ -103,5 +107,6 @@ class Preferences(private val settings: Settings? = null) {
         const val ACTIVE_DAYS = "pref_active_days"
         const val RECOMMEND_ASKED = "pref_recommend_asked_day"
         const val PARTIES_SOONEST = "pref_parties_soonest"
+        const val WALKTHROUGH_DONE = "pref_walkthrough_done"
     }
 }

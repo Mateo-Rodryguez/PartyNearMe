@@ -15,9 +15,23 @@ const notification = z.object({
   id: z.string(),
   /**
    * feedback_shipped: something the user asked for in Send feedback is in the
-   * app now; founding: a moderator gave them the founding member badge.
+   * app now; founding: a moderator gave them the founding member badge;
+   * report_actioned / report_dismissed: we reviewed something they reported and
+   * took action, or found it within the rules (never saying what the action was).
    */
-  type: z.enum(["like", "comment", "tag", "follow", "rsvp", "request", "reminder", "feedback_shipped", "founding"]),
+  type: z.enum([
+    "like",
+    "comment",
+    "tag",
+    "follow",
+    "rsvp",
+    "request",
+    "reminder",
+    "feedback_shipped",
+    "founding",
+    "report_actioned",
+    "report_dismissed",
+  ]),
   /** Who did it; null for reminders, shipped feedback and the badge, which come from us. */
   actor: person.nullable(),
   post_id: z.guid().nullable(),
@@ -81,6 +95,10 @@ const activity = (tx: Tx, me: string) => tx`
   select 'founding', null, null, null, null, p.founding_member_at
   from public.profiles p
   where p.id = ${me} and p.founding_member_at is not null
+  union all
+  -- "We reviewed your report". The report id goes in comment_id so the id is stable.
+  select 'report_' || r.status, null, null, null, r.id, r.resolved_at
+  from public.my_reviewed_reports() r
 `;
 
 const seenAt = (tx: Tx, me: string) =>

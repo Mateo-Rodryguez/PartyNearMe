@@ -20,6 +20,14 @@ export const page = (title: string, body: string, head = "") => `<!doctype html>
   h2 { margin-top: 2rem; font-size: 1.15rem; }
   a { color: var(--accent); }
   .updated { opacity: .7; }
+  nav.contents { margin: 1.5rem 0; padding: .75rem 1rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  nav.contents h2 { margin: 0 0 .25rem; font-size: 1rem; }
+  nav.contents ol { margin: 0; padding-left: 1.25rem; }
+  h2[id] { scroll-margin-top: 1rem; }
+  /* Inside the apps, which show the title in their own top bar. */
+  html:has(body.embed), body.embed { background: transparent; }
+  body.embed { padding-top: .5rem; }
+  body.embed > h1 { display: none; }
 </style>
 ${head}
 </head>
@@ -32,6 +40,39 @@ ${body}
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 
+/**
+ * Gives each section heading an anchor and lists them at the top, so a long page
+ * can be jumped around on a phone. Headings that already have an id keep it.
+ */
+export function withContents(body: string): string {
+  const used = new Set<string>();
+  const sections: { id: string; title: string }[] = [];
+  const linked = body.replace(/<h2( id="([^"]+)")?>(.*?)<\/h2>/g, (_all, _attr, existing: string | undefined, title: string) => {
+    let id = existing ?? title.toLowerCase().replace(/<[^>]+>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    while (used.has(id)) id += "-2";
+    used.add(id);
+    sections.push({ id, title });
+    return `<h2 id="${id}">${title}</h2>`;
+  });
+  if (sections.length < 4) return linked;
+  const nav = `<nav class="contents" aria-label="Contents"><h2>Contents</h2><ol>${sections
+    .map((section) => `<li><a href="#${section.id}">${section.title}</a></li>`)
+    .join("")}</ol></nav>\n`;
+  const first = linked.indexOf("<h2 id=");
+  return linked.slice(0, first) + nav + linked.slice(first);
+}
+
+/**
+ * The page as the apps show it in their own screen: same text, the title left to the
+ * app's bar, and the app's light or dark look (which can differ from the phone's).
+ */
+export function embedded(html: string, theme?: string): string {
+  const scheme = theme === "dark" || theme === "light" ? theme : "light dark";
+  return html
+    .replace("<body>", '<body class="embed">')
+    .replace("color-scheme: light dark;", `color-scheme: ${scheme};`);
+}
+
 const updated = `<p class="updated">Last updated ${LAST_UPDATED}</p>`;
 
 const contactLine = (email: string | undefined) =>
@@ -41,7 +82,7 @@ const contactLine = (email: string | undefined) =>
 
 export function privacyPage(contactEmail?: string): string {
   const contact = contactLine(contactEmail);
-  return page("Privacy policy", `${updated}
+  return page("Privacy policy", withContents(`${updated}
 <p>Meetbry helps people find parties and events near them, share photos from them and chat.
 This page explains what the app collects, why, who else handles it, and how to delete it.
 Questions: ${contact}.</p>
@@ -114,12 +155,12 @@ or to stop or limit processing, and you can complain to your data protection aut
 
 <h2>Changes</h2>
 <p>If this policy changes in a way that matters, we'll say so in the app before it takes effect.</p>
-`);
+`));
 }
 
 export function termsPage(contactEmail?: string): string {
   const contact = contactLine(contactEmail);
-  return page("Terms of use", `${updated}
+  return page("Terms of use", withContents(`${updated}
 <p>By using Meetbry you agree to these terms. Questions: ${contact}.</p>
 
 <h2>Who can use it</h2>
@@ -150,7 +191,7 @@ Look after yourself and others, and follow local laws, including on alcohol.</p>
 liable for indirect losses or for content posted by users. Nothing here limits rights you have by law as a consumer.</p>
 
 <p>See also the <a href="/privacy">privacy policy</a>.</p>
-`);
+`));
 }
 
 /**
@@ -160,7 +201,7 @@ liable for indirect losses or for content posted by users. Nothing here limits r
  */
 export function childSafetyPage(contactEmail?: string): string {
   const contact = contactLine(contactEmail);
-  return page("Child safety standards", `${updated}
+  return page("Child safety standards", withContents(`${updated}
 <p>Meetbry has zero tolerance for child sexual abuse and exploitation (CSAE), including child sexual abuse
 material (CSAM), grooming, sextortion and any sexualisation of minors. This page sets out our standards and
 what we do about it.</p>
@@ -191,5 +232,5 @@ We cooperate with law enforcement and comply with the child safety laws that app
 If a child is in immediate danger, call your local emergency number first.</p>
 
 <p>See also the <a href="/terms">terms of use</a> and the <a href="/privacy">privacy policy</a>.</p>
-`);
+`));
 }

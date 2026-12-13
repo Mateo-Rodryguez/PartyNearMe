@@ -107,6 +107,8 @@ export function screenOf(path: string, ownId: string | null): string | null {
 		[/^\/moderation$/, 'moderation'],
 		[/^\/feedback$/, 'feedback'],
 		[/^\/safety$/, 'safety'],
+		[/^\/legal\/privacy$/, 'privacy'],
+		[/^\/legal\/terms$/, 'terms'],
 		[/^\/signin$/, 'sign_in']
 	];
 	if (/^\/u\/[^/]+$/.test(p)) return ownId && p === `/u/${ownId}` ? 'my_profile' : 'profile';

@@ -60,6 +60,7 @@ enum Demo {
         case "settings": NavigationStack { SettingsView().routeDestinations() }
         case "feedback": NavigationStack { FeedbackView(kind: .problem).routeDestinations() }
         case "recommend": MainView(me: me, tab: .home, askRecommend: true)
+        case "walkthrough": MainView(me: me, tab: .home)
         case "blocked": NavigationStack { BlockedView().routeDestinations() }
         case "moderation": NavigationStack { ModerationView().routeDestinations() }
         case "moderation_feedback": NavigationStack { ModerationFeedbackView().routeDestinations() }

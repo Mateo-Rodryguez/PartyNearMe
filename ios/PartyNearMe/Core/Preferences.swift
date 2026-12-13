@@ -47,6 +47,8 @@ final class AppPrefs {
     var recommendAskedDay: Int { didSet { defaults.set(recommendAskedDay, forKey: Keys.recommendAsked) } }
     /// Parties sorted by date instead of For you (ranked by what this person likes).
     var partiesSoonest: Bool { didSet { defaults.set(partiesSoonest, forKey: Keys.partiesSoonest) } }
+    /// The first-run walkthrough (finding parties, RSVPs, chat) was finished or skipped; Settings can replay it.
+    var walkthroughDone: Bool { didSet { defaults.set(walkthroughDone, forKey: Keys.walkthroughDone) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -61,6 +63,7 @@ final class AppPrefs {
         activeDays = defaults.integer(forKey: Keys.activeDays)
         recommendAskedDay = defaults.integer(forKey: Keys.recommendAsked)
         partiesSoonest = defaults.bool(forKey: Keys.partiesSoonest)
+        walkthroughDone = defaults.bool(forKey: Keys.walkthroughDone)
     }
 
     /// Today as a day number (days since 1970, UTC).
@@ -96,5 +99,6 @@ final class AppPrefs {
         static let activeDays = "pref_active_days"
         static let recommendAsked = "pref_recommend_asked_day"
         static let partiesSoonest = "pref_parties_soonest"
+        static let walkthroughDone = "pref_walkthrough_done"
     }
 }

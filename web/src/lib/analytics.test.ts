@@ -79,6 +79,7 @@ describe('helpers', () => {
 	it('names screens like the apps', () => {
 		expect(screenOf('/feed', 'me')).toBe('home');
 		expect(screenOf('/u/me', 'me')).toBe('my_profile');
+		expect(screenOf('/legal/privacy', 'me')).toBe('privacy');
 		expect(screenOf('/u/ana', 'me')).toBe('profile');
 		expect(screenOf('/u/ana/followers', 'me')).toBe('followers');
 		expect(screenOf('/e/x/invite', 'me')).toBe('invite');

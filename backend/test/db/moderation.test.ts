@@ -154,6 +154,33 @@ describe("moderator tools", () => {
     ]);
   });
 
+  it("tells each reporter their report was reviewed, without saying what was done", async () => {
+    const author = await ctx.createUser();
+    const alice = await ctx.createUser();
+    const bob = await ctx.createUser();
+    const mod = await ctx.createUser();
+    await makeModerator(mod);
+    const spam = await visiblePost(author);
+    const fine = await visiblePost(author);
+    await report(alice, { target_type: "post", target_id: spam, reason: "Spam" });
+    await report(bob, { target_type: "post", target_id: fine, reason: "Offensive" });
+    const kinds = async (userId: string) => {
+      const res = await ctx.as(userId, { method: "GET", url: "/notifications" });
+      expect(res.statusCode, res.body).toBe(200);
+      return (res.json() as { notifications: { type: string; actor: unknown; comment_text: string | null }[] }).notifications
+        .filter((n) => n.type.startsWith("report_"));
+    };
+    expect(await kinds(alice)).toEqual([]);
+
+    expect((await act(mod, { target_type: "post", target_id: spam, action: "remove" })).statusCode).toBe(204);
+    expect((await act(mod, { target_type: "post", target_id: fine, action: "dismiss" })).statusCode).toBe(204);
+    expect(await kinds(alice)).toEqual([expect.objectContaining({ type: "report_actioned", actor: null, comment_text: null })]);
+    expect(await kinds(bob)).toEqual([expect.objectContaining({ type: "report_dismissed", actor: null, comment_text: null })]);
+    expect(await kinds(author)).toEqual([]);
+    const unread = await ctx.as(alice, { method: "GET", url: "/notifications/unread" });
+    expect(unread.json().unread_count).toBeGreaterThanOrEqual(1);
+  });
+
   it("removes parties and messages, and deletes accounts but not your own", async () => {
     const host = await ctx.createUser();
     const mod = await ctx.createUser();

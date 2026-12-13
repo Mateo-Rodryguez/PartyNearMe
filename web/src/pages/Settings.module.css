@@ -96,3 +96,13 @@
 .delete p {
 	margin: 0;
 }
+button.row {
+	width: 100%;
+	background: none;
+	border: 0;
+	border-bottom: 1px solid var(--outline-variant);
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}

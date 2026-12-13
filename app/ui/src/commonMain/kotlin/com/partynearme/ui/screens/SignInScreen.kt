@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.partynearme.core.PartyNearMe
 import com.partynearme.core.i18n.t
 import com.partynearme.ui.Brand
+import com.partynearme.ui.Navigator
 import com.partynearme.ui.Platform
 import com.partynearme.ui.Wordmark
 import com.partynearme.ui.attempt
@@ -50,7 +51,7 @@ import com.partynearme.ui.userMessage
 import kotlinx.coroutines.launch
 
 @Composable
-fun SignInScreen(app: PartyNearMe, platform: Platform) {
+fun SignInScreen(app: PartyNearMe, platform: Platform, nav: Navigator) {
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     // "Forgot password?": the same screen asks only for the email and sends a reset link.
@@ -206,7 +207,7 @@ fun SignInScreen(app: PartyNearMe, platform: Platform) {
                 }
             }
             Spacer(Modifier.height(24.dp))
-            val legal = rememberLegalLinks(app)
+            val legal = legalLinks(nav)
             Text(
                 t("Meetbry is for people aged 18 and over. By continuing you agree to our Terms and Privacy policy."),
                 style = MaterialTheme.typography.bodySmall,

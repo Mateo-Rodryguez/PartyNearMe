@@ -10,6 +10,7 @@ import { shrink } from '#lib/photos.js';
 import { prefs, type Theme } from '#lib/prefs.js';
 import { session } from '#lib/session.js';
 import { useStore } from '#lib/store.js';
+import { walkthrough } from '#lib/walkthrough.js';
 import { toast } from '#lib/toast.js';
 import { Avatar } from '#lib/ui/Avatar.js';
 import { HEART_MEANING, RelationshipHeart } from '#lib/ui/RelationshipHeart.js';
@@ -402,12 +403,15 @@ export default function Settings() {
 
 					<section>
 						<h2>{t('About')}</h2>
-						<a className={s.row} href="/privacy">
+						<button type="button" className={s.row} onClick={() => walkthrough.start(true)}>
+							{t('Show the app tour')}
+						</button>
+						<Link className={s.row} to="/legal/privacy">
 							{t('Privacy policy')}
-						</a>
-						<a className={s.row} href="/terms">
+						</Link>
+						<Link className={s.row} to="/legal/terms">
 							{t('Terms')}
-						</a>
+						</Link>
 					</section>
 
 					<section className={s.account}>

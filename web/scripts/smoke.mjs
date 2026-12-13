@@ -239,6 +239,8 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 			}
 		})
 	);
+	// Only the English run goes through the first-run walkthrough; the Spanish run checks other pages.
+	if (spanish) await context.addInitScript(() => localStorage.setItem('pnm.walkthrough', 'done'));
 	const page = await context.newPage();
 	// WebKit reports a request cut short by leaving the page (an analytics flush, a page still
 	// loading) as failing "due to access control checks". Each page's content is checked, so
@@ -328,6 +330,15 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.getByText('Find parties near you').waitFor();
 	await page.screenshot({ path: `${out}/setup-location-${scheme}.png` });
 	await page.getByRole('button', { name: 'Not now' }).click();
+	// The first-run walkthrough: four cards, each on the page it talks about, ending on Home.
+	await page.getByText('1 of 4').waitFor();
+	await page.waitForURL(/\/nearby$/);
+	await page.waitForTimeout(500); // Lets the card finish sliding in.
+	await page.screenshot({ path: `${out}/walkthrough-${scheme}.png` });
+	for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+	await page.waitForURL(/\/feed$/);
+	await page.getByRole('button', { name: "Let's go" }).click();
+	await page.getByRole('dialog').waitFor({ state: 'detached' });
 	await page.getByText('What a night').first().waitFor();
 
 	// Someone who knows the app gets asked if they'd recommend it.
@@ -489,7 +500,7 @@ server.close();
 
 // Usage stats went out like the apps', and never with anything personal.
 const names = new Set(events.map((e) => e.event));
-for (const name of ['$screen', 'auth_succeeded', 'account_created', 'onboarding_completed', 'post_liked', 'rsvp_changed', 'feedback_sent', 'post_created']) {
+for (const name of ['$screen', 'auth_succeeded', 'account_created', 'onboarding_completed', 'walkthrough_shown', 'walkthrough_completed', 'post_liked', 'rsvp_changed', 'feedback_sent', 'post_created']) {
 	if (!names.has(name)) errors.push(`Usage stats: no ${name} event was sent`);
 }
 for (const e of events) {

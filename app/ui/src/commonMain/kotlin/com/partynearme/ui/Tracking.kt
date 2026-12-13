@@ -36,6 +36,7 @@ fun screenName(route: Route?, tab: Tab): String = when (route) {
     is Route.Insights -> "party_insights"
     Route.Feedback -> "feedback"
     Route.Safety -> "safety"
+    is Route.Legal -> if (route.page == LegalPage.Privacy) "privacy" else "terms"
 }
 
 /** Today as a day number (days since 1970, UTC), for the once-a-day counters in LocalPrefs. */

@@ -40,6 +40,7 @@ struct MainView: View {
                     .routeDestinations()
                 }
             }
+            .walkthroughOverlay()
             .tabItem { Label(t("Home"), systemImage: tab == .home ? "house.fill" : "house") }
             .tag(Tab.home)
 
@@ -50,6 +51,7 @@ struct MainView: View {
                         .routeDestinations()
                 }
             }
+            .walkthroughOverlay()
             .tabItem { Label(t("Nearby"), systemImage: tab == .nearby ? "mappin.circle.fill" : "mappin.circle") }
             .tag(Tab.nearby)
 
@@ -67,6 +69,7 @@ struct MainView: View {
             .tag(Tab.post)
 
             NavigationStack(path: $messagesPath) { InboxView().analyticsScreen("inbox").routeDestinations() }
+                .walkthroughOverlay()
                 .tabItem { Label(t("Messages"), systemImage: tab == .messages ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right") }
                 .badge(app.unreadChats)
                 .tag(Tab.messages)
@@ -77,6 +80,10 @@ struct MainView: View {
         }
         .sensoryFeedback(.selection, trigger: tab)
         .overlay(alignment: .bottom) { ToastView() }
+        // Each walkthrough card shows the tab it talks about.
+        .onChange(of: app.walkthrough.step) { _, step in
+            if let step { tab = step.tab } else if tab != .profile { tab = .home }
+        }
         .onAppear {
             if forceRecommend { app.askRecommend = true }
             if feed == nil { feed = FeedModel(app: app) }
@@ -95,6 +102,12 @@ struct MainView: View {
         }
         .task {
             app.analytics.capture("app_opened", ["first_run": firstRun])
+            // New here (or new to the walkthrough since an update): a quick tour of finding parties, RSVPs and chat.
+            app.walkthrough.analytics = app.analytics
+            let demoTour = app.demoScreen == "walkthrough"
+            if demoTour || (app.demoScreen == nil && !AppPrefs.shared.walkthroughDone) {
+                app.walkthrough.start(replay: false)
+            }
             // Asked once someone knows the app: closing it, answering it or ignoring it all wait another 90 days.
             let prefs = AppPrefs.shared
             let today = AppPrefs.today()
@@ -215,4 +228,23 @@ enum PostTabIcon {
         }
         return image.withRenderingMode(.alwaysOriginal)
     }()
+}
+
+extension View {
+    /// The walkthrough card, when one is on show, over this tab's screen (above the tab bar).
+    func walkthroughOverlay() -> some View { modifier(WalkthroughOverlay()) }
+}
+
+private struct WalkthroughOverlay: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if let step = app.walkthrough.step {
+                WalkthroughCard(step: step, next: app.walkthrough.next, skip: app.walkthrough.skip)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: app.walkthrough.step == nil)
+    }
 }

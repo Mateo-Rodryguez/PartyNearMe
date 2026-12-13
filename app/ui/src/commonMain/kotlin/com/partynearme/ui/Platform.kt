@@ -1,10 +1,13 @@
 package com.partynearme.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import com.partynearme.core.model.LatLng
 
 /** A photo ready to upload: already shrunk and re-encoded by the platform. */
 class PickedPhoto(val bytes: ByteArray, val contentType: String)
+
+enum class WebPageState { Loading, Loaded, Failed }
 
 fun interface LocationProvider {
     /** Asks for permission if needed; null when the user says no or there is no fix. */
@@ -48,6 +51,15 @@ interface Platform {
 
     /** Switches the app's language (null: the phone's); the screens start again in it. */
     fun setLanguage(code: String?) {}
+
+    /**
+     * Shows a web page inside the app (the privacy policy and terms). [onState] reports
+     * loading, loaded or failed. Platforms without a web view show nothing and report failed.
+     */
+    @Composable
+    fun WebPage(url: String, modifier: Modifier, onState: (WebPageState) -> Unit) {
+        androidx.compose.runtime.LaunchedEffect(url) { onState(WebPageState.Failed) }
+    }
 
     /** The platform name the server expects with a push token: "android" or "ios". */
     val pushPlatform: String

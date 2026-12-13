@@ -26,6 +26,8 @@ enum Route: Hashable {
     case moderationFeedback
     case feedback
     case safety
+    /// The privacy policy or terms, read inside the app.
+    case legal(LegalPage)
 
     /// The name the screen is counted under in analytics. Part of the event contract
     /// shared with Android (docs/analytics.md): never rename one, add a new name instead.
@@ -50,6 +52,7 @@ enum Route: Hashable {
         case .moderationFeedback: return "moderation_feedback"
         case .feedback: return "feedback"
         case .safety: return "safety"
+        case .legal(let page): return page.rawValue
         }
     }
 }
@@ -113,6 +116,7 @@ private func destination(_ route: Route) -> some View {
     case .moderationFeedback: ModerationFeedbackView()
     case .feedback: FeedbackView()
     case .safety: SafetyView()
+    case .legal(let page): LegalView(page: page)
     }
 }
 
@@ -170,7 +174,7 @@ extension View {
                     Task {
                         do {
                             try await app.api.report(reported.0, id: reported.1, reason: reason)
-                            app.show(t("Thanks, we'll review it"))
+                            app.show(t("Thanks. We'll review it and let you know."))
                         } catch {
                             app.show(error.userMessage)
                         }

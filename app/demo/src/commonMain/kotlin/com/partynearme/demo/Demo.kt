@@ -41,6 +41,8 @@ object Demo {
                 respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
             },
         )
+        // The first-run walkthrough only shows on its own screenshot.
+        core.preferences.update { it.copy(walkthroughDone = screen != "walkthrough") }
         val nav = Navigator()
         when (screen) {
             "nearby" -> nav.select(Tab.Nearby)

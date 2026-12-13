@@ -43,7 +43,7 @@ export function ReportSheet({ open, onClose, target, targetId }: { open: boolean
 		setBusy(true);
 		try {
 			await api.report(target, targetId, reason);
-			toast.show(t("Thanks, we'll review it"));
+			toast.show(t("Thanks. We'll review it and let you know."));
 			onClose();
 		} catch (e) {
 			toast.show(e instanceof Error ? e.message : t("Couldn't send that"));
