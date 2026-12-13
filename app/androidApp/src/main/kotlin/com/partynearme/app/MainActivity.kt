@@ -9,7 +9,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.partynearme.ui.App
+import com.partynearme.ui.ExitConfirmDialog
+import com.partynearme.ui.PartyTheme
 import com.partynearme.ui.isAppNight
 import com.partynearme.ui.Route
 import com.partynearme.ui.Tab
@@ -47,8 +53,27 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
+            // Back walks back through screens and tabs. Once it would close the app, it asks
+            // first, so a stray swipe on Home doesn't throw you out.
+            var askExit by remember { mutableStateOf(false) }
             BackHandler(enabled = nav.canGoBack) { nav.back() }
+            BackHandler(enabled = !nav.canGoBack) {
+                askExit = true
+                core.analytics.track("exit_prompt_shown")
+            }
             App(core, platform, nav)
+            if (askExit) {
+                PartyTheme(night = dark) {
+                    ExitConfirmDialog(
+                        onExit = {
+                            askExit = false
+                            core.analytics.track("exit_confirmed")
+                            finish()
+                        },
+                        onStay = { askExit = false },
+                    )
+                }
+            }
         }
     }
 

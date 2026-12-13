@@ -72,6 +72,8 @@ add a new name instead, or the history splits.
 | `notification_opened` | `type` | a push notification was tapped |
 | `push_permission` | `granted` | the answer to the system "allow notifications?" question, asked once (iPhone only for now) |
 | `signed_out` | | |
+| `exit_prompt_shown` | | Back on Home asked "Do you want to exit the app?" (Android only) |
+| `exit_confirmed` | | they chose Exit; shown minus confirmed is how often it saved a stray Back |
 | `account_deleted` | | the strongest "didn't like it" there is |
 
 ### Getting started (the activation funnel)
