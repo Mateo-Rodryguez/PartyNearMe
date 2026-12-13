@@ -86,6 +86,25 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-configuration-cache :androidApp:bundleRelease
 
+      # Play reads crash symbols from inside the bundle. Fail here, not in Play Console,
+      # if either the native symbol tables or the R8 mapping file went missing.
+      - name: Check the bundle carries debug symbols and the R8 mapping
+        run: |
+          aab=$(ls androidApp/build/outputs/bundle/release/*.aab)
+          contents=$(unzip -Z1 "$aab")
+          symbols=$(printf '%s\n' "$contents" | grep '^BUNDLE-METADATA/com.android.tools.build.debugsymbols/' || true)
+          if [ -z "$symbols" ]; then
+            echo "::error::The bundle has no native debug symbols, so Play will warn about them again."
+            exit 1
+          fi
+          if ! printf '%s\n' "$contents" | grep -q '^BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map$'; then
+            echo "::error::The bundle has no R8 mapping file, so Play cannot deobfuscate crashes."
+            exit 1
+          fi
+          echo "Native debug symbols in the bundle:"
+          printf '%s\n' "$symbols"
+          echo "R8 mapping: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+
       - name: Remove the upload key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks"
