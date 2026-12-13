@@ -79,12 +79,39 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 is not set, so the bundle is unsigned and Play will not accept it."
           fi
 
+      # AGP uses the NDK's tools to pull symbol tables out of library native code. Without
+      # the exact version it builds the bundle anyway, silently leaving the symbols out.
+      - name: Install the NDK (for native debug symbols)
+        run: |
+          ndk=$(sed -n 's/^ndk = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          echo "Installing NDK $ndk"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+
       - name: Build the release bundle
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-configuration-cache :androidApp:bundleRelease
+
+      # Play reads crash symbols from inside the bundle. Fail here, not in Play Console,
+      # if either the native symbol tables or the R8 mapping file went missing.
+      - name: Check the bundle carries debug symbols and the R8 mapping
+        run: |
+          aab=$(ls androidApp/build/outputs/bundle/release/*.aab)
+          contents=$(unzip -Z1 "$aab")
+          symbols=$(printf '%s\n' "$contents" | grep '^BUNDLE-METADATA/com.android.tools.build.debugsymbols/' || true)
+          if [ -z "$symbols" ]; then
+            echo "::error::The bundle has no native debug symbols, so Play will warn about them again."
+            exit 1
+          fi
+          if ! printf '%s\n' "$contents" | grep -q '^BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map$'; then
+            echo "::error::The bundle has no R8 mapping file, so Play cannot deobfuscate crashes."
+            exit 1
+          fi
+          echo "Native debug symbols in the bundle:"
+          printf '%s\n' "$symbols"
+          echo "R8 mapping: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
 
       - name: Remove the upload key
         if: always()

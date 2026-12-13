@@ -38,6 +38,8 @@ val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { f
 android {
     namespace = "com.partynearme.app"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    // Needed for the release bundle's native debug symbols (see the release build type).
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         // Permanent once the app is on Google Play.
@@ -72,6 +74,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The bundle carries native code from libraries (MapLibre maps, Sentry's crash
+            // handler). This puts their symbol tables into the .aab
+            // (BUNDLE-METADATA/com.android.tools.build.debugsymbols), so Google Play can show
+            // function names in native crashes and ANRs without a separate upload. Symbol
+            // tables rather than full debug info keep the bundle small; prebuilt library
+            // code has little more to give anyway. The R8 mapping file goes into the bundle
+            // the same way on its own (com.android.tools.build.obfuscation/proguard.map).
+            ndk.debugSymbolLevel = "SYMBOL_TABLE"
         }
         // Crashes from debug builds (CI, the emulator, test APKs) are kept apart in Sentry.
         getByName("debug") { manifestPlaceholders["sentryEnvironment"] = "debug" }
