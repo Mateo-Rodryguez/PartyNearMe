@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The only folder shared with other apps: where the camera app saves a new photo. -->
+<!-- The only folders shared with other apps: where the camera app saves a new photo,
+     and the party story picture or poster the host hands to the share sheet. -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="share" path="share/" />
 </paths>

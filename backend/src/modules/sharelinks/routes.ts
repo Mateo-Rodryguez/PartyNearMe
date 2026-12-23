@@ -9,11 +9,13 @@ import { shareCsp } from "../web/share.js";
 /**
  * Party share links: meetbry.com/i/<token>.
  *
- * People without an account see only what a flyer on a lamppost would show:
- * the title, time, cover, the host's name and picture, the rough area (about a
- * kilometre) and how many are going. Never who is going, never the venue or
- * the exact spot, never the host's profile or other parties. A private party's
- * description is left out too, since hosts sometimes write the address there.
+ * People without an account see what a flyer on a lamppost would show: the
+ * title, time, cover, the host's name and picture, the rough area (about a
+ * kilometre) and how many are going. A public party's flyer also has the venue
+ * and exact spot, so guests can get directions without signing in (Mateo,
+ * 2026-12-23); anyone signed in can see them anyway. A private party's never
+ * does, and its description is left out too, since hosts sometimes write the
+ * address there. Never who is going, the host's profile or other parties.
  * See docs/security.md.
  */
 
@@ -33,6 +35,8 @@ export const inviteFlyer = z.object({
   host: z.object({ name: z.string(), avatar_url: z.string().nullable() }),
   /** Rounded to two decimals (about a kilometre): the area, not the door. */
   area: z.object({ lat: z.number(), lng: z.number() }),
+  /** Where it is, for directions: public parties only, null for private ones. */
+  place: z.object({ venue_name: z.string().nullable(), lat: z.number(), lng: z.number() }).nullable(),
   going_count: z.number().int(),
 });
 
@@ -56,6 +60,10 @@ export const publicShareLinkRoutes: FastifyPluginAsyncZod<{ db: Db; mediaBaseUrl
              json_build_object(
                'lat', round(extensions.st_y(e.location::extensions.geometry)::numeric, 2)::float8,
                'lng', round(extensions.st_x(e.location::extensions.geometry)::numeric, 2)::float8) as area,
+             case when e.is_private then null else json_build_object(
+               'venue_name', e.venue_name,
+               'lat', extensions.st_y(e.location::extensions.geometry),
+               'lng', extensions.st_x(e.location::extensions.geometry)) end as place,
              (select count(*)::int from public.rsvps r where r.event_id = e.id and r.status = 'going') as going_count
       from public.events e join public.profiles p on p.id = e.organiser_id
       where e.share_token = ${token} and e.status in ('published', 'cancelled')

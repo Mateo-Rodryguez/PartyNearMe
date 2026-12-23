@@ -22,6 +22,8 @@ import NotFound from './pages/NotFound.js';
 import Notifications from './pages/Notifications.js';
 import PeopleList from './pages/PeopleList.js';
 import PostPage from './pages/PostPage.js';
+import Poster from './pages/Poster.js';
+import HostGuide from './pages/HostGuide.js';
 import Profile from './pages/Profile.js';
 import Root from './pages/Root.js';
 import Saved from './pages/Saved.js';
@@ -63,6 +65,10 @@ export const router = createBrowserRouter([
 			// Party share links, open to people without an account (docs/security.md).
 			{ path: '/i/:token', element: <ShareLink /> },
 			{ path: '/safety', element: <Safety /> },
+			// For hosts: how to get guests to a party. Public, so it can be sent to anyone.
+			{ path: '/hosts', element: <HostGuide /> },
+			// A printable poster with the party's QR code, without the tab bar.
+			{ path: '/e/:id/poster', element: <Keyed page={Poster} /> },
 			// The privacy policy and terms, read inside the app (meetbry.com/privacy is the public address).
 			{ path: '/legal/:page', element: <Legal /> },
 			{

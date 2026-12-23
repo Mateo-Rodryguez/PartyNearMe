@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,6 +47,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.partynearme.core.model.LatLng
 import com.partynearme.ui.LocationProvider
+import com.partynearme.ui.PartyCard
 import com.partynearme.ui.PickedPhoto
 import com.partynearme.ui.Platform
 import java.io.ByteArrayOutputStream
@@ -171,6 +174,60 @@ class AndroidPlatform(private val context: Context) : Platform {
         val chooser = Intent.createChooser(send, null)
         if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
+    }
+
+    /**
+     * A geo: link, which every navigation app (Google Maps, Waze, others) answers to,
+     * so the phone opens the person's usual one or asks which. The web's maps link
+     * if none is installed.
+     */
+    override fun openDirections(lat: Double, lng: Double, label: String?) {
+        val name = label?.takeIf { it.isNotBlank() }?.let { "(${Uri.encode(it)})" }.orEmpty()
+        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng$name"))
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lng"))
+        for (intent in listOf(geo, web)) {
+            if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(intent)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Try the next one.
+            }
+        }
+    }
+
+    override fun copyText(text: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("Meetbry", text))
+    }
+
+    /** Draws the card (see [PartyCards]) into a private file and offers it to the share sheet. */
+    override suspend fun shareCard(card: PartyCard): Boolean {
+        val file = withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "share").apply { mkdirs() }
+            val cover = PartyCards.loadCover(card.coverUrl)
+            try {
+                when (card.kind) {
+                    PartyCard.Kind.Story -> PartyCards.story(card, cover, dir)
+                    PartyCard.Kind.Poster -> PartyCards.poster(card, cover, qrCode(card.link), dir)
+                }
+            } finally {
+                cover?.recycle()
+            }
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(if (card.kind == PartyCard.Kind.Story) "image/png" else "application/pdf")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val chooser = Intent.createChooser(send, null)
+        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(chooser)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     override fun qrCode(text: String): List<BooleanArray> {

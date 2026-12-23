@@ -275,12 +275,8 @@ struct EventView: View {
             .frame(height: 180)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(alignment: .bottomTrailing) {
-                Button {
-                    let item = MKMapItem(placemark: MKPlacemark(coordinate: place))
-                    item.name = event.venueName ?? event.title
-                    item.openInMaps()
-                } label: {
-                    Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                DirectionsMenu(lat: event.lat, lng: event.lng, name: event.venueName ?? event.title) {
+                    Label(t("Get directions"), systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                         .font(.footnote.weight(.bold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)

@@ -104,6 +104,7 @@ describe("party share links (/i/<token>)", () => {
       title: "House party",
       description: null,
       is_private: true,
+      place: null,
       host: { name: "Alice" },
       area: { lat: 51.54, lng: -0.12 },
       going_count: 1,
@@ -122,14 +123,15 @@ describe("party share links (/i/<token>)", () => {
     expect(page.body).not.toContain("Hidden Street");
   });
 
-  it("shows a public party's description, still without the venue", async () => {
+  it("shows a public party's description and where it is, for directions", async () => {
     const alice = await ctx.createUser();
     const id = await party(alice);
     await ctx.db`update public.events set description = 'Bring friends' where id = ${id}`;
     const [row] = await ctx.db<{ share_token: string }[]>`select share_token from public.events where id = ${id}`;
     const flyer = (await get(`/public/invites/${row?.share_token}`)).json();
     expect(flyer.description).toBe("Bring friends");
-    expect(JSON.stringify(flyer)).not.toContain("Skyline Bar");
+    expect(flyer.place).toEqual({ venue_name: "Skyline Bar", lat: 51.5, lng: -0.1 });
+    expect((await get(`/i/${row?.share_token}`)).body).toContain("Skyline Bar");
   });
 
   it("stops working once the host turns the link off or makes a new one", async () => {

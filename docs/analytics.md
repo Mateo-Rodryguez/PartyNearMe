@@ -103,6 +103,8 @@ Captured by the screen, because they carry useful detail:
 | `comment_posted` | |
 | `invites_sent` | `sent`, `skipped` |
 | `link_shared` | `kind` (`party`/`post`) |
+| `directions_opened` | `app` (`apple`/`google`/`waze`; Android: `picker`, the phone's own app chooser) |
+| `host_material_made` | `kind` (`story`/`poster`), `action` (`shared`/`downloaded`/`printed`) |
 
 Captured automatically from a successful API call (`Analytics.ACTIONS` on
 Android, `Analytics.actions` on iPhone), so every screen that does them is

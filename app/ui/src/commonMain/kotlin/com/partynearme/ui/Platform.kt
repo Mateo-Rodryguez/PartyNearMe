@@ -14,6 +14,29 @@ fun interface LocationProvider {
     suspend fun current(): LatLng?
 }
 
+/**
+ * A party drawn as a picture for the host to share: a story picture (1080×1920
+ * PNG, for Instagram and friends) or a printable A4 poster (PDF) with a big QR
+ * code. The texts come translated, so the platform only draws them.
+ */
+class PartyCard(
+    val kind: Kind,
+    val title: String,
+    val time: String,
+    val host: String,
+    val coverUrl: String?,
+    /** The invite link, which the poster's QR code opens. */
+    val link: String,
+    /** Above the title on the poster: "You're invited" or "Private party". */
+    val overline: String,
+    /** "Tap the link to RSVP" on the story; "Scan to RSVP" on the poster. */
+    val callToAction: String,
+    /** Under the poster's call to action: "Point your phone camera at the code. No app needed." */
+    val hint: String,
+) {
+    enum class Kind { Story, Poster }
+}
+
 /** What each phone OS supplies to the shared screens. */
 interface Platform {
     /** Returns a function that opens the photo picker. */
@@ -42,6 +65,18 @@ interface Platform {
 
     /** Opens the phone's share sheet with [text] and a link. */
     fun share(text: String, url: String) {}
+
+    /**
+     * Opens a party's spot for directions in the navigation app the person picks
+     * (Google Maps, Waze, Apple Maps...). [label] is the venue's name, if any.
+     */
+    fun openDirections(lat: Double, lng: Double, label: String?) {}
+
+    /** Puts [text] on the clipboard, such as the invite link for a story's Link sticker. */
+    fun copyText(text: String) {}
+
+    /** Draws [card] and opens the share sheet with it. False where the platform can't. */
+    suspend fun shareCard(card: PartyCard): Boolean = false
 
     /** The modules of a QR code for [text] (rows of dark or light), or null where the platform can't make one. */
     fun qrCode(text: String): List<BooleanArray>? = null

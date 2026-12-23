@@ -237,6 +237,17 @@ fun EventScreen(ui: Ui, id: String) {
                         distance(e.distanceM, LocalAppPrefs.current.miles).ifEmpty { null }
                     },
                 )
+                if (!e.detailsHidden && e.status == "published") {
+                    SecondaryButton(
+                        t("Get directions"),
+                        {
+                            ui.platform.openDirections(e.lat, e.lng, e.venueName)
+                            ui.track("directions_opened", "app" to "picker")
+                        },
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        icon = PartyIcons.Directions,
+                    )
+                }
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                         .clickable { ui.nav.open(Route.User(e.organiser.id)) }.padding(vertical = 8.dp),

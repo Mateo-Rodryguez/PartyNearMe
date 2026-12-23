@@ -58,8 +58,11 @@ const post = {
 const token = '0123456789abcdef0123456789abcdef';
 const flyer = {
 	title: 'House party', description: null, starts_at: soon, ends_at: null, status: 'published', is_private: true, cover_url: photo('#7c3aed'),
-	interest_id: null, ticket_url: null, host: { name: 'Ana', avatar_url: null }, area: { lat: 51.5, lng: -0.12 }, going_count: 12
+	interest_id: null, ticket_url: null, host: { name: 'Ana', avatar_url: null }, area: { lat: 51.5, lng: -0.12 }, place: null, going_count: 12
 };
+// A public party's link also shows where it is, for directions without an account.
+const publicToken = 'a'.repeat(32);
+const publicFlyer = { ...flyer, title: 'Rooftop Sunset Session', is_private: false, place: { venue_name: 'Skyline Bar', lat: 51.5, lng: -0.12 } };
 const hosted = { ...party, id: '88888888-8888-4888-8888-888888888888', organiser: me, is_private: true, share_token: token };
 const routes = [
 	// Before /feed, which would match these too.
@@ -72,6 +75,7 @@ const routes = [
 	[/\/moderation\/feedback$/, { items: [
 		{ id: 'f1', kind: 'idea', body: 'Let me filter parties by music', status: 'received', helpful: false, note: null, created_at: soon, platform: 'ios', app_version: '1.0', screen: 'feedback', sender: { ...ana, founding_member: false } }
 	] }],
+	[/^\/public\/invites\/a{32}$/, publicFlyer],
 	[/^\/public\/invites\//, flyer],
 	[/^\/invites\//, { event_id: party.id }],
 	[/\/events\/8{8}-8{4}-4888-8888-8{12}\/share-link$/, { share_token: 'fedcba9876543210fedcba9876543210' }],
@@ -290,6 +294,7 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 		await shot('profile', `/u/${ana.id}`, 'Miembro fundador');
 		await shot('settings', '/settings', 'Quién puede escribirte');
 		await shot('safety', '/safety', 'Bloquear corta todos los lazos');
+		await shot('host-guide', '/hosts', 'Consigue invitados para tu fiesta');
 		await page.goto(`${site}/settings`);
 		await page.getByText('Igual que el dispositivo (Español)').waitFor({ state: 'attached' });
 		if ((await page.evaluate(() => document.documentElement.lang)) !== 'es') errors.push('spanish: <html lang> is not es');
@@ -301,9 +306,14 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await shot('landing', '/', 'Meetbry');
 	// A share link opened without an account: the flyer only, never who's going or where.
 	await shot('share-link', `/i/${token}`, 'Ask to join');
+	if (await page.getByText('Get directions').count()) errors.push(`${scheme}: a private party's link offers directions`);
 	// The safety page, open to everyone and linked from share links and Settings.
 	await shot('safety', '/safety', 'Blocking cuts every tie');
-	if (await page.getByText('Skyline Bar').count()) errors.push(`${scheme}: the share link page shows the venue`);
+	await shot('share-link-public', `/i/${publicToken}`, 'Skyline Bar');
+	await page.getByRole('button', { name: 'Get directions' }).click();
+	await page.getByRole('link', { name: /Apple Maps/ }).waitFor();
+	await page.screenshot({ path: `${out}/share-link-directions-${scheme}.png` });
+	await page.getByRole('button', { name: 'Cancel' }).click();
 	// Continue with Google is there from the first frame, not popped in once the server answers.
 	await page.goto(`${site}/signin`);
 	await page
@@ -369,6 +379,12 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	if (atEnd.rsvp > atEnd.tabBar || atEnd.rsvp < atEnd.tabBar - 60) errors.push(`${scheme}: RSVP buttons out of reach at the end of the party page ${JSON.stringify(atEnd)}`);
 	await page.screenshot({ path: `${out}/party-scrolled-${scheme}.png` });
 	await page.evaluate(() => window.scrollTo(0, 0));
+	// Directions: the person picks their own maps app.
+	await page.getByRole('button', { name: 'Get directions' }).click();
+	await page.getByRole('link', { name: /Google Maps/ }).waitFor();
+	await page.getByRole('link', { name: /Waze/ }).waitFor();
+	await page.screenshot({ path: `${out}/party-directions-${scheme}.png` });
+	await page.getByRole('button', { name: 'Cancel' }).click();
 	await page.getByRole('button', { name: 'Going' }).click();
 	await page.getByText('43 people going').waitFor();
 	await page.getByRole('link', { name: 'Invite friends' }).click();
@@ -385,6 +401,21 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.getByRole('button', { name: 'QR code for the door' }).click();
 	await page.getByAltText(`QR code for ${hosted.title}`).waitFor({ timeout: 10_000 });
 	await page.screenshot({ path: `${out}/host-party-qr-${scheme}.png` });
+	// The story picture is drawn in the browser and previewed before sharing.
+	await page.getByRole('button', { name: 'Story picture' }).click();
+	await page.getByAltText(`Story picture for ${hosted.title}`).waitFor({ timeout: 10_000 });
+	await page.screenshot({ path: `${out}/host-story-${scheme}.png` });
+	await page.getByRole('button', { name: 'Done' }).click();
+	// The printable poster with the big QR code, and the guide for hosts.
+	await shot('host-poster', `/e/${hosted.id}/poster`, 'Scan to ask to join');
+	await page.getByAltText(`QR code for ${hosted.title}`).waitFor();
+	// On paper it's exactly one A4 page (297mm is 1123 CSS pixels).
+	await page.emulateMedia({ media: 'print' });
+	const printed = await page.evaluate(() => Math.round(document.querySelector('article')?.getBoundingClientRect().height ?? 0));
+	if (Math.abs(printed - 1123) > 2) errors.push(`${scheme}: the poster prints ${printed}px tall, not one A4 page`);
+	await page.screenshot({ path: `${out}/host-poster-print-${scheme}.png`, fullPage: true });
+	await page.emulateMedia({ media: 'screen' });
+	await shot('host-guide', '/hosts', 'Get guests to your party');
 	await shot('post', `/p/${post.id}`, 'See you there!');
 	// Tagging people on your own post.
 	await shot('own-post', '/p/77777777-7777-4777-8777-777777777777', 'What a night');

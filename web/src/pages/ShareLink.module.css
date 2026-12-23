@@ -64,3 +64,12 @@
 	gap: 4px;
 	color: var(--on-surface-variant);
 }
+.place {
+	display: grid;
+	gap: 8px;
+}
+.place p {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
