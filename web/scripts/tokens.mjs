@@ -40,6 +40,8 @@ ${palette(tokens.day)}
 
 const ts = `// Generated from design/tokens.json by scripts/tokens.mjs. Don't edit by hand.
 export const covers: ReadonlyArray<readonly [string, string]> = ${JSON.stringify(tokens.covers)};
+export const nightGradient: ReadonlyArray<string> = ${JSON.stringify(tokens.night.gradient)};
+export const sunset: ReadonlyArray<string> = ${JSON.stringify(tokens.night.sunset)};
 `;
 
 writeFileSync(new URL("src/lib/tokens.css", root), css);

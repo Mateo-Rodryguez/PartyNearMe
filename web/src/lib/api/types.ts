@@ -419,7 +419,7 @@ export interface FeedbackItem extends MyFeedback {
 
 export type ModerationAction = 'remove' | 'restore' | 'dismiss' | 'remove_picture' | 'delete_account';
 
-/** What a share link shows anyone, signed in or not: a flyer, never the guests or the exact place. */
+/** What a share link shows anyone, signed in or not: a flyer, never the guests; the place only for public parties. */
 export interface InviteFlyer {
 	title: string;
 	description: string | null;
@@ -433,5 +433,7 @@ export interface InviteFlyer {
 	host: { name: string; avatar_url: string | null };
 	/** Rounded to about a kilometre. */
 	area: { lat: number; lng: number };
+	/** Where it is, for directions: public parties only. */
+	place: { venue_name: string | null; lat: number; lng: number } | null;
 	going_count: number;
 }

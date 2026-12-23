@@ -9,7 +9,7 @@ export type InviteFlyer = z.infer<typeof inviteFlyer>;
 export function invitePage(f: InviteFlyer, url: string): string {
   const cancelled = f.status === "cancelled";
   const going = f.going_count === 1 ? "1 person going" : `${f.going_count} people going`;
-  const details = [when(f.starts_at), f.is_private ? "Private party" : null].filter(Boolean).join(" · ");
+  const details = [when(f.starts_at), f.is_private ? "Private party" : f.place?.venue_name].filter(Boolean).join(" · ");
   return sharePage({
     title: f.title,
     description: cancelled ? `Cancelled · ${details}` : `${details} · ${going} · Hosted by ${f.host.name}`,
@@ -22,7 +22,7 @@ export function invitePage(f: InviteFlyer, url: string): string {
 <p>${escapeHtml(details)} (UK time)</p>
 <p class="muted">Hosted by ${escapeHtml(f.host.name)} · ${escapeHtml(going)}</p>
 ${f.description ? `<p>${escapeHtml(shorten(f.description, 300))}</p>` : ""}
-<p class="muted">${f.is_private ? "The host shares where it is with the guests they approve." : "Sign in on Meetbry to see where it is."} Nobody's guest list is shown here.</p>`,
+<p class="muted">${f.is_private ? "The host shares where it is with the guests they approve." : "Open it on Meetbry for directions."} Nobody's guest list is shown here.</p>`,
   });
 }
 

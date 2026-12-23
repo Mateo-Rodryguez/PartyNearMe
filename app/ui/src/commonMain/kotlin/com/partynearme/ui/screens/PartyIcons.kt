@@ -71,6 +71,24 @@ object PartyIcons {
         )
     }
 
+    /** A turn sign, for directions to a party. */
+    val Directions: ImageVector by lazy {
+        icon(
+            "Directions",
+            "M21.71,11.29l-9,-9a1,1 0,0 0,-1.41 0l-9,9a1,1 0,0 0,0 1.41l9,9a1,1 0,0 0,1.41 0l9,-9a1,1 0,0 0,0 -1.41z" +
+                "M14,14.5V12h-4v3H8v-4c0,-0.55 0.45,-1 1,-1h5V7.5l3.5,3.5 -3.5,3.5z",
+        )
+    }
+
+    /** A printer, for the party poster. */
+    val Print: ImageVector by lazy {
+        icon(
+            "Print",
+            "M19,8H5c-1.66,0 -3,1.34 -3,3v6h4v4h12v-4h4v-6c0,-1.66 -1.34,-3 -3,-3zM16,19H8v-5h8v5z" +
+                "M19,12c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1zM18,3H6v4h12V3z",
+        )
+    }
+
     /** Bar chart, for a party's insights. */
     val Insights: ImageVector by lazy { icon("Insights", "M5,9.2h3V19H5zM10.6,5h2.8v14h-2.8zM16.2,13H19v6h-2.8z") }
 

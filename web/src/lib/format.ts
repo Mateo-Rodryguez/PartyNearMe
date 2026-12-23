@@ -94,10 +94,15 @@ export function weekendWindow(now = new Date()): [Date, Date] {
 
 /** Fallback cover for a party without a photo: one gradient per party, picked from its name. */
 export function coverFor(key: string): string {
+	const [a, b] = coverColors(key);
+	return `linear-gradient(135deg, ${a}, ${b})`;
+}
+
+/** The two colours of [coverFor]'s gradient, for drawing it on a canvas. */
+export function coverColors(key: string): readonly [string, string] {
 	let hash = 0;
 	for (const c of key) hash = (Math.imul(31, hash) + c.charCodeAt(0)) | 0;
-	const [a, b] = covers[(hash & 0x7fffffff) % covers.length];
-	return `linear-gradient(135deg, ${a}, ${b})`;
+	return covers[(hash & 0x7fffffff) % covers.length];
 }
 
 /** srcset from the photo's sizes, so the browser fetches the smallest one that looks sharp. */

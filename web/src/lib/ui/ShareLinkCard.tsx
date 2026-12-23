@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router';
 import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Event } from '#lib/api/types.js';
@@ -6,6 +7,7 @@ import { inviteLink, share } from '#lib/share.js';
 import { toast } from '#lib/toast.js';
 import { Icon } from './Icon.js';
 import { t } from '#lib/i18n/index.js';
+import { StorySheet } from './StorySheet.js';
 import s from './ShareLinkCard.module.css';
 
 // The QR library only loads when the host asks for the code.
@@ -18,6 +20,7 @@ const Qr = lazy(() => import('./QrCode.js').then((m) => ({ default: m.QrCode }))
  */
 export function ShareLinkCard({ event, onChange }: { event: Event; onChange: (token: string | null) => void }) {
 	const [qr, setQr] = useState(false);
+	const [story, setStory] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const token = event.share_token ?? null;
 	const link = token ? inviteLink(token) : null;
@@ -70,6 +73,18 @@ export function ShareLinkCard({ event, onChange }: { event: Event; onChange: (to
 							<p className="muted">{t('Print it or show it on your phone. It opens the same page as the link.')}</p>
 						</div>
 					)}
+					<div className={s.actions}>
+						<Link className="btn outline" to={`/e/${event.id}/poster`}>
+							<Icon name="print" size={18} /> {t('Poster to print')}
+						</Link>
+						<button className="btn outline" onClick={() => setStory(true)}>
+							{t('Story picture')}
+						</button>
+					</div>
+					<StorySheet event={event} link={link} open={story} onClose={() => setStory(false)} />
+					<Link className={s.guide} to="/hosts">
+						{t('Tips for getting guests')}
+					</Link>
 				</>
 			) : (
 				<p className="muted">{t('The link is off. Nobody can open the party from an old link or QR code.')}</p>
@@ -77,7 +92,7 @@ export function ShareLinkCard({ event, onChange }: { event: Event; onChange: (to
 			<p className={`muted ${s.note}`}>
 				{event.is_private
 					? t('Anyone with the link sees the title, time, cover, your name, the rough area and how many are going. They never see who is going, and only guests you approve see where it is.')
-					: t('Anyone with the link sees the title, time, cover, your name, the rough area and how many are going. They never see who is going, and only people signed in see where it is.')}
+					: t('Anyone with the link sees the title, time, cover, your name, where it is (with directions) and how many are going. They never see who is going.')}
 			</p>
 			<div className={s.actions}>
 				<button className="btn outline" disabled={busy} onClick={() => change('renew')}>

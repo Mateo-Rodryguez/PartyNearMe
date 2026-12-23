@@ -472,7 +472,6 @@
 	"Link turned off": "Enlace desactivado",
 	"Invite link": "Enlace de invitación",
 	"Anyone with this link sees the flyer: title, time, the rough area and how many are going. Never who's going or the address.": "Quien tenga este enlace ve el flyer: el título, la hora, la zona aproximada y cuántos van. Nunca quién va ni la dirección.",
-	"Anyone with this link sees the flyer: title, time, the rough area and how many are going. Never who's going.": "Quien tenga este enlace ve el flyer: el título, la hora, la zona aproximada y cuántos van. Nunca quién va.",
 	"The link is off. Nobody can open the party from an old link or QR code.": "El enlace está desactivado. Nadie puede abrir la fiesta con un enlace o código QR anterior.",
 	"Share link": "Compartir enlace",
 	"QR code": "Código QR",
@@ -562,5 +561,18 @@
 	"count|Here": "Llegaron",
 	"Block {name}": "Bloquear a {name}",
 	"They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.": "Sale de esta lista y no podrá ver tus fiestas, confirmar asistencia, seguirte ni escribirte. No se le avisa.",
-	"{name} is blocked": "{name} está bloqueado"
+	"{name} is blocked": "{name} está bloqueado",
+	"Get directions": "Cómo llegar",
+	"You're invited": "Estás invitado",
+	"Tap the link to ask to join": "Toca el enlace para pedir entrar",
+	"Tap the link to RSVP": "Toca el enlace para confirmar",
+	"Scan to ask to join": "Escanea para pedir entrar",
+	"Scan to RSVP": "Escanea para confirmar",
+	"Point your phone camera at the code. No app needed.": "Apunta la cámara de tu teléfono al código. No necesitas la app.",
+	"Link copied. Add a Link sticker to your story and paste it.": "Enlace copiado. Agrega un sticker de enlace a tu historia y pégalo.",
+	"Couldn't make the picture": "No se pudo crear la imagen",
+	"Poster to print": "Póster para imprimir",
+	"Story picture": "Imagen para historia",
+	"Tips for getting guests": "Consejos para conseguir invitados",
+	"Anyone with this link sees the flyer: title, time, where it is with directions, and how many are going. Never who's going.": "Quien tenga este enlace ve el flyer: el título, la hora, dónde es (con cómo llegar) y cuántos van. Nunca quién va."
 }

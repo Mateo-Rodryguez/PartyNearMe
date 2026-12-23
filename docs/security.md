@@ -41,8 +41,14 @@ through a share link (no browsing), and RSVPing needs Google or an email code.
 - **What a visitor sees** (`GET /public/invites/:token`, rate limited to 30 a
   minute per IP): title, time, cover, the host's name and picture, the area
   rounded to about a kilometre, how many are going. Never who is going, the
-  venue or exact spot, the host's profile or other parties. A private party's
-  description is left out, since hosts sometimes write the address there.
+  host's profile or other parties.
+- **Public parties show where they are** (decided by Mateo, 2026-12-23): the
+  flyer's `place` has the venue name and exact spot, so a guest can get
+  directions (Apple Maps, Google Maps, Waze) without signing in. Anyone signed
+  in could already see a public party's spot on Nearby.
+- **Private parties never do**: `place` is null, and the description is left
+  out too, since hosts sometimes write the address there. Guests sign in to ask
+  to join, and only those the host approves see where it is.
 - **Link previews** (WhatsApp, iMessage): `web/functions/i/[token].js` (a free
   Cloudflare Pages Function) gives preview bots the API's plain page
   `GET /i/:token`, which shows the same flyer.

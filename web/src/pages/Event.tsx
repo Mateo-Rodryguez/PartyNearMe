@@ -17,6 +17,7 @@ import { Icon } from '#lib/ui/Icon.js';
 import { LoadMore } from '#lib/ui/LoadMore.js';
 import { Photo } from '#lib/ui/Photo.js';
 import { Spinner } from '#lib/ui/Spinner.js';
+import { DirectionsButton } from '#lib/ui/DirectionsButton.js';
 import { ShareLinkCard } from '#lib/ui/ShareLinkCard.js';
 import { PageHeader } from './PageHeader.js';
 import s from './Event.module.css';
@@ -89,7 +90,6 @@ export default function EventPage() {
 		if (result === 'copied') toast.show('Link copied');
 	}
 
-	const directions = event ? `https://www.google.com/maps/dir/?api=1&destination=${event.lat},${event.lng}` : '';
 	const isHost = event?.organiser.id === session.userId;
 
 	return (
@@ -146,12 +146,7 @@ export default function EventPage() {
 										</>
 									) : (
 										<>
-											<strong>{event.venue_name ?? 'On the map'}</strong>
-											<p>
-												<a href={directions} target="_blank" rel="noopener">
-													Directions <Icon name="openNew" size={14} />
-												</a>
-											</p>
+											<strong>{event.venue_name ?? t('On the map')}</strong>
 										</>
 									)}
 								</div>
@@ -175,6 +170,10 @@ export default function EventPage() {
 								</div>
 							</div>
 						</div>
+
+						{!event.details_hidden && event.status === 'published' && (
+							<DirectionsButton lat={event.lat} lng={event.lng} label={event.venue_name} className="btn outline block" />
+						)}
 
 						{canCheckIn(event, session.userId) && (
 							<button className="btn primary block" disabled={busy} onClick={checkIn}>

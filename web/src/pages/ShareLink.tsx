@@ -6,14 +6,17 @@ import type { InviteFlyer } from '#lib/api/types.js';
 import { coverFor, eventTime } from '#lib/format.js';
 import { session } from '#lib/session.js';
 import { useStore } from '#lib/store.js';
+import { Icon } from '#lib/ui/Icon.js';
+import { DirectionsButton } from '#lib/ui/DirectionsButton.js';
 import { Spinner } from '#lib/ui/Spinner.js';
 import { t, tn } from '#lib/i18n/index.js';
 import s from './ShareLink.module.css';
 
 /**
  * A party's share link (meetbry.com/i/<token>), opened by anyone. People
- * without an account see the flyer and sign in to RSVP; signed-in people go
- * straight to the party. Never shows who is going or where it is.
+ * without an account see the flyer (with directions for a public party) and
+ * sign in to RSVP; signed-in people go straight to the party. Never shows who
+ * is going, or where a private party is.
  */
 export default function ShareLink() {
 	useStore(session);
@@ -73,6 +76,15 @@ export default function ShareLink() {
 							{flyer.is_private ? t('Ask to join') : t("I'm going")}
 						</Link>
 					)}
+					{flyer.place && flyer.status === 'published' && (
+						// Public parties only: a private party's place goes to approved guests (docs/security.md).
+						<div className={s.place}>
+							<p>
+								<Icon name="place" size={18} /> <strong>{flyer.place.venue_name ?? t('On the map')}</strong>
+							</p>
+							<DirectionsButton lat={flyer.place.lat} lng={flyer.place.lng} label={flyer.place.venue_name} className="btn outline block" />
+						</div>
+					)}
 					<p className="muted">
 						{flyer.is_private ? `${t('The host approves every guest.')} ` : ''}
 						{t("Sign in with Google or your email first, so hosts know who's coming. No app needed.")}
@@ -81,7 +93,7 @@ export default function ShareLink() {
 						<strong>{t('Private by design')}</strong>
 						<ul>
 							<li>{t("Nobody can see who's going from this page.")}</li>
-							<li>{flyer.is_private ? t('Where it is goes only to the guests the host approves.') : t('Where it is shows only once you sign in.')}</li>
+							{flyer.is_private && <li>{t('Where it is goes only to the guests the host approves.')}</li>}
 							<li>{t('Hosts can block anyone and turn this link off at any time.')}</li>
 						</ul>
 						<Link to="/safety">{t('How we keep you safe')}</Link>
