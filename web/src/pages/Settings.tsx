@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link, useNavigate } from 'react-router';
 import { analytics, isSharingUsage, setShareUsage } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
@@ -138,6 +139,8 @@ export default function Settings() {
 	}
 
 	async function signOut() {
+		// Asked first, like in the apps, so a stray click doesn't sign anyone out.
+		if (!(await ask(t('Sign out?'), { confirm: t('Sign out'), danger: true }))) return;
 		analytics.capture('signed_out');
 		analytics.flush();
 		await session.signOut();

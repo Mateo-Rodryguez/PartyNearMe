@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
 import type { Event } from '#lib/api/types.js';
@@ -23,11 +24,11 @@ export function ShareLinkCard({ event, onChange }: { event: Event; onChange: (to
 	const link = token ? inviteLink(token) : null;
 
 	async function change(kind: 'renew' | 'off') {
-		const ask =
+		const question =
 			kind === 'renew'
 				? t('Make a new link? The old link and its QR code stop working straight away.')
 				: t('Turn the link off? Anyone who has it, or its QR code, will see that it no longer works.');
-		if (token && !confirm(ask)) return;
+		if (token && !(await ask(question, { confirm: kind === 'renew' ? t('Make a new link') : t('Turn off'), danger: kind !== 'renew' }))) return;
 		setBusy(true);
 		try {
 			const r = kind === 'renew' ? await api.renewShareLink(event.id) : await api.turnOffShareLink(event.id);

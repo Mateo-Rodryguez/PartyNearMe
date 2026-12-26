@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link } from 'react-router';
 import { api } from '#lib/api/client.js';
 import type { FeedbackItem, FeedbackStatus } from '#lib/api/types.js';
@@ -167,10 +168,10 @@ export default function ModerationFeedback() {
 								{item.sender && !item.sender.founding_member && (
 									<button
 										className="btn outline"
-										onClick={() =>
-											confirm(`Give ${item.sender ? nameOf(item.sender) : 'them'} the founding member badge? They get a thank-you notification.`) &&
-											void change(item, { helpful: true, give_founding: true }, 'Founding badge given')
-										}
+										onClick={async () => {
+											if (await ask(`Give ${item.sender ? nameOf(item.sender) : 'them'} the founding member badge? They get a thank-you notification.`, { confirm: 'Give badge' }))
+												void change(item, { helpful: true, give_founding: true }, 'Founding badge given');
+										}}
 									>
 										Give founding badge
 									</button>

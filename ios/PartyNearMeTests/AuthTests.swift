@@ -41,7 +41,7 @@ final class AuthTests: XCTestCase {
         let pkce = PKCE(verifier: "dBjftJeZ4CVP-mJ92K9GJQBXcNmpypEEpqAn7XRVnYpUSEFg")
         let url = AuthClient().authorizeURL(provider: "google", redirectTo: AppConfig.authCallback, pkce: pkce)
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        XCTAssertTrue(url.absoluteString.hasPrefix("\(AppConfig.supabaseBase)/auth/v1/authorize?"))
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://meetbry.com/auth/start?"))
         XCTAssertEqual(items.first { $0.name == "provider" }?.value, "google")
         XCTAssertEqual(items.first { $0.name == "redirect_to" }?.value, "partynearme://auth-callback")
         XCTAssertEqual(items.first { $0.name == "code_challenge" }?.value, pkce.challenge)

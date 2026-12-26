@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link, useParams } from 'react-router';
 import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
@@ -59,7 +60,7 @@ export default function PostPage() {
 	}
 
 	async function remove(comment: Comment) {
-		if (!confirm(t('Delete this comment?'))) return;
+		if (!(await ask(t('Delete this comment?'), { confirm: t('Delete'), danger: true }))) return;
 		try {
 			await api.deleteComment(comment.id);
 			comments.setItems(comments.items.filter((c) => c.id !== comment.id));

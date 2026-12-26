@@ -24,9 +24,10 @@ struct CommentsView: View {
         .safeAreaInset(edge: .bottom) { composer }
         .navigationTitle(t("Comments"))
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(t("Delete comment?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { comment in
+        .alert(t("Delete comment?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                presenting: deleting) { comment in
             Button(t("Delete"), role: .destructive) { delete(comment) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: { _ in
             Text(t("It disappears for everyone."))
         }

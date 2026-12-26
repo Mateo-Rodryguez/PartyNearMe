@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link, useNavigate } from 'react-router';
 import { api } from '#lib/api/client.js';
 import type { Event, Post, PublicProfile } from '#lib/api/types.js';
@@ -107,7 +108,7 @@ export default function Profile({ userId }: { userId: string }) {
 		if (!profile) return;
 		setMenu(false);
 		const on = !profile.is_blocked;
-		if (on && !confirm(`Block ${nameOf(profile)}? You won't see each other's posts or parties, and they can't message you.`)) return;
+		if (on && !(await ask(`Block ${nameOf(profile)}? You won't see each other's posts or parties, and they can't message you.`, { confirm: t('Block'), danger: true }))) return;
 		try {
 			await api.block(profile.id, on);
 			setProfile({ ...profile, is_blocked: on, is_following: on ? false : profile.is_following });

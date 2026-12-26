@@ -50,13 +50,15 @@ struct InviteLinkCard: View {
         .sheet(isPresented: $showQR) {
             if let token = event.shareToken { QRSheet(title: event.title, link: AppConfig.inviteLink(token)) }
         }
-        .confirmationDialog(t("Make a new link?"), isPresented: $confirmNew, titleVisibility: .visible) {
+        .alert(t("Make a new link?"), isPresented: $confirmNew) {
             Button(t("Make a new link")) { change(on: true) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: {
             Text(t("The current link and QR code stop working at once. Anyone you want to invite needs the new one."))
         }
-        .confirmationDialog(t("Turn the link off?"), isPresented: $confirmOff, titleVisibility: .visible) {
+        .alert(t("Turn the link off?"), isPresented: $confirmOff) {
             Button(t("Turn off"), role: .destructive) { change(on: false) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: {
             Text(t("The link and QR code stop working at once. Guests who already RSVP'd keep their place."))
         }

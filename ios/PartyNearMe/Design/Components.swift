@@ -61,21 +61,27 @@ struct SecondaryButton: View {
     let title: String
     var systemImage: String?
     var fullWidth = true
+    var busy = false
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
 
-    init(_ title: String, systemImage: String? = nil, fullWidth: Bool = true, action: @escaping () -> Void) {
+    init(_ title: String, systemImage: String? = nil, fullWidth: Bool = true, busy: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
         self.fullWidth = fullWidth
+        self.busy = busy
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let systemImage { Image(systemName: systemImage) }
+                if busy {
+                    ProgressView().controlSize(.small)
+                } else if let systemImage {
+                    Image(systemName: systemImage)
+                }
                 Text(title).font(.body.weight(.semibold)).lineLimit(1)
             }
             .foregroundStyle(isEnabled ? Color.appText : Color.appSecondaryText)

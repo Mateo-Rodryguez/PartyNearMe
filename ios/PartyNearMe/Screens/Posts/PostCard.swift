@@ -53,8 +53,9 @@ struct PostCard: View {
         }
         .padding(.bottom, 24)
         .zIndex(zoom > 1 ? 1 : 0)
-        .confirmationDialog(t("Delete this post?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+        .alert(t("Delete this post?"), isPresented: $confirmDelete) {
             Button(t("Delete"), role: .destructive, action: delete)
+            Button(t("Cancel"), role: .cancel) {}
         } message: {
             Text(t("It disappears for everyone."))
         }

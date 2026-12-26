@@ -40,13 +40,17 @@ struct AuthClient {
     }
 
     /// Where to send the browser to sign in with `provider`; it comes back to `redirectTo` with a code.
+    /// It starts on meetbry.com, which passes it on to Supabase's /authorize unchanged, so the
+    /// iOS sign-in prompt names our site (AppConfig.signInStart).
     func authorizeURL(provider: String, redirectTo: String, pkce: PKCE) -> URL {
-        url("authorize", query: [
+        var components = URLComponents(string: AppConfig.signInStart)!
+        components.queryItems = [
             URLQueryItem(name: "provider", value: provider),
             URLQueryItem(name: "redirect_to", value: redirectTo),
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: "s256"),
-        ])
+        ]
+        return components.url!
     }
 
     /// Swaps the code from a browser sign-in for a session.

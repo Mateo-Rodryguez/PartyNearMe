@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,6 +45,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,6 +98,7 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
     var sheet by remember { mutableStateOf(if (relationshipPicker) Sheet.Relationship else null) }
     var editing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     val legal = legalLinks(ui.nav)
     val pickAvatar = rememberAvatarPicker(ui) { me = it }
     LaunchedEffect(Unit) {
@@ -286,9 +289,7 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
             }
 
             Group(null) {
-                InfoRow(Icons.AutoMirrored.Filled.ExitToApp, t("Sign out"), onClick = {
-                    scope.launch { ui.app.interactions.flush(); ui.app.signOut() }
-                })
+                InfoRow(Icons.AutoMirrored.Filled.ExitToApp, t("Sign out"), onClick = { confirmSignOut = true })
                 Divider()
                 InfoRow(
                     Icons.Filled.Delete,
@@ -313,6 +314,20 @@ fun SettingsScreen(ui: Ui, relationshipPicker: Boolean = false) {
         EditProfileDialog(ui, current, onDismiss = { editing = false }) { me = it; editing = false }
     }
     if (confirmDelete) DeleteAccountDialog(ui) { confirmDelete = false }
+    if (confirmSignOut) {
+        // Asked first, like on iPhone and the website, so a stray tap doesn't sign anyone out.
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text(t("Sign out?")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    scope.launch { ui.app.interactions.flush(); ui.app.signOut() }
+                }) { Text(t("Sign out"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(t("Cancel")) } },
+        )
+    }
     when (sheet) {
         Sheet.Relationship -> RelationshipSheet(relationship, onDismiss = { sheet = null }) { picked ->
             sheet = null

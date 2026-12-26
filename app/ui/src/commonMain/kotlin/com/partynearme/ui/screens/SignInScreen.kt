@@ -63,14 +63,15 @@ fun SignInScreen(app: PartyNearMe, platform: Platform, nav: Navigator) {
     LaunchedEffect(Unit) { attempt { app.auth.providers() }.onSuccess { google = "google" in it } }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    // What is signing in right now ("email" or "google"). Only that button spins; the others just wait.
+    var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var checkEmail by remember { mutableStateOf(false) }
     var showPassword by remember { mutableStateOf(false) }
-    val ready = !busy && email.contains('@') && (resetting || password.length >= (if (creating) 8 else 1))
+    val ready = busy == null && email.contains('@') && (resetting || password.length >= (if (creating) 8 else 1))
 
     fun submit() {
-        busy = true
+        busy = "email"
         error = null
         val action = if (resetting) "reset_password" else if (creating) "sign_up" else "sign_in"
         scope.launch {
@@ -90,7 +91,7 @@ fun SignInScreen(app: PartyNearMe, platform: Platform, nav: Navigator) {
                 // The message is ours or Supabase's ("Invalid login credentials"), never what was typed.
                 app.analytics.track("auth_failed", mapOf("method" to "email", "action" to action, "reason" to it.userMessage.take(80)))
             }
-            busy = false
+            busy = null
         }
     }
 
@@ -171,14 +172,14 @@ fun SignInScreen(app: PartyNearMe, platform: Platform, nav: Navigator) {
                 },
                 ::submit,
                 Modifier.fillMaxWidth().padding(top = 4.dp),
-                enabled = ready || busy,
-                busy = busy,
+                enabled = ready || busy == "email",
+                busy = busy == "email",
             )
             if (google && !resetting) {
                 SecondaryButton(
                     t("Continue with Google"),
                     {
-                        busy = true
+                        busy = "google"
                         error = null
                         scope.launch {
                             attempt { app.signInWith("google") { url -> platform.openSignIn(url, app.config.appScheme) } }
@@ -189,11 +190,12 @@ fun SignInScreen(app: PartyNearMe, platform: Platform, nav: Navigator) {
                                     error = it.userMessage
                                     app.analytics.track("auth_failed", mapOf("method" to "google", "reason" to it.userMessage.take(80)))
                                 }
-                            busy = false
+                            busy = null
                         }
                     },
                     Modifier.fillMaxWidth().height(52.dp),
-                    enabled = !busy,
+                    enabled = busy == null,
+                    busy = busy == "google",
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

@@ -115,8 +115,9 @@ struct SettingsView: View {
             if let me { EditProfileView(profile: me) { self.me = $0 } }
         }
         .onChange(of: avatarItem) { _, item in if let item { Task { await changeAvatar(item) } } }
-        .confirmationDialog(t("Sign out?"), isPresented: $confirmSignOut, titleVisibility: .visible) {
+        .alert(t("Sign out?"), isPresented: $confirmSignOut) {
             Button(t("Sign out"), role: .destructive) { Task { await app.signOut() } }
+            Button(t("Cancel"), role: .cancel) {}
         }
         .alert(t("Delete your account?"), isPresented: $confirmDelete) {
             // The one moment someone tells us what we got wrong; kept without their account.

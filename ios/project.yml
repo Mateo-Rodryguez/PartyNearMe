@@ -35,6 +35,9 @@ targets:
       path: PartyNearMe/Info.plist
       properties:
         CFBundleDisplayName: Meetbry
+        # The short name. iOS uses it, not the display name, in some system prompts, such as
+        # "Meetbry" Wants to Use … to Sign In; it would be the target name PartyNearMe otherwise.
+        CFBundleName: Meetbry
         # From the build settings, so ios-release.yml can raise the build number on every
         # upload (XcodeGen would otherwise write a fixed 1.0 / 1, which App Store Connect rejects).
         CFBundleShortVersionString: $(MARKETING_VERSION)

@@ -55,8 +55,8 @@ struct ModerationFeedbackView: View {
         } message: {
             Text("A short note they see under their message. Never promise money or prizes.")
         }
-        .confirmationDialog("Give \(founding?.sender?.name ?? "them") the founding member badge?",
-                            isPresented: Binding(get: { founding != nil }, set: { if !$0 { founding = nil } }), titleVisibility: .visible) {
+        .alert("Give \(founding?.sender?.name ?? "them") the founding member badge?",
+                isPresented: Binding(get: { founding != nil }, set: { if !$0 { founding = nil } })) {
             Button("Give badge") {
                 guard let item = founding else { return }
                 change(item, FeedbackUpdate(helpful: true, giveFounding: true), done: "Founding badge given") {
@@ -64,6 +64,7 @@ struct ModerationFeedbackView: View {
                     $0.sender?.foundingMember = true
                 }
             }
+            Button(t("Cancel"), role: .cancel) {}
         } message: {
             Text("It shows on their profile, and they get a thank-you notification.")
         }

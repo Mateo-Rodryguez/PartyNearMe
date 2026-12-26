@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link } from 'react-router';
 import { analytics } from '#lib/analytics.js';
 import { api } from '#lib/api/client.js';
@@ -119,12 +120,12 @@ export function PostCard({
 
 	async function act(what: 'delete' | 'untag' | 'block') {
 		setMenu(false);
-		const ask = {
+		const question = {
 			delete: t('Delete this post? This cannot be undone.'),
 			untag: t('Take yourself off this post?'),
 			block: t("Block {name}? You won't see each other's posts or parties, and they can't message you.", { name: nameOf(post.author) })
 		}[what];
-		if (!confirm(ask)) return;
+		if (!(await ask(question, { confirm: { delete: t('Delete'), untag: t('Remove'), block: t('Block') }[what], danger: true }))) return;
 		try {
 			if (what === 'delete') await api.deletePost(post.id);
 			if (what === 'untag') {

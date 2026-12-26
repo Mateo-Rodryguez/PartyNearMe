@@ -14,7 +14,8 @@ struct SignInView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var showPassword = false
-    @State private var busy = false
+    /// What is signing in right now. Only that button shows a spinner; the others just wait.
+    @State private var busy: Busy?
     /// The privacy policy or terms, open in a sheet over sign-in (which keeps what was typed).
     @State private var legalPage: LegalPage?
     @State private var error: String?
@@ -30,13 +31,14 @@ struct SignInView: View {
     @FocusState private var focus: Field?
 
     private enum Field { case email, password }
+    private enum Busy { case email, apple, google }
 
     init(mode: Mode = .signIn) {
         _mode = State(initialValue: mode)
     }
 
     private var ready: Bool {
-        !busy && email.contains("@") && (mode == .reset || password.count >= (mode == .create ? 8 : 1))
+        busy == nil && email.contains("@") && (mode == .reset || password.count >= (mode == .create ? 8 : 1))
     }
 
     var body: some View {
@@ -120,8 +122,8 @@ struct SignInView: View {
 
         ErrorText(message: error)
 
-        PrimaryButton(primaryTitle, busy: busy, action: submit)
-            .disabled(!ready && !busy)
+        PrimaryButton(primaryTitle, busy: busy == .email, action: submit)
+            .disabled(!ready && busy != .email)
             .padding(.top, 4)
 
         if apple && mode != .reset {
@@ -133,12 +135,12 @@ struct SignInView: View {
             .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
             .frame(height: 48)
             .clipShape(Capsule())
-            .disabled(busy)
+            .disabled(busy != nil)
         }
 
         if google && mode != .reset {
-            SecondaryButton(t("Continue with Google"), systemImage: "globe", action: signInWithGoogle)
-                .disabled(busy)
+            SecondaryButton(t("Continue with Google"), systemImage: "globe", busy: busy == .google, action: signInWithGoogle)
+                .disabled(busy != nil)
         }
 
         HStack(spacing: 4) {
@@ -221,7 +223,7 @@ struct SignInView: View {
     private func submit() {
         guard ready else { return }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        busy = true
+        busy = .email
         error = nil
         focus = nil
         let action = switch mode {
@@ -252,7 +254,7 @@ struct SignInView: View {
                 app.analytics.capture("auth_failed", ["method": "email", "action": action,
                                                       "reason": String(error.userMessage.prefix(80))])
             }
-            busy = false
+            busy = nil
         }
     }
 
@@ -274,7 +276,7 @@ struct SignInView: View {
                 return
             }
             let nonce = appleNonce
-            busy = true
+            busy = .apple
             error = nil
             Task {
                 do {
@@ -284,13 +286,13 @@ struct SignInView: View {
                     self.error = error.userMessage
                     app.analytics.capture("auth_failed", ["method": "apple", "reason": String(error.userMessage.prefix(80))])
                 }
-                busy = false
+                busy = nil
             }
         }
     }
 
     private func signInWithGoogle() {
-        busy = true
+        busy = .google
         error = nil
         Task {
             do {
@@ -306,7 +308,7 @@ struct SignInView: View {
                 self.error = error.userMessage
                 app.analytics.capture("auth_failed", ["method": "google", "reason": String(error.userMessage.prefix(80))])
             }
-            busy = false
+            busy = nil
         }
     }
 }
