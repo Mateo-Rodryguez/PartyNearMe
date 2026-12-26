@@ -90,6 +90,7 @@ fun SecondaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    busy: Boolean = false,
 ) {
     Box(
         modifier.heightIn(min = 44.dp).clip(CircleShape)
@@ -100,7 +101,11 @@ fun SecondaryButton(
     ) {
         val color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = color)
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onSurface, strokeWidth = 2.dp)
+            } else if (icon != null) {
+                Icon(icon, null, Modifier.size(18.dp), tint = color)
+            }
             Text(text, style = MaterialTheme.typography.labelLarge, color = color, maxLines = 1, softWrap = false)
         }
     }

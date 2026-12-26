@@ -81,17 +81,19 @@ struct GuestListView: View {
         .navigationTitle("Guest list")
         .navigationBarTitleDisplayMode(.inline)
         .task { if guests == nil { await load() } }
-        .confirmationDialog("Take \(removing?.name ?? "them") off the list?",
-                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                            titleVisibility: .visible, presenting: removing) { person in
+        .alert("Take \(removing?.name ?? "them") off the list?",
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                presenting: removing) { person in
             Button("Remove", role: .destructive) { remove(person) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: { _ in
             Text("They won't see where \(title) is any more.")
         }
-        .confirmationDialog(t("Block {name}?", ["name": blocking?.name ?? ""]),
-                            isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }),
-                            titleVisibility: .visible, presenting: blocking) { person in
+        .alert(t("Block {name}?", ["name": blocking?.name ?? ""]),
+                isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }),
+                presenting: blocking) { person in
             Button(t("Block"), role: .destructive) { block(person) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: { _ in
             Text(t("They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told."))
         }

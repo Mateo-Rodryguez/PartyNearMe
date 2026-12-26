@@ -54,8 +54,9 @@ struct ProfileView: View {
         .onChange(of: avatarItem) { _, item in
             if let item { Task { await changeAvatar(item) } }
         }
-        .confirmationDialog(t("Block {name}?", ["name": title]), isPresented: $confirmBlock, titleVisibility: .visible) {
+        .alert(t("Block {name}?", ["name": title]), isPresented: $confirmBlock) {
             Button(t("Block"), role: .destructive) { setBlocked(true) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: {
             Text(t("They won't be able to see your posts or message you, and you won't see theirs."))
         }

@@ -20,6 +20,10 @@ enum AppConfig {
     static let appScheme = "partynearme"
     /// Where browser sign-in (Google, later Apple) returns to. Supabase allows it under Redirect URLs.
     static let authCallback = "partynearme://auth-callback"
+    /// Where browser sign-in starts. iOS names this site when it asks "Meetbry Wants to Use … to
+    /// Sign In", so it's ours rather than the supabase.co address; it passes straight on to
+    /// Supabase's /authorize (web/functions/auth/start.js).
+    static let signInStart = "https://meetbry.com/auth/start"
     /// The web page the password reset email leads to.
     static let resetPasswordPage = "\(apiBase)/reset-password"
 

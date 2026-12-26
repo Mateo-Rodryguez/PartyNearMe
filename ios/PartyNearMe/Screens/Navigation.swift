@@ -161,16 +161,14 @@ func reportReasonLabel(_ reason: String) -> String {
 }
 
 extension View {
-    /// Asks why something is being reported, as a native action sheet, and sends the report.
+    /// Asks why something is being reported, in a short sheet from the bottom, and sends the report.
+    /// A sheet rather than a confirmation dialog: on iOS 26 those float as a bubble pointing at
+    /// the whole screen, which looks broken.
     func reportDialog(_ target: Binding<(ReportTarget, String)?>, app: AppModel) -> some View {
-        confirmationDialog(
-            t("Why are you reporting this?"),
-            isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }),
-            titleVisibility: .visible,
-            presenting: target.wrappedValue
-        ) { reported in
-            ForEach(reportReasons, id: \.self) { reason in
-                Button(reportReasonLabel(reason)) {
+        sheet(isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } })) {
+            if let reported = target.wrappedValue {
+                ReportReasonSheet { reason in
+                    target.wrappedValue = nil
                     Task {
                         do {
                             try await app.api.report(reported.0, id: reported.1, reason: reason)
@@ -181,9 +179,44 @@ extension View {
                     }
                 }
             }
-            Button(t("Cancel"), role: .cancel) {}
-        } message: { _ in
-            Text(t("We review every report."))
         }
+    }
+}
+
+/// The list of report reasons, as a half-height sheet.
+private struct ReportReasonSheet: View {
+    let pick: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(reportReasons, id: \.self) { reason in
+                        Button { pick(reason) } label: {
+                            HStack {
+                                Text(reportReasonLabel(reason)).foregroundStyle(Color.appText)
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.appSecondaryText)
+                            }
+                        }
+                    }
+                } footer: {
+                    Text(t("We review every report."))
+                }
+                .listRowBackground(Color.appField)
+            }
+            .scrollContentBackground(.hidden)
+            .background(AppBackground())
+            .navigationTitle(t("Why are you reporting this?"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(t("Cancel")) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }

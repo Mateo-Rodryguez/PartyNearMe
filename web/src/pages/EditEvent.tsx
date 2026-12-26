@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { useNavigate, useParams } from 'react-router';
 import { api } from '#lib/api/client.js';
 import type { Event } from '#lib/api/types.js';
@@ -21,7 +22,7 @@ export default function EditEvent() {
 	}, [id]);
 
 	async function cancelParty() {
-		if (!event || !confirm(t('Cancel this party? Everyone going gets a notification.'))) return;
+		if (!event || !(await ask(t('Cancel this party? Everyone going gets a notification.'), { confirm: t('Cancel party'), danger: true }))) return;
 		try {
 			await api.updateEvent(event.id, { status: 'cancelled' });
 			toast.show(t('Party cancelled'));
@@ -32,7 +33,7 @@ export default function EditEvent() {
 	}
 
 	async function deleteParty() {
-		if (!event || !confirm(t('Delete this party for good? Its photos stay on their posts.'))) return;
+		if (!event || !(await ask(t('Delete this party for good? Its photos stay on their posts.'), { confirm: t('Delete party'), danger: true }))) return;
 		try {
 			await api.deleteEvent(event.id);
 			toast.show(t('Party deleted'));

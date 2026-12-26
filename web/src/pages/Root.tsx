@@ -4,9 +4,10 @@ import { analytics, screenOf } from '#lib/analytics.js';
 import { session } from '#lib/session.js';
 import { useStore } from '#lib/store.js';
 import { toast } from '#lib/toast.js';
+import { ConfirmSheet } from '#lib/ui/ConfirmSheet.js';
 import s from './Root.module.css';
 
-/** Around every page: usage stats and the toast. */
+/** Around every page: usage stats, the toast and the are-you-sure sheet. */
 export default function Root() {
 	useStore(session);
 	useStore(toast);
@@ -20,6 +21,7 @@ export default function Root() {
 	return (
 		<>
 			<Outlet />
+			<ConfirmSheet />
 			{toast.message && (
 				<div className={s.toast} role="status">
 					{toast.message}

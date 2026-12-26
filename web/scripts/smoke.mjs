@@ -440,6 +440,12 @@ for (const scheme of ['dark', 'light', 'spanish']) {
 	await page.getByText('Why are you leaving?').waitFor();
 	await page.screenshot({ path: `${out}/delete-account-${scheme}.png` });
 	await page.getByRole('button', { name: 'Keep my account' }).click();
+	// Signing out asks first, in the app's own sheet rather than the browser's confirm box.
+	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+	await page.getByRole('dialog', { name: 'Sign out?' }).waitFor();
+	await page.screenshot({ path: `${out}/sign-out-${scheme}.png` });
+	await page.getByRole('dialog', { name: 'Sign out?' }).getByRole('button', { name: 'Cancel' }).click();
+	await page.getByRole('dialog', { name: 'Sign out?' }).waitFor({ state: 'hidden' });
 	await page.getByRole('radio', { name: 'Miles' }).click();
 	await page.getByRole('switch', { name: /Hide like counts/ }).check();
 	await shot('nearby-miles', '/nearby', 'mi away');

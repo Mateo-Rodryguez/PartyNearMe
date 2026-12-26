@@ -60,9 +60,10 @@ struct EventView: View {
         .onChange(of: coverItem) { _, item in
             if let item { Task { await changeCover(item) } }
         }
-        .confirmationDialog(hostAction?.title ?? "", isPresented: Binding(get: { hostAction != nil }, set: { if !$0 { hostAction = nil } }),
-                            titleVisibility: .visible, presenting: hostAction) { action in
+        .alert(hostAction?.title ?? "", isPresented: Binding(get: { hostAction != nil }, set: { if !$0 { hostAction = nil } }),
+                presenting: hostAction) { action in
             Button(action.button, role: action == .restore ? nil : .destructive) { perform(action) }
+            Button(t("Cancel"), role: .cancel) {}
         } message: { action in
             Text(action.message)
         }

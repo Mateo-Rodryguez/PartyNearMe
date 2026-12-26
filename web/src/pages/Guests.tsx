@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ask } from '#lib/confirm.js';
 import { Link, useParams } from 'react-router';
 import { api } from '#lib/api/client.js';
 import type { Guest, GuestList, Person } from '#lib/api/types.js';
@@ -43,7 +44,7 @@ export default function Guests() {
 	}
 
 	async function remove(person: Person, request: boolean) {
-		if (!list || (!request && !confirm(`Take ${nameOf(person)} off the guest list?`))) return;
+		if (!list || (!request && !(await ask(`Take ${nameOf(person)} off the guest list?`, { confirm: t('Remove'), danger: true })))) return;
 		try {
 			await api.removeGuest(id, person.id);
 			setList(
@@ -55,8 +56,9 @@ export default function Guests() {
 	}
 
 	async function block(person: Person) {
-		const ok = confirm(
-			t("Block {name}? They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.", { name: nameOf(person) })
+		const ok = await ask(
+			t("Block {name}? They come off this list and can't see your parties, RSVP to them, follow you or message you. They aren't told.", { name: nameOf(person) }),
+			{ confirm: t('Block'), danger: true }
 		);
 		if (!ok) return;
 		try {
