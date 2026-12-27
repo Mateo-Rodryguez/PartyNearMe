@@ -40,6 +40,13 @@ final class SessionManager {
     /// the page and returns the address it came back to, or nil if the user closed it.
     /// Returns false when they gave up.
     func signIn(with provider: String, openBrowser: (URL) async throws -> URL?) async throws -> Bool {
+        if provider == "google", let clientID = AppConfig.googleClientID {
+            let request = GoogleSignIn()
+            guard let back = try await openBrowser(request.authorizeURL(clientID: clientID)) else { return false }
+            let token = try request.parseCallback(back).get()
+            set(try await auth.signIn(provider: "google", idToken: token, nonce: request.nonce))
+            return true
+        }
         let pkce = PKCE()
         guard let back = try await openBrowser(auth.authorizeURL(provider: provider, redirectTo: AppConfig.authCallback, pkce: pkce))
         else { return false }

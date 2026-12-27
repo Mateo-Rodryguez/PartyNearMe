@@ -99,7 +99,10 @@ export default function SignIn() {
 			// The callback falls back to the feed.
 		}
 		analytics.flush(); // The page is about to go to the provider.
-		location.href = await auth.authorizeUrl(provider, `${location.origin}/auth/callback`);
+		location.href =
+			provider === 'google' && auth.ownGoogleSignIn()
+				? await auth.googleSignInUrl()
+				: await auth.authorizeUrl(provider, `${location.origin}/auth/callback`);
 	}
 
 	return (

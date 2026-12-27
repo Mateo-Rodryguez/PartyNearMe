@@ -15,6 +15,8 @@ class SessionManager(
     private val auth: AuthClient,
     private val store: SessionStore,
     private val now: () -> Long,
+    /** Google's OAuth client for our own Google sign-in ([GoogleSignIn]); null goes through Supabase's page. */
+    private val googleClientId: String? = null,
 ) {
     private val _session = MutableStateFlow(store.load())
     val session: StateFlow<Session?> = _session.asStateFlow()
@@ -35,6 +37,14 @@ class SessionManager(
      * Returns false when they gave up.
      */
     suspend fun signInWith(provider: String, redirectTo: String, openBrowser: suspend (String) -> String?): Boolean {
+        val google = googleClientId
+        if (provider == "google" && google != null) {
+            val request = GoogleSignIn()
+            val back = openBrowser(auth.googleAuthorizeUrl(google, request)) ?: return false
+            val token = AuthClient.parseGoogleCallback(back, request.state).getOrThrow()
+            set(auth.signInWithIdToken("google", token, request.nonce))
+            return true
+        }
         val pkce = Pkce()
         val back = openBrowser(auth.authorizeUrl(provider, redirectTo, pkce)) ?: return false
         val code = AuthClient.parseCallback(back).getOrThrow()

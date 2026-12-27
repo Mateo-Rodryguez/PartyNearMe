@@ -11,6 +11,11 @@ data class AppConfig(
     /** PostHog's project key (public, write-only). Null turns analytics off. */
     val posthogKey: String? = null,
     val posthogHost: String = "https://eu.i.posthog.com",
+    /**
+     * The Google OAuth web client's ID (public), for Google sign-in that names meetbry.com
+     * rather than the supabase.co address (auth/GoogleSignIn.kt). Null uses Supabase's page.
+     */
+    val googleClientId: String? = null,
 ) {
     /** Links starting with this open the app: browser sign-in coming back, and shared parties and posts. */
     val appScheme: String get() = "partynearme"

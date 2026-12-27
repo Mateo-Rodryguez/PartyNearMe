@@ -7,6 +7,12 @@ export const config = {
 	posthogKey: 'phc_B4hyjqciBxdUAianpS5sdiwKvHqwccTDQpu6wLTdGcyw' as string | null,
 	posthogHost: 'https://eu.i.posthog.com',
 	/**
+	 * The Google OAuth web client's public ID, the same one Supabase uses, for our own
+	 * Google sign-in that names meetbry.com rather than the supabase.co address
+	 * (api/auth.ts). Null goes through Supabase's page instead.
+	 */
+	googleClientId: '930264999975-u3o92d2kdmuvqbi5mp43ks25n38n08d8.apps.googleusercontent.com' as string | null,
+	/**
 	 * Shows "Continue with Apple" once Apple sign-in for the web is set up in
 	 * Supabase (a Services ID and key; see docs/web.md). The iPhone's native
 	 * Apple sign-in doesn't need those, so the provider being on isn't enough.
