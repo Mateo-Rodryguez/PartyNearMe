@@ -1,0 +1,24 @@
+12-28 23:38:26.236  4653  4653 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libmaplibre-native-c.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:38:26.239  4653  4653 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libjniMaplibreNativeC.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:38:26.426  4653  4735 I maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+12-28 23:38:26.475  4653  4735 D maplibre-compose: Ambient cache size set to 52428800 bytes
+12-28 23:38:27.913  4653  4802 I maplibre-compose: [General] GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-28 23:38:28.062  4653  4738 I maplibre-compose: Rendered the first map frame with OpenGl on maplibre-compose-render, extent MapExtent(logical=412x200, physical=1080x525, scale=2.625)
+12-28 23:39:02.360  4963  4963 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libmaplibre-native-c.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:39:02.362  4963  4963 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libjniMaplibreNativeC.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:39:02.511  4963  5009 I maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+12-28 23:39:02.519  4963  5009 D maplibre-compose: Ambient cache size set to 52428800 bytes
+12-28 23:39:03.520  4963  5028 I maplibre-compose: [General] GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-28 23:39:03.791  4963  5010 I maplibre-compose: Rendered the first map frame with OpenGl on maplibre-compose-render, extent MapExtent(logical=412x778, physical=1080x2042, scale=2.625)
+12-28 23:42:36.005  6641  6641 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libmaplibre-native-c.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:42:36.007  6641  6641 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libjniMaplibreNativeC.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:42:36.275  6641  6692 I maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+12-28 23:42:36.278  6641  6692 D maplibre-compose: Ambient cache size set to 52428800 bytes
+12-28 23:42:37.652  6641  6734 I maplibre-compose: [General] GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-28 23:42:37.782  6641  6693 I maplibre-compose: Rendered the first map frame with OpenGl on maplibre-compose-render, extent MapExtent(logical=412x200, physical=1080x525, scale=2.625)
+12-28 23:42:54.362  6756  6756 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libmaplibre-native-c.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:42:54.364  6756  6756 D nativeloader: Load /data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!/lib/x86_64/libjniMaplibreNativeC.so using ns clns-7 from class loader (caller=/data/app/~~hdYBiGf7D4joMyUkwmaZqA==/com.partynearme.app-vKDJEi-rv7uhAI6OxgHV3w==/base.apk!classes2.dex): ok
+12-28 23:42:54.520  6756  6805 I maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+12-28 23:42:54.523  6756  6805 D maplibre-compose: Ambient cache size set to 52428800 bytes
+12-28 23:42:55.684  6756  6824 I maplibre-compose: [General] GPU Identifier: Android Emulator OpenGL ES Translator (Google SwiftShader)
+12-28 23:42:55.871  6756  6806 I maplibre-compose: Rendered the first map frame with OpenGl on maplibre-compose-render, extent MapExtent(logical=412x778, physical=1080x2042, scale=2.625)
