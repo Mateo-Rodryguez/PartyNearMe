@@ -19,6 +19,8 @@ private val CONFIG = AppConfig(
     supabaseKey = "sb_publishable_lU8CqYjRgUy5kr9Y8QbBNQ_NiPtoCil",
     // PostHog EU project "PartyNearMe" (public, write-only token; docs/deploy.md).
     posthogKey = "phc_B4hyjqciBxdUAianpS5sdiwKvHqwccTDQpu6wLTdGcyw",
+    // Google OAuth web client (public ID): Google sign-in names meetbry.com, not supabase.co.
+    googleClientId = "930264999975-u3o92d2kdmuvqbi5mp43ks25n38n08d8.apps.googleusercontent.com",
 )
 
 class PartyApp : Application() {

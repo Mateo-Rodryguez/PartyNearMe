@@ -69,6 +69,51 @@ class AuthFlowTest {
     }
 
     @Test
+    fun ownGoogleSignInSwapsTheIdTokenForASession() = runTest {
+        val store = MemorySessionStore()
+        var opened = ""
+        val app = PartyNearMe(config.copy(googleClientId = "web.apps.googleusercontent.com"), store, MockEngine { request ->
+            assertEquals("https://sb.test/auth/v1/token?grant_type=id_token", request.url.toString())
+            val nonce = Url(opened).parameters["nonce"]!!
+            val body = request.text()
+            assertTrue(body.contains("\"provider\":\"google\""))
+            assertTrue(body.contains("\"id_token\":\"t0ken\""))
+            // Supabase gets the raw nonce; Google only ever saw its hash.
+            val raw = Regex("\"nonce\":\"([^\"]+)\"").find(body)!!.groupValues[1]
+            assertEquals(nonce, hex(sha256(raw.encodeToByteArray())))
+            respond(
+                """{"access_token":"a1","refresh_token":"r1","expires_in":3600,"user":{"id":"u1","email":"a@b.c"}}""",
+                HttpStatusCode.OK, json,
+            )
+        }, now = { 0L })
+        assertTrue(app.signInWith("google") { url ->
+            opened = url
+            val state = Url(url).parameters["state"]
+            "partynearme://auth-callback#id_token=t0ken&state=$state"
+        })
+        val sent = Url(opened)
+        assertEquals("accounts.google.com", sent.host)
+        assertEquals("web.apps.googleusercontent.com", sent.parameters["client_id"])
+        assertEquals("https://meetbry.com/auth/google", sent.parameters["redirect_uri"])
+        assertEquals("id_token", sent.parameters["response_type"])
+        assertEquals("form_post", sent.parameters["response_mode"])
+        assertTrue(sent.parameters["state"]!!.startsWith("app."))
+        assertEquals("u1", store.load()?.userId)
+    }
+
+    @Test
+    fun ownGoogleSignInRefusesAnAnswerForAnotherSignIn() = runTest {
+        val app = PartyNearMe(config.copy(googleClientId = "web"), MemorySessionStore(), MockEngine { error("no request expected") }, now = { 0L })
+        assertFailsWith<ApiException> {
+            app.signInWith("google") { "partynearme://auth-callback#id_token=t0ken&state=app.someone-else" }
+        }
+        val denied = assertFailsWith<ApiException> {
+            app.signInWith("google") { "partynearme://auth-callback#error=access_denied" }
+        }
+        assertEquals("access_denied", denied.message)
+    }
+
+    @Test
     fun closingTheBrowserIsNotAnError() = runTest {
         val app = PartyNearMe(config, MemorySessionStore(), MockEngine { error("no request expected") }, now = { 0L })
         assertFalse(app.signInWith("google") { null })

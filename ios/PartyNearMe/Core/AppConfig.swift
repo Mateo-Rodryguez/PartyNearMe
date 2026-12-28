@@ -24,6 +24,9 @@ enum AppConfig {
     /// Sign In", so it's ours rather than the supabase.co address; it passes straight on to
     /// Supabase's /authorize (web/functions/auth/start.js).
     static let signInStart = "https://meetbry.com/auth/start"
+    /// The Google OAuth web client's public ID, for Google sign-in that names meetbry.com rather
+    /// than the supabase.co address (GoogleSignIn.swift). Nil goes through Supabase's page.
+    static let googleClientID: String? = "930264999975-u3o92d2kdmuvqbi5mp43ks25n38n08d8.apps.googleusercontent.com"
     /// The web page the password reset email leads to.
     static let resetPasswordPage = "\(apiBase)/reset-password"
 

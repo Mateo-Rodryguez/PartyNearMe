@@ -95,6 +95,32 @@ class AuthClient(
             parameters.append("code_challenge_method", "s256")
         }.buildString()
 
+    /** Google's own sign-in page, asking for an ID token for [request] (see [GoogleSignIn]). */
+    fun googleAuthorizeUrl(clientId: String, request: GoogleSignIn): String =
+        URLBuilder(GoogleSignIn.AUTHORIZE).apply {
+            parameters.append("client_id", clientId)
+            parameters.append("redirect_uri", GoogleSignIn.RETURN_PAGE)
+            parameters.append("response_type", "id_token")
+            // Google posts the token to our page rather than putting it in the address.
+            parameters.append("response_mode", "form_post")
+            parameters.append("scope", "openid email profile")
+            parameters.append("nonce", request.hashedNonce)
+            parameters.append("state", request.state)
+        }.buildString()
+
+    /**
+     * Signs in with an ID token from Google (or another provider that hands one out).
+     * [nonce] is the raw value whose SHA-256 went into the request.
+     */
+    suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String): Session {
+        val response = http.post("$base/token?grant_type=id_token") {
+            header("apikey", config.supabaseKey)
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(IdTokenGrant(provider, idToken, nonce)))
+        }
+        return json.decodeFromString<TokenResponse>(response.checked()).toSession()
+    }
+
     /** Swaps the code from a browser sign-in for a session. */
     suspend fun exchangeCode(code: String, pkce: Pkce): Session {
         val response = http.post("$base/token?grant_type=pkce") {
@@ -153,6 +179,13 @@ class AuthClient(
     )
 
     @Serializable
+    private data class IdTokenGrant(
+        val provider: String,
+        @SerialName("id_token") val idToken: String,
+        val nonce: String,
+    )
+
+    @Serializable
     private data class RefreshBody(@SerialName("refresh_token") val refreshToken: String)
 
     @Serializable
@@ -180,6 +213,19 @@ class AuthClient(
             parsed.parameters["code"]?.let { return Result.success(it) }
             val error = parsed.parameters["error_description"] ?: fragment["error_description"]
                 ?: parsed.parameters["error"] ?: fragment["error"]
+            return Result.failure(ApiException(400, error?.replace('+', ' ') ?: t("Sign-in failed")))
+        }
+
+        /**
+         * Reads where Google sign-in came back to (meetbry.com/auth/google passes on
+         * Google's answer in the fragment): the ID token, if it answers [state].
+         */
+        fun parseGoogleCallback(url: String, state: String): Result<String> {
+            val parsed = runCatching { Url(url) }.getOrNull() ?: return Result.failure(ApiException(400, t("Sign-in failed")))
+            val fragment = parseQueryString(parsed.fragment)
+            val token = fragment["id_token"]
+            if (token != null && fragment["state"] == state) return Result.success(token)
+            val error = fragment["error_description"] ?: fragment["error"]
             return Result.failure(ApiException(400, error?.replace('+', ' ') ?: t("Sign-in failed")))
         }
 

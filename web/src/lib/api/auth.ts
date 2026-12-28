@@ -167,10 +167,56 @@ export async function authorizeUrl(provider: string, redirectTo: string): Promis
 	return url.toString();
 }
 
-/** Reads where browser sign-in came back to and swaps the code for a session. */
+// Our own Google sign-in: Google's chooser names the address it answers to, and
+// Supabase's is our random supabase.co one, which looks like a scam. So we ask
+// Google for an ID token ourselves; it posts it to meetbry.com/auth/google
+// (functions/auth/google.js), which passes it to /auth/callback. Only Google sees
+// the nonce's hash; Supabase checks the token against the raw nonce kept here.
+
+const GOOGLE_KEY = 'pnm.google';
+const GOOGLE_RETURN = 'https://meetbry.com/auth/google';
+
+/** True where our own Google sign-in works: Google only answers to meetbry.com. */
+export function ownGoogleSignIn(origin = location.origin): boolean {
+	return config.googleClientId !== null && origin === 'https://meetbry.com';
+}
+
+function hex(bytes: ArrayBuffer): string {
+	return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function googleSignInUrl(): Promise<string> {
+	const random = () => base64Url(crypto.getRandomValues(new Uint8Array(32)));
+	const nonce = random();
+	const state = `web.${random()}`;
+	sessionStorage.setItem(GOOGLE_KEY, JSON.stringify({ nonce, state }));
+	const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+	url.searchParams.set('client_id', config.googleClientId ?? '');
+	url.searchParams.set('redirect_uri', GOOGLE_RETURN);
+	url.searchParams.set('response_type', 'id_token');
+	url.searchParams.set('response_mode', 'form_post');
+	url.searchParams.set('scope', 'openid email profile');
+	url.searchParams.set('nonce', hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))));
+	url.searchParams.set('state', state);
+	return url.toString();
+}
+
+/** Reads where browser sign-in came back to and swaps the code (or Google's ID token) for a session. */
 export async function finishBrowserSignIn(href: string): Promise<Session> {
 	const url = new URL(href);
 	const fragment = new URLSearchParams(url.hash.slice(1));
+	const google = sessionStorage.getItem(GOOGLE_KEY);
+	if (google !== null) {
+		sessionStorage.removeItem(GOOGLE_KEY);
+		const { nonce, state } = JSON.parse(google) as { nonce: string; state: string };
+		const token = fragment.get('id_token');
+		if (token && fragment.get('state') === state) {
+			return toSession(
+				(await post('/token?grant_type=id_token', { provider: 'google', id_token: token, nonce })) as unknown as TokenResponse
+			);
+		}
+		if (token) throw new AuthError(400, say('Sign-in failed'));
+	}
 	const code = url.searchParams.get('code');
 	const verifier = sessionStorage.getItem(VERIFIER_KEY);
 	sessionStorage.removeItem(VERIFIER_KEY);

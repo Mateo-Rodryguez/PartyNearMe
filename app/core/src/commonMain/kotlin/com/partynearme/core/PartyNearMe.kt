@@ -53,7 +53,7 @@ class PartyNearMe(
         }
     }
     val auth = AuthClient(http, config, now)
-    val sessions = SessionManager(auth, store, now)
+    val sessions = SessionManager(auth, store, now, config.googleClientId)
     val analytics = Analytics(
         config.posthogKey, platform, enabled = { preferences.current.shareUsage }, appVersion = appVersion,
         post = { body ->

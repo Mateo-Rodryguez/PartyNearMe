@@ -57,11 +57,23 @@ Both are set up in the Supabase dashboard, under Authentication:
    link to a page on our server (`/reset-password`), which sets the new password with
    Supabase directly. It needs `SUPABASE_PUBLISHABLE_KEY`, which `render.yaml` sets.
 3. **Google:** in Google Cloud console (free), create an OAuth client of type *Web
-   application* with the authorised redirect URI
-   `https://vvkckzrhzgdrazhjitse.supabase.co/auth/v1/callback`. Paste its client ID
-   and secret under **Sign In / Providers > Google** in Supabase and turn it on. The
-   app shows "Continue with Google" as soon as the provider is on; no app update is
-   needed. The app uses PKCE, so the code that comes back is useless to anyone else.
+   application*. Paste its client ID and secret under **Sign In / Providers > Google**
+   in Supabase and turn it on. The app shows "Continue with Google" as soon as the
+   provider is on.
+   - Authorised redirect URI `https://meetbry.com/auth/google`: the apps and the
+     website ask Google for an ID token themselves and Google posts it there
+     (`web/functions/auth/google.js`), so Google's chooser says "continue to
+     meetbry.com" (or "Meetbry" once the brand is verified) rather than our
+     supabase.co address. The client ID is public and sits in each app's config
+     (`googleClientId`); set it to null to fall back to Supabase's own page.
+   - Authorised redirect URI `https://vvkckzrhzgdrazhjitse.supabase.co/auth/v1/callback`:
+     only for that fallback and for app versions before 1.0.1. Remove it (and
+     `supabase.co` from **Branding > Authorised domains**) once those are gone,
+     because Google's brand verification needs every authorised domain to be ours.
+   - **Branding:** app name Meetbry, logo, home page `https://meetbry.com`, privacy
+     `https://meetbry.com/privacy`, terms `https://meetbry.com/terms`, authorised
+     domain `meetbry.com` (verified in Google Search Console with a DNS record), then
+     **Verify branding**. Free; it lets Google show the name and logo.
 4. **Apple** works the same way once the Apple developer account exists, and Apple
    requires it next to Google before the App Store review.
 
